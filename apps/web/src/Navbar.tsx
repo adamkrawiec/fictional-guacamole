@@ -19,6 +19,9 @@ export function Navbar() {
         <NavLink to="/" end className={navLinkClass}>
           Home
         </NavLink>
+        <NavLink to="/todos" className={navLinkClass}>
+          Todos
+        </NavLink>
         {session && (
           <NavLink to="/users" className={navLinkClass}>
             Users

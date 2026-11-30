@@ -48,6 +48,35 @@ describe("routes", () => {
     expect(await screen.findByRole("cell", { name: "ada@example.com" })).toBeInTheDocument();
   });
 
+  it("renders the todos page at /todos", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const body =
+          url === "/api/todos"
+            ? {
+                todos: [
+                  {
+                    id: 1,
+                    title: "Buy groceries",
+                    done: false,
+                    createdAt: "2026-11-01T10:00:00.000Z",
+                    updatedAt: "2026-11-01T10:00:00.000Z",
+                  },
+                ],
+              }
+            : null;
+        return Promise.resolve(Response.json(body));
+      }),
+    );
+
+    renderAt("/todos");
+
+    expect(await screen.findByRole("heading", { name: "Todos" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByRole("cell", { name: "Buy groceries" })).toBeInTheDocument();
+  });
+
   it("renders a user's profile at /users/:id", async () => {
     vi.stubGlobal(
       "fetch",

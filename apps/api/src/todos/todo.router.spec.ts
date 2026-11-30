@@ -2,31 +2,54 @@ import "../env";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import app from "../app";
+import { auth } from "../auth/auth";
 import { prisma } from "../db/prisma";
-import type { Todo } from "../generated/prisma/client";
+import type { Todo, User } from "../generated/prisma/client";
 
 describe("todo.router", () => {
+  let owner: User;
+  let assigner: User;
   let todos: Todo[] = [];
 
   beforeAll(async () => {
+    owner = await prisma.user.create({
+      data: {
+        id: `todo-spec-${Date.now()}`,
+        name: "Todo Owner",
+        email: `todo-spec-${Date.now()}@example.com`,
+      },
+    });
+    assigner = await prisma.user.create({
+      data: {
+        id: `todo-spec-assigner-${Date.now()}`,
+        name: "Todo Assigner",
+        email: `todo-spec-assigner-${Date.now()}@example.com`,
+      },
+    });
     todos = await prisma.$transaction([
       prisma.todo.create({
-        data: { title: "Buy groceries" },
+        data: {
+          title: "Buy groceries",
+          userId: owner.id,
+          assignerId: assigner.id,
+          deadline: new Date("2026-12-01T12:00:00.000Z"),
+        },
       }),
       prisma.todo.create({
-        data: { title: "Walk the dog", done: true },
+        data: {
+          title: "Walk the dog",
+          done: true,
+          completedAt: new Date("2026-11-20T08:00:00.000Z"),
+          userId: owner.id,
+        },
       }),
     ]);
   });
 
   afterAll(async () => {
-    const todoIds = todos.map(({ id }) => id);
-
-    if (todoIds.length > 0) {
-      await prisma.todo.deleteMany({
-        where: { id: { in: todoIds } },
-      });
-    }
+    await prisma.user.deleteMany({
+      where: { id: { in: [owner, assigner].filter(Boolean).map(({ id }) => id) } },
+    });
   });
 
   describe("GET /api/todos", () => {
@@ -39,17 +62,188 @@ describe("todo.router", () => {
       expect(res.body.todos).toEqual(
         expect.arrayContaining([
           {
-            ...firstTodo,
+            id: firstTodo.id,
+            title: "Buy groceries",
+            deadline: "2026-12-01T12:00:00.000Z",
+            completedAt: null,
             createdAt: firstTodo.createdAt.toISOString(),
-            updatedAt: firstTodo.updatedAt.toISOString(),
+            owner: { id: owner.id, name: "Todo Owner" },
+            assigner: { id: assigner.id, name: "Todo Assigner" },
           },
           {
-            ...secondTodo,
+            id: secondTodo.id,
+            title: "Walk the dog",
+            deadline: null,
+            completedAt: "2026-11-20T08:00:00.000Z",
             createdAt: secondTodo.createdAt.toISOString(),
-            updatedAt: secondTodo.updatedAt.toISOString(),
+            owner: { id: owner.id, name: "Todo Owner" },
+            assigner: null,
           },
         ]),
       );
     });
+  });
+
+  describe("GET /api/todos/:id", () => {
+    it("returns one todo as a TodoDto", async () => {
+      const res = await request(app).get(`/api/todos/${todos[0].id}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.todo).toEqual({
+        id: todos[0].id,
+        title: "Buy groceries",
+        deadline: "2026-12-01T12:00:00.000Z",
+        completedAt: null,
+        createdAt: todos[0].createdAt.toISOString(),
+        owner: { id: owner.id, name: "Todo Owner" },
+        assigner: { id: assigner.id, name: "Todo Assigner" },
+      });
+    });
+  });
+
+  describe("POST /api/todos", () => {
+    const email = `todo-create-${Date.now()}@example.com`;
+    const password = "correct-horse-battery";
+    let agent: ReturnType<typeof request.agent>;
+    let creatorId: string;
+
+    beforeAll(async () => {
+      const { user } = await auth.api.createUser({ body: { name: "Creator", email, password } });
+      creatorId = user.id;
+      await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
+      agent = request.agent(app);
+      await agent.post("/api/auth/sign-in/email").send({ email, password }).expect(200);
+    });
+
+    afterAll(async () => {
+      await prisma.user.deleteMany({ where: { email } });
+    });
+
+    it("returns 401 without a session", async () => {
+      const res = await request(app).post("/api/todos").send({ title: "Nope" });
+
+      expect(res.status).toBe(401);
+    });
+
+    it("creates a todo for someone else, assigned by the signed-in user", async () => {
+      const res = await agent.post("/api/todos").send({
+        title: "  Plan the trip  ",
+        deadline: "2026-12-24T18:00:00.000Z",
+        ownerId: owner.id,
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.todo).toEqual({
+        id: expect.any(Number),
+        title: "Plan the trip",
+        deadline: "2026-12-24T18:00:00.000Z",
+        completedAt: null,
+        createdAt: expect.any(String),
+        owner: { id: owner.id, name: "Todo Owner" },
+        assigner: { id: creatorId, name: "Creator" },
+      });
+      const saved = await prisma.todo.findUniqueOrThrow({ where: { id: res.body.todo.id } });
+      expect(saved).toMatchObject({ userId: owner.id, assignerId: creatorId, done: false });
+    });
+
+    it("makes the signed-in user both owner and assigner when ownerId is missing", async () => {
+      const res = await agent.post("/api/todos").send({ title: "Just this" });
+
+      expect(res.status).toBe(201);
+      expect(res.body.todo).toMatchObject({
+        deadline: null,
+        owner: { id: creatorId, name: "Creator" },
+        assigner: { id: creatorId, name: "Creator" },
+      });
+    });
+
+    it("returns 400 when the owner doesn't exist", async () => {
+      const res = await agent.post("/api/todos").send({ title: "x", ownerId: "no-such-user" });
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: "Owner not found" });
+    });
+
+    it("returns 400 for an invalid body", async () => {
+      const res = await agent.post("/api/todos").send({ title: "" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('"title" is not allowed to be empty');
+    });
+  });
+
+  describe("GET /api/todos/my", () => {
+    const email = `todo-my-${Date.now()}@example.com`;
+    const password = "correct-horse-battery";
+    let agent: ReturnType<typeof request.agent>;
+    let meId: string;
+
+    beforeAll(async () => {
+      const { user } = await auth.api.createUser({ body: { name: "Me", email, password } });
+      meId = user.id;
+      await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
+      await prisma.todo.createMany({
+        data: [
+          { title: "Mine, from someone else", userId: meId, assignerId: assigner.id },
+          { title: "Mine, from me", userId: meId, assignerId: meId },
+          { title: "Someone else's, from me", userId: owner.id, assignerId: meId },
+        ],
+      });
+      agent = request.agent(app);
+      await agent.post("/api/auth/sign-in/email").send({ email, password }).expect(200);
+    });
+
+    afterAll(async () => {
+      await prisma.user.deleteMany({ where: { email } });
+    });
+
+    it("returns 401 without a session", async () => {
+      const res = await request(app).get("/api/todos/my");
+
+      expect(res.status).toBe(401);
+    });
+
+    it("returns only the todos the signed-in user owns", async () => {
+      const res = await agent.get("/api/todos/my");
+
+      expect(res.status).toBe(200);
+      const titles = res.body.todos.map((todo: { title: string }) => todo.title);
+      expect(titles).toHaveLength(2);
+      expect(titles).toEqual(
+        expect.arrayContaining(["Mine, from someone else", "Mine, from me"]),
+      );
+      for (const todo of res.body.todos) {
+        expect(todo.owner).toEqual({ id: meId, name: "Me" });
+      }
+    });
+  });
+
+  it("keeps a todo, without an assigner, when the assigner is deleted", async () => {
+    const formerAssigner = await prisma.user.create({
+      data: {
+        id: `todo-assigner-${Date.now()}`,
+        name: "",
+        email: `todo-assigner-${Date.now()}@example.com`,
+      },
+    });
+    const todo = await prisma.todo.create({
+      data: { title: "Assigned to owner", userId: owner.id, assignerId: formerAssigner.id },
+    });
+
+    await prisma.user.delete({ where: { id: formerAssigner.id } });
+
+    const reloaded = await prisma.todo.findUniqueOrThrow({ where: { id: todo.id } });
+    expect(reloaded.assignerId).toBeNull();
+  });
+
+  it("deletes a user's todos when the user is deleted", async () => {
+    const user = await prisma.user.create({
+      data: { id: `todo-cascade-${Date.now()}`, name: "", email: `todo-cascade-${Date.now()}@example.com` },
+    });
+    const todo = await prisma.todo.create({ data: { title: "Gone soon", userId: user.id } });
+
+    await prisma.user.delete({ where: { id: user.id } });
+
+    expect(await prisma.todo.findUnique({ where: { id: todo.id } })).toBeNull();
   });
 });
