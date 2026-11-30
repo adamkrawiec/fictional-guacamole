@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
+import { Pagination } from "../../pagination/pagination";
 import type { TodoDto } from "../todo-dto";
 import { TodosForm } from "../todos-form/todos-form";
+import { TodoRow } from "./components/todo-row";
 
 type TodosResponse = {
   todos: TodoDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalCount: number;
+    pageCount: number;
+  };
 };
 
 type State =
   | { status: "loading" }
-  | { status: "success"; todos: TodoDto[] }
+  | { status: "success"; todos: TodoDto[]; pageCount: number }
   | { status: "error"; error: string };
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
 
 type Props = {
   canAdd?: boolean;
@@ -19,15 +25,18 @@ type Props = {
 
 export function TodosList({ canAdd = true }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [page, setPage] = useState(1);
+  const [pendingId, setPendingId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const loadTodos = useCallback(async (signal?: AbortSignal) => {
+  const loadTodos = useCallback(async (pageToLoad: number, signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/todos", { signal });
+      const res = await fetch(`/api/todos?page=${pageToLoad}`, { signal });
       if (!res.ok) {
         throw new Error(`API responded with ${res.status}`);
       }
       const data: TodosResponse = await res.json();
-      setState({ status: "success", todos: data.todos });
+      setState({ status: "success", todos: data.todos, pageCount: data.pagination.pageCount });
     } catch (err: unknown) {
       if (signal?.aborted) {
         return;
@@ -39,11 +48,34 @@ export function TodosList({ canAdd = true }: Props) {
     }
   }, []);
 
+  async function completeTodo(todo: TodoDto) {
+    const url = todo.refs.markAsCompleted;
+    if (!url) return;
+
+    setPendingId(todo.id);
+    setActionError(null);
+    try {
+      const res = await fetch(url, { method: "PUT" });
+      if (!res.ok) {
+        const body: { error?: string } = await res.json().catch(() => ({}));
+        setActionError(
+          `Could not complete "${todo.title}": ${body.error ?? `API responded with ${res.status}`}`,
+        );
+        return;
+      }
+      await loadTodos(page);
+    } catch {
+      setActionError(`Could not complete "${todo.title}": the server can't be reached.`);
+    } finally {
+      setPendingId(null);
+    }
+  }
+
   useEffect(() => {
     const controller = new AbortController();
-    loadTodos(controller.signal);
+    loadTodos(page, controller.signal);
     return () => controller.abort();
-  }, [loadTodos]);
+  }, [page, loadTodos]);
 
   if (state.status === "loading") {
     return <p className="animate-pulse text-slate-500 dark:text-slate-400">Loading todos…</p>;
@@ -62,17 +94,28 @@ export function TodosList({ canAdd = true }: Props) {
 
   return (
     <>
+      {actionError && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-900"
+        >
+          {actionError}
+        </p>
+      )}
+
       {state.todos.length === 0 ? (
         <p className="text-slate-500 dark:text-slate-400">No todos yet.</p>
       ) : (
-        <TodosTable todos={state.todos} />
+        <TodosTable todos={state.todos} onStatusClick={completeTodo} pendingId={pendingId} />
       )}
+
+      <Pagination page={page} pageCount={state.pageCount} onPageChange={setPage} />
 
       {canAdd && (
         <section className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
           <h2 className="text-xl font-semibold tracking-tight">Add a todo</h2>
           <div className="mt-4">
-            <TodosForm onSaved={() => loadTodos()} />
+            <TodosForm onSaved={() => loadTodos(page)} />
           </div>
         </section>
       )}
@@ -80,13 +123,22 @@ export function TodosList({ canAdd = true }: Props) {
   );
 }
 
-function TodosTable({ todos }: { todos: TodoDto[] }) {
+type TodosTableProps = {
+  todos: TodoDto[];
+  onStatusClick: (todo: TodoDto) => void;
+  pendingId: number | null;
+};
+
+function TodosTable({ todos, onStatusClick, pendingId }: TodosTableProps) {
   return (
     <table className="w-full text-left text-sm">
       <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
         <tr>
           <th scope="col" className="py-2 pr-4 font-medium">
             Title
+          </th>
+          <th scope="col" className="py-2 pr-4 font-medium">
+            Owner
           </th>
           <th scope="col" className="py-2 pr-4 font-medium">
             Status
@@ -98,33 +150,12 @@ function TodosTable({ todos }: { todos: TodoDto[] }) {
       </thead>
       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
         {todos.map((todo) => (
-          <tr key={todo.id}>
-            <td
-              className={
-                todo.done
-                  ? "py-2 pr-4 text-slate-400 line-through dark:text-slate-500"
-                  : "py-2 pr-4 font-medium"
-              }
-            >
-              {todo.title}
-            </td>
-            <td className="py-2 pr-4">
-              {todo.done ? (
-                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-900">
-                  Done
-                </span>
-              ) : (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
-                  To do
-                </span>
-              )}
-            </td>
-            <td className="py-2 whitespace-nowrap text-slate-500 dark:text-slate-400">
-              <time dateTime={todo.deadline.slice(0, 10)}>
-                {dateFormat.format(new Date(todo.deadline))}
-              </time>
-            </td>
-          </tr>
+          <TodoRow
+            key={todo.id}
+            todo={todo}
+            onStatusClick={onStatusClick}
+            pending={pendingId === todo.id}
+          />
         ))}
       </tbody>
     </table>

@@ -50,7 +50,13 @@ describe("routes", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string) =>
-        Promise.resolve(Response.json(url === "/api/todos" ? { todos: [] } : null)),
+        Promise.resolve(
+          Response.json(
+            url.startsWith("/api/todos")
+              ? { todos: [], pagination: { page: 1, pageSize: 10, totalCount: 0, pageCount: 0 } }
+              : null,
+          ),
+        ),
       ),
     );
 

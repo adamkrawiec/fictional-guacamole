@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TodoDto } from "../todo-dto";
 import { TodosList } from "./todos-list";
 
 function mockFetch(result: Response | Error) {
@@ -11,32 +12,64 @@ function mockFetch(result: Response | Error) {
   return fetchMock;
 }
 
-const todos = [
+const todos: TodoDto[] = [
   {
     id: 1,
     title: "Buy groceries",
-    done: false,
+    status: "todo",
+    refs: { markAsCompleted: "/api/todos/1/complete" },
     deadline: "2026-12-01T00:00:00.000Z",
+    completedAt: null,
     createdAt: "2026-11-01T10:00:00.000Z",
-    updatedAt: "2026-11-01T10:00:00.000Z",
+    owner: { id: "u1", name: "Ada" },
+    assigner: null,
   },
   {
     id: 2,
     title: "Walk the dog",
-    done: true,
+    status: "completed",
+    refs: {},
     deadline: "2026-12-01T00:00:00.000Z",
+    completedAt: "2026-11-03T10:00:00.000Z",
     createdAt: "2026-11-02T10:00:00.000Z",
-    updatedAt: "2026-11-03T10:00:00.000Z",
+    owner: { id: "u1", name: "Ada" },
+    assigner: null,
+  },
+  {
+    id: 3,
+    title: "File taxes",
+    status: "overdue",
+    refs: { markAsCompleted: "/api/todos/3/complete" },
+    deadline: "2026-11-15T00:00:00.000Z",
+    completedAt: null,
+    createdAt: "2026-11-03T10:00:00.000Z",
+    owner: { id: "u1", name: "Ada" },
+    assigner: { id: "u2", name: "Alan" },
   },
 ];
+
+const listBody = (items: unknown[], page = 1, pageCount = 1) => ({
+  todos: items,
+  pagination: { page, pageSize: 10, totalCount: items.length, pageCount },
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe("TodosList", () => {
+  it("strikes through only completed todos", async () => {
+    mockFetch(Response.json(listBody(todos)));
+
+    render(<TodosList />);
+
+    expect(await screen.findByRole("cell", { name: "Walk the dog" })).toHaveClass("line-through");
+    expect(screen.getByRole("cell", { name: "Buy groceries" })).not.toHaveClass("line-through");
+    expect(screen.getByRole("cell", { name: "File taxes" })).not.toHaveClass("line-through");
+  });
+
   it("shows a loading state, then a row per todo with title, status and date", async () => {
-    const fetchMock = mockFetch(Response.json({ todos }));
+    const fetchMock = mockFetch(Response.json(listBody(todos)));
 
     render(<TodosList />);
 
@@ -44,7 +77,7 @@ describe("TodosList", () => {
     const table = await screen.findByRole("table");
     const rows = within(table).getAllByRole("row");
 
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
     expect(
       within(rows[0])
         .getAllByRole("columnheader")
@@ -53,13 +86,15 @@ describe("TodosList", () => {
     expect(within(rows[1]).getByRole("cell", { name: "Buy groceries" })).toBeInTheDocument();
     expect(within(rows[1]).getByText("To do")).toBeInTheDocument();
     expect(within(rows[2]).getByRole("cell", { name: "Walk the dog" })).toBeInTheDocument();
-    expect(within(rows[2]).getByText("Done")).toBeInTheDocument();
+    expect(within(rows[2]).getByText("Completed")).toBeInTheDocument();
+    expect(within(rows[3]).getByRole("cell", { name: "File taxes" })).toBeInTheDocument();
+    expect(within(rows[3]).getByText("Overdue")).toBeInTheDocument();
     expect(rows[1].querySelector("time")).toHaveAttribute("datetime", "2026-12-01");
-    expect(fetchMock).toHaveBeenCalledWith("/api/todos", expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith("/api/todos?page=1", expect.anything());
   });
 
   it("shows a message when there are no todos", async () => {
-    mockFetch(Response.json({ todos: [] }));
+    mockFetch(Response.json(listBody([], 1, 0)));
 
     render(<TodosList />);
 
@@ -88,7 +123,7 @@ describe("TodosList", () => {
   });
 
   it("shows the add form below the list", async () => {
-    mockFetch(Response.json({ todos }));
+    mockFetch(Response.json(listBody(todos)));
 
     render(<TodosList />);
 
@@ -99,7 +134,7 @@ describe("TodosList", () => {
   });
 
   it("shows the add form when there are no todos yet", async () => {
-    mockFetch(Response.json({ todos: [] }));
+    mockFetch(Response.json(listBody([], 1, 0)));
 
     render(<TodosList />);
 
@@ -108,7 +143,7 @@ describe("TodosList", () => {
   });
 
   it("hides the add form when canAdd is false", async () => {
-    mockFetch(Response.json({ todos }));
+    mockFetch(Response.json(listBody(todos)));
 
     render(<TodosList canAdd={false} />);
 
@@ -117,13 +152,16 @@ describe("TodosList", () => {
   });
 
   it("reloads the list after a todo is added", async () => {
-    const added = {
-      id: 3,
+    const added: TodoDto = {
+      id: 4,
       title: "Plan the trip",
-      done: false,
-      deadline: "2026-11-30T20:00:00.000Z",
+      status: "todo",
+      refs: { markAsCompleted: "/api/todos/4/complete" },
+      deadline: "2026-12-24T00:00:00.000Z",
+      completedAt: null,
       createdAt: "2026-11-30T20:00:00.000Z",
-      updatedAt: "2026-11-30T20:00:00.000Z",
+      owner: { id: "u1", name: "Ada" },
+      assigner: null,
     };
     let current = [...todos];
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
@@ -131,7 +169,7 @@ describe("TodosList", () => {
         current = [...current, added];
         return Response.json({ todo: added }, { status: 201 });
       }
-      return Response.json({ todos: current });
+      return Response.json(listBody(current));
     });
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
@@ -144,5 +182,126 @@ describe("TodosList", () => {
 
     expect(await screen.findByRole("cell", { name: "Plan the trip" })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("doesn't show page controls when everything fits on one page", async () => {
+    mockFetch(Response.json(listBody(todos)));
+
+    render(<TodosList />);
+
+    await screen.findByRole("table");
+    expect(screen.queryByRole("navigation", { name: "Pagination" })).not.toBeInTheDocument();
+  });
+
+  it("moves between pages with Next and Previous", async () => {
+    const [first, second] = todos;
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith("page=2")
+        ? Response.json(listBody([second], 2, 2))
+        : Response.json(listBody([first], 1, 2)),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<TodosList />);
+
+    expect(await screen.findByRole("cell", { name: first.title })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveTextContent("Page 1 of 2");
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(await screen.findByRole("cell", { name: second.title })).toBeInTheDocument();
+    expect(screen.queryByRole("cell", { name: first.title })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveTextContent("Page 2 of 2");
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=2", expect.anything());
+
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+
+    expect(await screen.findByRole("cell", { name: first.title })).toBeInTheDocument();
+  });
+
+  it("completes a todo when its status badge is clicked, then reloads the page", async () => {
+    let current = [...todos];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") {
+        current = current.map((todo): TodoDto =>
+          url === todo.refs.markAsCompleted ? { ...todo, status: "completed", refs: {} } : todo,
+        );
+        return Response.json({ todo: {} });
+      }
+      return Response.json(listBody(current));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<TodosList />);
+
+    await user.click(
+      await screen.findByRole("button", { name: 'Mark "Buy groceries" as completed' }),
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/todos/1/complete", { method: "PUT" });
+    expect(await screen.findByRole("cell", { name: "Buy groceries" })).toHaveClass("line-through");
+    expect(
+      screen.queryByRole("button", { name: 'Mark "Buy groceries" as completed' }),
+    ).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=1", expect.anything());
+  });
+
+  it("calls the markAsCompleted link the API sent", async () => {
+    const custom = { ...todos[0], refs: { markAsCompleted: "/somewhere/else" } };
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === "PUT" ? Response.json({}) : Response.json(listBody([custom])),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<TodosList />);
+
+    await user.click(
+      await screen.findByRole("button", { name: 'Mark "Buy groceries" as completed' }),
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith("/somewhere/else", { method: "PUT" });
+  });
+
+  it("only makes a badge clickable when the API sends a markAsCompleted link", async () => {
+    const withoutLink = { ...todos[0], refs: {} };
+    mockFetch(Response.json(listBody([withoutLink])));
+
+    render(<TodosList />);
+
+    expect(await screen.findByText("To do")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Mark/ })).not.toBeInTheDocument();
+  });
+
+  it("doesn't make completed todos clickable", async () => {
+    mockFetch(Response.json(listBody(todos)));
+
+    render(<TodosList />);
+
+    await screen.findByRole("table");
+    expect(screen.getByRole("button", { name: 'Mark "File taxes" as completed' })).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: 'Mark "Walk the dog" as completed' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows an error and keeps the list when completing fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) =>
+        init?.method === "PUT"
+          ? Response.json({ error: "Not found" }, { status: 404 })
+          : Response.json(listBody(todos)),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<TodosList />);
+
+    await user.click(await screen.findByRole("button", { name: 'Mark "File taxes" as completed' }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      'Could not complete "File taxes": Not found',
+    );
+    expect(screen.getByRole("cell", { name: "File taxes" })).not.toHaveClass("line-through");
   });
 });

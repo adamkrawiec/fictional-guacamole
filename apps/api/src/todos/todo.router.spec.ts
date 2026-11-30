@@ -54,36 +54,80 @@ describe("todo.router", () => {
   });
 
   describe("GET /api/todos", () => {
-    it("returns a list of todos", async () => {
-      const [firstTodo, secondTodo] = todos;
+    const oldestFirst = [{ createdAt: "asc" as const }, { id: "asc" as const }];
+
+    it("returns the first page of 10, oldest first, with pagination details", async () => {
       const res = await request(app).get("/api/todos");
+      const totalCount = await prisma.todo.count();
+      const expected = await prisma.todo.findMany({ orderBy: oldestFirst, take: 10 });
 
       expect(res.status).toBe(200);
       expect(res.headers["content-type"]).toMatch(/application\/json/);
-      expect(res.body.todos).toEqual(
-        expect.arrayContaining([
-          {
-            id: firstTodo.id,
-            title: "Buy groceries",
-            status: "todo",
-            deadline: "2099-12-01T12:00:00.000Z",
-            completedAt: null,
-            createdAt: firstTodo.createdAt.toISOString(),
-            owner: { id: owner.id, name: "Todo Owner" },
-            assigner: { id: assigner.id, name: "Todo Assigner" },
-          },
-          {
-            id: secondTodo.id,
-            title: "Walk the dog",
-            status: "completed",
-            deadline: "2026-11-21T00:00:00.000Z",
-            completedAt: "2026-11-20T08:00:00.000Z",
-            createdAt: secondTodo.createdAt.toISOString(),
-            owner: { id: owner.id, name: "Todo Owner" },
-            assigner: null,
-          },
-        ]),
+      expect(res.body.todos.map((todo: { id: number }) => todo.id)).toEqual(
+        expected.map(({ id }) => id),
       );
+      expect(res.body.pagination).toEqual({
+        page: 1,
+        pageSize: 10,
+        totalCount,
+        pageCount: Math.ceil(totalCount / 10),
+      });
+    });
+
+    it("returns the requested page", async () => {
+      const res = await request(app).get("/api/todos?page=2&pageSize=1");
+      const [second] = await prisma.todo.findMany({ orderBy: oldestFirst, skip: 1, take: 1 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.todos).toHaveLength(1);
+      expect(res.body.todos[0].id).toBe(second.id);
+      expect(res.body.pagination).toMatchObject({ page: 2, pageSize: 1 });
+    });
+
+    it("returns each todo as a TodoDto", async () => {
+      const [firstTodo] = todos;
+      const before = await prisma.todo.count({
+        where: {
+          OR: [
+            { createdAt: { lt: firstTodo.createdAt } },
+            { createdAt: firstTodo.createdAt, id: { lt: firstTodo.id } },
+          ],
+        },
+      });
+      const res = await request(app).get(`/api/todos?page=${before + 1}&pageSize=1`);
+
+      expect(res.body.todos).toEqual([
+        {
+          id: firstTodo.id,
+          title: "Buy groceries",
+          status: "todo",
+          deadline: "2099-12-01T12:00:00.000Z",
+          completedAt: null,
+          createdAt: firstTodo.createdAt.toISOString(),
+          owner: { id: owner.id, name: "Todo Owner" },
+          assigner: { id: assigner.id, name: "Todo Assigner" },
+          refs: { markAsCompleted: `/api/todos/${firstTodo.id}/complete` },
+        },
+      ]);
+    });
+
+    it("returns an empty page past the end", async () => {
+      const totalCount = await prisma.todo.count();
+      const res = await request(app).get(`/api/todos?page=${totalCount + 1}&pageSize=1`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.todos).toEqual([]);
+    });
+
+    it.each([
+      ["page=0", '"page" must be greater than or equal to 1'],
+      ["pageSize=101", '"pageSize" must be less than or equal to 100'],
+      ["page=abc", '"page" must be a number'],
+    ])("returns 400 for %s", async (query, error) => {
+      const res = await request(app).get(`/api/todos?${query}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error });
     });
   });
 
@@ -101,6 +145,7 @@ describe("todo.router", () => {
         createdAt: todos[0].createdAt.toISOString(),
         owner: { id: owner.id, name: "Todo Owner" },
         assigner: { id: assigner.id, name: "Todo Assigner" },
+        refs: { markAsCompleted: `/api/todos/${todos[0].id}/complete` },
       });
     });
   });
@@ -146,6 +191,7 @@ describe("todo.router", () => {
         createdAt: expect.any(String),
         owner: { id: owner.id, name: "Todo Owner" },
         assigner: { id: creatorId, name: "Creator" },
+        refs: { markAsCompleted: `/api/todos/${res.body.todo.id}/complete` },
       });
       const saved = await prisma.todo.findUniqueOrThrow({ where: { id: res.body.todo.id } });
       expect(saved).toMatchObject({ userId: owner.id, assignerId: creatorId, done: false });

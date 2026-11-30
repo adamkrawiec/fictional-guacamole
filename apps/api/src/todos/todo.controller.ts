@@ -1,16 +1,26 @@
 import type { Request, Response } from "express";
 import type { AuthSession } from "../auth/auth.middleware";
 import { prisma } from "../db/prisma";
+import { pageArgs, paginationMeta, parsePageParams } from "../http/pagination";
 import { badRequest } from "../http/responses";
 import { todoDtoInclude, toTodoDto, toTodoDtos } from "./todo.dto";
 import type { CreateTodoBody } from "./todo.schemas";
 
-export const todosIndex = async (_req: Request, res: Response) => {
-  const todos = await prisma.todo.findMany({
-    orderBy: { createdAt: "asc" },
-    include: todoDtoInclude,
-  });
-  res.json({ todos: toTodoDtos(todos) });
+export const todosIndex = async (req: Request, res: Response) => {
+  const parsed = parsePageParams(req.query);
+  if (!parsed.ok) return badRequest(res, parsed.error);
+  const params = parsed.value;
+
+  const [todos, totalCount] = await prisma.$transaction([
+    prisma.todo.findMany({
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      include: todoDtoInclude,
+      ...pageArgs(params),
+    }),
+    prisma.todo.count(),
+  ]);
+
+  res.json({ todos: toTodoDtos(todos), pagination: paginationMeta(params, totalCount) });
 };
 
 export const myTodos = async (_req: Request, res: Response) => {
