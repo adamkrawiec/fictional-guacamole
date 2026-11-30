@@ -3,6 +3,8 @@ export type TodoDto = {
   id: number;
   title: string;
   done: boolean;
+  status: string;
+  deadline: string;
   createdAt: string;
   updatedAt: string;
 };

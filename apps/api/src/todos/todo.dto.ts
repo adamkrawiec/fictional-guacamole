@@ -5,10 +5,13 @@ export type TodoPersonDto = {
   name: string;
 };
 
+export type TodoStatus = "todo" | "overdue" | "completed";
+
 export type TodoDto = {
   id: number;
   title: string;
-  deadline: string | null;
+  status: TodoStatus;
+  deadline: string;
   completedAt: string | null;
   createdAt: string;
   owner: TodoPersonDto;
@@ -31,14 +34,25 @@ export const todoDtoInclude = {
 
 const toPersonDto = (person: Person): TodoPersonDto => ({ id: person.id, name: person.name });
 
-export const toTodoDto = (todo: TodoWithPeople): TodoDto => ({
+export const todoStatus = (
+  todo: Pick<Todo, "deadline" | "completedAt">,
+  now = new Date(),
+): TodoStatus => {
+  if (todo.completedAt) return "completed";
+  if (todo.deadline < now) return "overdue";
+  return "todo";
+};
+
+export const toTodoDto = (todo: TodoWithPeople, now = new Date()): TodoDto => ({
   id: todo.id,
   title: todo.title,
-  deadline: todo.deadline?.toISOString() ?? null,
+  status: todoStatus(todo, now),
+  deadline: todo.deadline.toISOString(),
   completedAt: todo.completedAt?.toISOString() ?? null,
   owner: toPersonDto(todo.user),
   assigner: todo.assigner ? toPersonDto(todo.assigner) : null,
   createdAt: todo.createdAt.toISOString(),
 });
 
-export const toTodoDtos = (todos: TodoWithPeople[]) => todos.map(toTodoDto);
+export const toTodoDtos = (todos: TodoWithPeople[], now = new Date()) =>
+  todos.map((todo) => toTodoDto(todo, now));

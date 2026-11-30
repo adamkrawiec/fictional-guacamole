@@ -16,7 +16,7 @@ model Todo {
   id          Int       @id @default(autoincrement())
   title       String
   done        Boolean   @default(false)
-  deadline    DateTime?
+  deadline    DateTime
   completedAt DateTime? @map("completed_at")
   userId      String    @map("user_id")
   user        User      @relation("TodoOwner", fields: [userId], references: [id], onDelete: Cascade)

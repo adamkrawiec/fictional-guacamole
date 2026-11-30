@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toTodoDto, toTodoDtos } from "./todo.dto";
+import { toTodoDto, toTodoDtos, todoStatus } from "./todo.dto";
 
 const todo = (overrides: Partial<Parameters<typeof toTodoDto>[0]> = {}) => ({
   id: 1,
@@ -21,6 +21,7 @@ describe("toTodoDto", () => {
     expect(toTodoDto(todo())).toEqual({
       id: 1,
       title: "Buy groceries",
+      status: "completed",
       deadline: "2026-12-01T12:00:00.000Z",
       completedAt: "2026-11-20T08:00:00.000Z",
       createdAt: "2026-11-01T10:00:00.000Z",
@@ -39,15 +40,42 @@ describe("toTodoDto", () => {
     expect(dto.assigner).not.toHaveProperty("email");
   });
 
-  it("uses null for a missing deadline, completedAt and assigner", () => {
-    expect(toTodoDto(todo({ deadline: null, completedAt: null, assigner: null }))).toMatchObject({
-      deadline: null,
+  it("uses null for a missing completedAt and assigner", () => {
+    expect(toTodoDto(todo({ completedAt: null, assigner: null }))).toMatchObject({
       completedAt: null,
       assigner: null,
     });
   });
 
+  it("adds the status", () => {
+    const now = new Date("2026-12-01T00:00:00.000Z");
+
+    expect(toTodoDto(todo({ completedAt: null }), now).status).toBe("todo");
+    expect(toTodoDto(todo({ completedAt: null, deadline: new Date("2026-11-30") }), now).status).toBe(
+      "overdue",
+    );
+  });
+
   it("maps a list", () => {
     expect(toTodoDtos([todo({ id: 1 }), todo({ id: 2 })]).map((dto) => dto.id)).toEqual([1, 2]);
+  });
+});
+
+describe("todoStatus", () => {
+  const now = new Date("2026-12-01T12:00:00.000Z");
+  const before = new Date("2026-12-01T11:59:59.999Z");
+  const after = new Date("2026-12-01T12:00:00.001Z");
+
+  it("is completed when completedAt is set, even past the deadline", () => {
+    expect(todoStatus({ completedAt: before, deadline: before }, now)).toBe("completed");
+  });
+
+  it("is overdue when not completed and the deadline has passed", () => {
+    expect(todoStatus({ completedAt: null, deadline: before }, now)).toBe("overdue");
+  });
+
+  it("is todo when the deadline is still ahead or exactly now", () => {
+    expect(todoStatus({ completedAt: null, deadline: after }, now)).toBe("todo");
+    expect(todoStatus({ completedAt: null, deadline: now }, now)).toBe("todo");
   });
 });

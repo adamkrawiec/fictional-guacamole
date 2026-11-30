@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { TodoDto } from "../todo-dto";
+import { TodosForm } from "../todos-form/todos-form";
 
 type TodosResponse = {
   todos: TodoDto[];
@@ -10,34 +11,39 @@ type State =
   | { status: "success"; todos: TodoDto[] }
   | { status: "error"; error: string };
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
 
-export function TodosList() {
+type Props = {
+  canAdd?: boolean;
+};
+
+export function TodosList({ canAdd = true }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
+
+  const loadTodos = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const res = await fetch("/api/todos", { signal });
+      if (!res.ok) {
+        throw new Error(`API responded with ${res.status}`);
+      }
+      const data: TodosResponse = await res.json();
+      setState({ status: "success", todos: data.todos });
+    } catch (err: unknown) {
+      if (signal?.aborted) {
+        return;
+      }
+      setState({
+        status: "error",
+        error: err instanceof Error ? err.message : "Unknown error",
+      });
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-
-    fetch("/api/todos", { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`API responded with ${res.status}`);
-        }
-        const data: TodosResponse = await res.json();
-        setState({ status: "success", todos: data.todos });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        setState({
-          status: "error",
-          error: err instanceof Error ? err.message : "Unknown error",
-        });
-      });
-
+    loadTodos(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [loadTodos]);
 
   if (state.status === "loading") {
     return <p className="animate-pulse text-slate-500 dark:text-slate-400">Loading todos…</p>;
@@ -54,10 +60,27 @@ export function TodosList() {
     );
   }
 
-  if (state.todos.length === 0) {
-    return <p className="text-slate-500 dark:text-slate-400">No todos yet.</p>;
-  }
+  return (
+    <>
+      {state.todos.length === 0 ? (
+        <p className="text-slate-500 dark:text-slate-400">No todos yet.</p>
+      ) : (
+        <TodosTable todos={state.todos} />
+      )}
 
+      {canAdd && (
+        <section className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
+          <h2 className="text-xl font-semibold tracking-tight">Add a todo</h2>
+          <div className="mt-4">
+            <TodosForm onSaved={() => loadTodos()} />
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+function TodosTable({ todos }: { todos: TodoDto[] }) {
   return (
     <table className="w-full text-left text-sm">
       <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -69,12 +92,12 @@ export function TodosList() {
             Status
           </th>
           <th scope="col" className="py-2 font-medium">
-            Created
+            Deadline
           </th>
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-        {state.todos.map((todo) => (
+        {todos.map((todo) => (
           <tr key={todo.id}>
             <td
               className={
@@ -97,7 +120,9 @@ export function TodosList() {
               )}
             </td>
             <td className="py-2 whitespace-nowrap text-slate-500 dark:text-slate-400">
-              <time dateTime={todo.createdAt}>{dateFormat.format(new Date(todo.createdAt))}</time>
+              <time dateTime={todo.deadline.slice(0, 10)}>
+                {dateFormat.format(new Date(todo.deadline))}
+              </time>
             </td>
           </tr>
         ))}

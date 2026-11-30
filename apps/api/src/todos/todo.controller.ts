@@ -40,7 +40,7 @@ export const createTodo = async (req: Request<unknown, unknown, CreateTodoBody>,
   const todo = await prisma.todo.create({
     data: {
       title,
-      deadline: deadline ?? null,
+      deadline,
       userId: ownerId || assigner.id,
       assignerId: assigner.id,
     },

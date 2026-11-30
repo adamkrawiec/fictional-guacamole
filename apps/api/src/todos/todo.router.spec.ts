@@ -32,13 +32,14 @@ describe("todo.router", () => {
           title: "Buy groceries",
           userId: owner.id,
           assignerId: assigner.id,
-          deadline: new Date("2026-12-01T12:00:00.000Z"),
+          deadline: new Date("2099-12-01T12:00:00.000Z"),
         },
       }),
       prisma.todo.create({
         data: {
           title: "Walk the dog",
           done: true,
+          deadline: new Date("2026-11-21T00:00:00.000Z"),
           completedAt: new Date("2026-11-20T08:00:00.000Z"),
           userId: owner.id,
         },
@@ -64,7 +65,8 @@ describe("todo.router", () => {
           {
             id: firstTodo.id,
             title: "Buy groceries",
-            deadline: "2026-12-01T12:00:00.000Z",
+            status: "todo",
+            deadline: "2099-12-01T12:00:00.000Z",
             completedAt: null,
             createdAt: firstTodo.createdAt.toISOString(),
             owner: { id: owner.id, name: "Todo Owner" },
@@ -73,7 +75,8 @@ describe("todo.router", () => {
           {
             id: secondTodo.id,
             title: "Walk the dog",
-            deadline: null,
+            status: "completed",
+            deadline: "2026-11-21T00:00:00.000Z",
             completedAt: "2026-11-20T08:00:00.000Z",
             createdAt: secondTodo.createdAt.toISOString(),
             owner: { id: owner.id, name: "Todo Owner" },
@@ -92,7 +95,8 @@ describe("todo.router", () => {
       expect(res.body.todo).toEqual({
         id: todos[0].id,
         title: "Buy groceries",
-        deadline: "2026-12-01T12:00:00.000Z",
+        status: "todo",
+        deadline: "2099-12-01T12:00:00.000Z",
         completedAt: null,
         createdAt: todos[0].createdAt.toISOString(),
         owner: { id: owner.id, name: "Todo Owner" },
@@ -120,7 +124,7 @@ describe("todo.router", () => {
     });
 
     it("returns 401 without a session", async () => {
-      const res = await request(app).post("/api/todos").send({ title: "Nope" });
+      const res = await request(app).post("/api/todos").send({ title: "Nope", deadline: "2099-12-24" });
 
       expect(res.status).toBe(401);
     });
@@ -128,7 +132,7 @@ describe("todo.router", () => {
     it("creates a todo for someone else, assigned by the signed-in user", async () => {
       const res = await agent.post("/api/todos").send({
         title: "  Plan the trip  ",
-        deadline: "2026-12-24T18:00:00.000Z",
+        deadline: "2099-12-24T18:00:00.000Z",
         ownerId: owner.id,
       });
 
@@ -136,7 +140,8 @@ describe("todo.router", () => {
       expect(res.body.todo).toEqual({
         id: expect.any(Number),
         title: "Plan the trip",
-        deadline: "2026-12-24T18:00:00.000Z",
+        status: "todo",
+        deadline: "2099-12-24T18:00:00.000Z",
         completedAt: null,
         createdAt: expect.any(String),
         owner: { id: owner.id, name: "Todo Owner" },
@@ -147,28 +152,39 @@ describe("todo.router", () => {
     });
 
     it("makes the signed-in user both owner and assigner when ownerId is missing", async () => {
-      const res = await agent.post("/api/todos").send({ title: "Just this" });
+      const res = await agent.post("/api/todos").send({ title: "Just this", deadline: "2099-12-24" });
 
       expect(res.status).toBe(201);
       expect(res.body.todo).toMatchObject({
-        deadline: null,
+        deadline: "2099-12-24T00:00:00.000Z",
         owner: { id: creatorId, name: "Creator" },
         assigner: { id: creatorId, name: "Creator" },
       });
     });
 
     it("returns 400 when the owner doesn't exist", async () => {
-      const res = await agent.post("/api/todos").send({ title: "x", ownerId: "no-such-user" });
+      const res = await agent.post("/api/todos").send({
+        title: "x",
+        deadline: "2099-12-24",
+        ownerId: "no-such-user",
+      });
 
       expect(res.status).toBe(400);
       expect(res.body).toEqual({ error: "Owner not found" });
     });
 
     it("returns 400 for an invalid body", async () => {
-      const res = await agent.post("/api/todos").send({ title: "" });
+      const res = await agent.post("/api/todos").send({ title: "", deadline: "2099-12-24" });
 
       expect(res.status).toBe(400);
       expect(res.body.error).toBe('"title" is not allowed to be empty');
+    });
+
+    it("returns 400 without a deadline", async () => {
+      const res = await agent.post("/api/todos").send({ title: "No date" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('"deadline" is required');
     });
   });
 
@@ -182,11 +198,12 @@ describe("todo.router", () => {
       const { user } = await auth.api.createUser({ body: { name: "Me", email, password } });
       meId = user.id;
       await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
+      const deadline = new Date("2099-12-24");
       await prisma.todo.createMany({
         data: [
-          { title: "Mine, from someone else", userId: meId, assignerId: assigner.id },
-          { title: "Mine, from me", userId: meId, assignerId: meId },
-          { title: "Someone else's, from me", userId: owner.id, assignerId: meId },
+          { title: "Mine, from someone else", deadline, userId: meId, assignerId: assigner.id },
+          { title: "Mine, from me", deadline, userId: meId, assignerId: meId },
+          { title: "Someone else's, from me", deadline, userId: owner.id, assignerId: meId },
         ],
       });
       agent = request.agent(app);
@@ -227,7 +244,12 @@ describe("todo.router", () => {
       },
     });
     const todo = await prisma.todo.create({
-      data: { title: "Assigned to owner", userId: owner.id, assignerId: formerAssigner.id },
+      data: {
+        title: "Assigned to owner",
+        deadline: new Date("2099-12-24"),
+        userId: owner.id,
+        assignerId: formerAssigner.id,
+      },
     });
 
     await prisma.user.delete({ where: { id: formerAssigner.id } });
@@ -240,7 +262,9 @@ describe("todo.router", () => {
     const user = await prisma.user.create({
       data: { id: `todo-cascade-${Date.now()}`, name: "", email: `todo-cascade-${Date.now()}@example.com` },
     });
-    const todo = await prisma.todo.create({ data: { title: "Gone soon", userId: user.id } });
+    const todo = await prisma.todo.create({
+      data: { title: "Gone soon", deadline: new Date("2099-12-24"), userId: user.id },
+    });
 
     await prisma.user.delete({ where: { id: user.id } });
 
