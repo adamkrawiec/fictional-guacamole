@@ -82,7 +82,7 @@ describe("TodosList", () => {
       within(rows[0])
         .getAllByRole("columnheader")
         .map((th) => th.textContent),
-    ).toEqual(["Title", "Status", "Deadline"]);
+    ).toEqual(["Title", "Owner", "Status", "Deadline"]);
     expect(within(rows[1]).getByRole("cell", { name: "Buy groceries" })).toBeInTheDocument();
     expect(within(rows[1]).getByText("To do")).toBeInTheDocument();
     expect(within(rows[2]).getByRole("cell", { name: "Walk the dog" })).toBeInTheDocument();
@@ -224,8 +224,9 @@ describe("TodosList", () => {
     let current = [...todos];
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (init?.method === "PUT") {
-        current = current.map((todo): TodoDto =>
-          url === todo.refs.markAsCompleted ? { ...todo, status: "completed", refs: {} } : todo,
+        current = current.map(
+          (todo): TodoDto =>
+            url === todo.refs.markAsCompleted ? { ...todo, status: "completed", refs: {} } : todo,
         );
         return Response.json({ todo: {} });
       }

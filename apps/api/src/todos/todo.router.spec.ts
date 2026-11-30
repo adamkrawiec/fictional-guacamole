@@ -169,7 +169,9 @@ describe("todo.router", () => {
     });
 
     it("returns 401 without a session", async () => {
-      const res = await request(app).post("/api/todos").send({ title: "Nope", deadline: "2099-12-24" });
+      const res = await request(app)
+        .post("/api/todos")
+        .send({ title: "Nope", deadline: "2099-12-24" });
 
       expect(res.status).toBe(401);
     });
@@ -198,7 +200,9 @@ describe("todo.router", () => {
     });
 
     it("makes the signed-in user both owner and assigner when ownerId is missing", async () => {
-      const res = await agent.post("/api/todos").send({ title: "Just this", deadline: "2099-12-24" });
+      const res = await agent
+        .post("/api/todos")
+        .send({ title: "Just this", deadline: "2099-12-24" });
 
       expect(res.status).toBe(201);
       expect(res.body.todo).toMatchObject({
@@ -272,9 +276,7 @@ describe("todo.router", () => {
       expect(res.status).toBe(200);
       const titles = res.body.todos.map((todo: { title: string }) => todo.title);
       expect(titles).toHaveLength(2);
-      expect(titles).toEqual(
-        expect.arrayContaining(["Mine, from someone else", "Mine, from me"]),
-      );
+      expect(titles).toEqual(expect.arrayContaining(["Mine, from someone else", "Mine, from me"]));
       for (const todo of res.body.todos) {
         expect(todo.owner).toEqual({ id: meId, name: "Me" });
       }
@@ -306,7 +308,11 @@ describe("todo.router", () => {
 
   it("deletes a user's todos when the user is deleted", async () => {
     const user = await prisma.user.create({
-      data: { id: `todo-cascade-${Date.now()}`, name: "", email: `todo-cascade-${Date.now()}@example.com` },
+      data: {
+        id: `todo-cascade-${Date.now()}`,
+        name: "",
+        email: `todo-cascade-${Date.now()}@example.com`,
+      },
     });
     const todo = await prisma.todo.create({
       data: { title: "Gone soon", deadline: new Date("2099-12-24"), userId: user.id },

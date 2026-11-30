@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markAsCompletedPath, toTodoDto, toTodoDtos, todoStatus } from "./todo.dto";
+import { markAsCompletedPath, todoStatus, toTodoDto, toTodoDtos } from "./todo.dto";
 
 const todo = (overrides: Partial<Parameters<typeof toTodoDto>[0]> = {}) => ({
   id: 1,
@@ -52,9 +52,9 @@ describe("toTodoDto", () => {
     const now = new Date("2026-12-01T00:00:00.000Z");
 
     expect(toTodoDto(todo({ completedAt: null }), now).status).toBe("todo");
-    expect(toTodoDto(todo({ completedAt: null, deadline: new Date("2026-11-30") }), now).status).toBe(
-      "overdue",
-    );
+    expect(
+      toTodoDto(todo({ completedAt: null, deadline: new Date("2026-11-30") }), now).status,
+    ).toBe("overdue");
   });
 
   it("links to markAsCompleted only while the todo isn't completed", () => {

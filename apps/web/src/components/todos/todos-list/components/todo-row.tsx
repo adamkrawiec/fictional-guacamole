@@ -1,6 +1,6 @@
+import avatarPlaceholder from "../../../../assets/avatar-placeholder.jpg";
 import type { TodoDto } from "../../todo-dto";
 import { StatusBadge } from "./status-badge";
-import avatarPlaceholder from "../../../../assets/avatar-placeholder.jpg";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
 
@@ -34,7 +34,7 @@ export function TodoRow({ todo, onStatusClick, pending = false }: Props) {
             loading="lazy"
             className="size-8 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
           />
-          <p className="pl-2 my-auto">{ todo.owner.name }</p>
+          <p className="pl-2 my-auto">{todo.owner.name}</p>
         </div>
       </td>
       <td className="py-2 pr-4">

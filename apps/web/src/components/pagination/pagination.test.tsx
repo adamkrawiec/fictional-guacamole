@@ -7,9 +7,7 @@ describe("Pagination", () => {
   it("shows the current page and the page count", () => {
     render(<Pagination page={2} pageCount={5} onPageChange={() => {}} />);
 
-    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveTextContent(
-      "Page 2 of 5",
-    );
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveTextContent("Page 2 of 5");
   });
 
   it("asks for the previous and the next page", async () => {

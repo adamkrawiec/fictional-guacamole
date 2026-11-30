@@ -2,12 +2,12 @@ import { Router } from "express";
 import { requireAuth, requirePermission } from "../auth/auth.middleware";
 import { validateBody } from "../validation/validate-body";
 import {
+  completeTodo,
   createTodo,
+  myTodos,
   todoShow,
   todosIndex,
-  completeTodo,
   updateTodo,
-  myTodos,
 } from "./todo.controller";
 import { createTodoSchema } from "./todo.schemas";
 

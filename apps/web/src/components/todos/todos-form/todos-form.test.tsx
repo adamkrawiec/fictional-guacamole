@@ -24,7 +24,8 @@ function mockFetch(result: Response | Error) {
 async function fillIn(title: string, deadline = "2026-12-24") {
   const user = userEvent.setup();
   if (title) await user.type(screen.getByLabelText("Title"), title);
-  if (deadline) fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: deadline } });
+  if (deadline)
+    fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: deadline } });
   return user;
 }
 
@@ -93,7 +94,9 @@ describe("TodosForm", () => {
     const user = await fillIn("   x");
     await user.click(screen.getByRole("button", { name: "Add todo" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent('"title" is not allowed to be empty');
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      '"title" is not allowed to be empty',
+    );
     expect(screen.getByLabelText("Title")).toHaveValue("   x");
   });
 

@@ -18,9 +18,7 @@ const pageParamsSchema = Joi.object<PageParams>({
   pageSize: Joi.number().integer().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
 }).unknown(true);
 
-export type ParsedPageParams =
-  | { ok: true; value: PageParams }
-  | { ok: false; error: string };
+export type ParsedPageParams = { ok: true; value: PageParams } | { ok: false; error: string };
 
 export function parsePageParams(query: unknown): ParsedPageParams {
   const { value, error } = pageParamsSchema.validate(query ?? {});
