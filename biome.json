@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!apps/api/.agents"]
+    "includes": ["**", "!apps/api/.agents", "!.claude"]
   },
   "formatter": {
     "enabled": true,
