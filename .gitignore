@@ -20,3 +20,5 @@ sketches
 .tf_output
 # Prisma client, rebuilt by `prisma generate`
 apps/api/src/generated/
+
+_claude-files
