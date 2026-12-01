@@ -20,33 +20,37 @@ type State =
   | { status: "error"; error: string };
 
 type Props = {
+  endpoint?: string;
   canAdd?: boolean;
 };
 
-export function TodosList({ canAdd = true }: Props) {
+export function TodosList({ endpoint = "/api/todos", canAdd = true }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [page, setPage] = useState(1);
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const loadTodos = useCallback(async (pageToLoad: number, signal?: AbortSignal) => {
-    try {
-      const res = await fetch(`/api/todos?page=${pageToLoad}`, { signal });
-      if (!res.ok) {
-        throw new Error(`API responded with ${res.status}`);
+  const loadTodos = useCallback(
+    async (pageToLoad: number, signal?: AbortSignal) => {
+      try {
+        const res = await fetch(`${endpoint}?page=${pageToLoad}`, { signal });
+        if (!res.ok) {
+          throw new Error(`API responded with ${res.status}`);
+        }
+        const data: TodosResponse = await res.json();
+        setState({ status: "success", todos: data.todos, pageCount: data.pagination.pageCount });
+      } catch (err: unknown) {
+        if (signal?.aborted) {
+          return;
+        }
+        setState({
+          status: "error",
+          error: err instanceof Error ? err.message : "Unknown error",
+        });
       }
-      const data: TodosResponse = await res.json();
-      setState({ status: "success", todos: data.todos, pageCount: data.pagination.pageCount });
-    } catch (err: unknown) {
-      if (signal?.aborted) {
-        return;
-      }
-      setState({
-        status: "error",
-        error: err instanceof Error ? err.message : "Unknown error",
-      });
-    }
-  }, []);
+    },
+    [endpoint],
+  );
 
   async function completeTodo(todo: TodoDto) {
     const url = todo.refs.markAsCompleted;

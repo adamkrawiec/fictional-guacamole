@@ -23,6 +23,11 @@ export function Navbar() {
           Todos
         </NavLink>
         {session && (
+          <NavLink to="/my-todos" className={navLinkClass}>
+            My todos
+          </NavLink>
+        )}
+        {session && (
           <NavLink to="/users" className={navLinkClass}>
             Users
           </NavLink>

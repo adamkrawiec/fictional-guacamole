@@ -66,6 +66,39 @@ describe("routes", () => {
     expect(screen.getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("renders the signed-in user's todos at /my-todos, linked from the nav", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
+        const body =
+          url === "/api/auth/get-session"
+            ? { session: {}, user: ada }
+            : { todos: [], pagination: { page: 1, pageSize: 10, totalCount: 0, pageCount: 0 } };
+        return Promise.resolve(Response.json(body));
+      }),
+    );
+
+    renderAt("/my-todos");
+
+    expect(await screen.findByRole("heading", { name: "My todos" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My todos" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByText("No todos yet.")).toBeInTheDocument();
+  });
+
+  it("asks signed-out visitors to log in at /my-todos, without a nav link", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json(null))),
+    );
+
+    renderAt("/my-todos");
+
+    expect(await screen.findByRole("heading", { name: "My todos" })).toBeInTheDocument();
+    expect(screen.getByText(/to see your todos/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "My todos" })).not.toBeInTheDocument();
+  });
+
   it("renders a user's profile at /users/:id", async () => {
     vi.stubGlobal(
       "fetch",

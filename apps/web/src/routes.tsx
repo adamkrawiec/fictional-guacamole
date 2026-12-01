@@ -3,6 +3,7 @@ import { App } from "./App";
 import { logoutAction, sessionLoader } from "./auth/session";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage, loginAction } from "./pages/LoginPage";
+import { MyTodosPage } from "./pages/MyTodosPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage, registerAction } from "./pages/RegisterPage";
 import { TodosPage } from "./pages/TodosPage";
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
       { path: "login", element: <LoginPage />, action: loginAction },
       { path: "register", element: <RegisterPage />, action: registerAction },
       { path: "todos", element: <TodosPage /> },
+      { path: "my-todos", element: <MyTodosPage /> },
       { path: "users", element: <UsersPage /> },
       { path: "users/:id", element: <UserProfilePage /> },
       { path: "users/:id/edit", element: <UserEditPage /> },

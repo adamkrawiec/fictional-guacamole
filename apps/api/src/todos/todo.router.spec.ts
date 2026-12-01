@@ -281,6 +281,32 @@ describe("todo.router", () => {
         expect(todo.owner).toEqual({ id: meId, name: "Me" });
       }
     });
+
+    it("returns pagination details counting only the signed-in user's todos", async () => {
+      const res = await agent.get("/api/todos/my");
+
+      expect(res.body.pagination).toEqual({ page: 1, pageSize: 10, totalCount: 2, pageCount: 1 });
+    });
+
+    it("returns the requested page, oldest first", async () => {
+      const mine = await prisma.todo.findMany({
+        where: { userId: meId },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      });
+
+      const res = await agent.get("/api/todos/my?page=2&pageSize=1");
+
+      expect(res.status).toBe(200);
+      expect(res.body.todos.map((todo: { id: number }) => todo.id)).toEqual([mine[1].id]);
+      expect(res.body.pagination).toEqual({ page: 2, pageSize: 1, totalCount: 2, pageCount: 2 });
+    });
+
+    it("returns 400 for invalid page params", async () => {
+      const res = await agent.get("/api/todos/my?page=0");
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: '"page" must be greater than or equal to 1' });
+    });
   });
 
   it("keeps a todo, without an assigner, when the assigner is deleted", async () => {
