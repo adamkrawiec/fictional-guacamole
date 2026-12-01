@@ -5,6 +5,7 @@ import { HomePage } from "./pages/HomePage";
 import { LoginPage, loginAction } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage, registerAction } from "./pages/RegisterPage";
+import { TodosPage } from "./pages/TodosPage";
 import { UserEditPage } from "./pages/UserEditPage";
 import { UserProfilePage } from "./pages/UserProfilePage";
 import { UsersPage } from "./pages/UsersPage";
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <HomePage /> },
       { path: "login", element: <LoginPage />, action: loginAction },
       { path: "register", element: <RegisterPage />, action: registerAction },
+      { path: "todos", element: <TodosPage /> },
       { path: "users", element: <UsersPage /> },
       { path: "users/:id", element: <UserProfilePage /> },
       { path: "users/:id/edit", element: <UserEditPage /> },

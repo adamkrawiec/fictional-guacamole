@@ -13,12 +13,20 @@ datasource db {
 }
 
 model Todo {
-  id        Int      @id @default(autoincrement())
-  title     String
-  done      Boolean  @default(false)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id          Int       @id @default(autoincrement())
+  title       String
+  done        Boolean   @default(false)
+  deadline    DateTime
+  completedAt DateTime? @map("completed_at")
+  userId      String    @map("user_id")
+  user        User      @relation("TodoOwner", fields: [userId], references: [id], onDelete: Cascade)
+  assignerId  String?   @map("assigner_id")
+  assigner    User?     @relation("TodoAssigner", fields: [assignerId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
+  @@index([userId])
+  @@index([assignerId])
   @@map("todos")
 }
 
@@ -37,6 +45,8 @@ model User {
   updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
   sessions      Session[]
   accounts      Account[]
+  todos         Todo[]    @relation("TodoOwner")
+  assignedTodos Todo[]    @relation("TodoAssigner")
   // Better Auth admin plugin (src/auth/permissions.ts says what each role may do)
   role          UserRole  @default(user)
   banned        Boolean   @default(false)

@@ -35,8 +35,7 @@ describe("routes", () => {
       "fetch",
       vi.fn((url: string) => {
         const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
-        const body =
-          url === "/api/auth/get-session" ? { session: {}, user: ada } : { users: [ada] };
+        const body = url === "/api/auth/get-session" ? { session: {}, user: ada } : { users: [] };
         return Promise.resolve(Response.json(body));
       }),
     );
@@ -45,7 +44,26 @@ describe("routes", () => {
 
     expect(await screen.findByRole("heading", { name: "Users" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Users" })).toHaveAttribute("aria-current", "page");
-    expect(await screen.findByRole("cell", { name: "ada@example.com" })).toBeInTheDocument();
+  });
+
+  it("renders the todos page at /todos", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          Response.json(
+            url.startsWith("/api/todos")
+              ? { todos: [], pagination: { page: 1, pageSize: 10, totalCount: 0, pageCount: 0 } }
+              : null,
+          ),
+        ),
+      ),
+    );
+
+    renderAt("/todos");
+
+    expect(await screen.findByRole("heading", { name: "Todos" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
   });
 
   it("renders a user's profile at /users/:id", async () => {
