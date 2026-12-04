@@ -17,7 +17,7 @@ const todos: TodoDto[] = [
     id: 1,
     title: "Buy groceries",
     status: "todo",
-    refs: { markAsCompleted: "/api/todos/1/complete" },
+    availableActions: { completePath: "/api/todos/1/complete" },
     deadline: "2026-12-01T00:00:00.000Z",
     completedAt: null,
     createdAt: "2026-11-01T10:00:00.000Z",
@@ -28,7 +28,7 @@ const todos: TodoDto[] = [
     id: 2,
     title: "Walk the dog",
     status: "completed",
-    refs: {},
+    availableActions: {},
     deadline: "2026-12-01T00:00:00.000Z",
     completedAt: "2026-11-03T10:00:00.000Z",
     createdAt: "2026-11-02T10:00:00.000Z",
@@ -39,7 +39,7 @@ const todos: TodoDto[] = [
     id: 3,
     title: "File taxes",
     status: "overdue",
-    refs: { markAsCompleted: "/api/todos/3/complete" },
+    availableActions: { completePath: "/api/todos/3/complete" },
     deadline: "2026-11-15T00:00:00.000Z",
     completedAt: null,
     createdAt: "2026-11-03T10:00:00.000Z",
@@ -156,7 +156,7 @@ describe("TodosList", () => {
       id: 4,
       title: "Plan the trip",
       status: "todo",
-      refs: { markAsCompleted: "/api/todos/4/complete" },
+      availableActions: { completePath: "/api/todos/4/complete" },
       deadline: "2026-12-24T00:00:00.000Z",
       completedAt: null,
       createdAt: "2026-11-30T20:00:00.000Z",
@@ -226,7 +226,9 @@ describe("TodosList", () => {
       if (init?.method === "PUT") {
         current = current.map(
           (todo): TodoDto =>
-            url === todo.refs.markAsCompleted ? { ...todo, status: "completed", refs: {} } : todo,
+            url === todo.availableActions.completePath
+              ? { ...todo, status: "completed", availableActions: {} }
+              : todo,
         );
         return Response.json({ todo: {} });
       }
@@ -248,8 +250,8 @@ describe("TodosList", () => {
     expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=1", expect.anything());
   });
 
-  it("calls the markAsCompleted link the API sent", async () => {
-    const custom = { ...todos[0], refs: { markAsCompleted: "/somewhere/else" } };
+  it("calls the completePath link the API sent", async () => {
+    const custom = { ...todos[0], availableActions: { completePath: "/somewhere/else" } };
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
       init?.method === "PUT" ? Response.json({}) : Response.json(listBody([custom])),
     );
@@ -264,8 +266,8 @@ describe("TodosList", () => {
     expect(fetchMock).toHaveBeenCalledWith("/somewhere/else", { method: "PUT" });
   });
 
-  it("only makes a badge clickable when the API sends a markAsCompleted link", async () => {
-    const withoutLink = { ...todos[0], refs: {} };
+  it("only makes a badge clickable when the API sends a completePath link", async () => {
+    const withoutLink = { ...todos[0], availableActions: {} };
     mockFetch(Response.json(listBody([withoutLink])));
 
     render(<TodosList />);

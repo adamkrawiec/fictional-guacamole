@@ -53,7 +53,7 @@ export function TodosList({ endpoint = "/api/todos", canAdd = true }: Props) {
   );
 
   async function completeTodo(todo: TodoDto) {
-    const url = todo.refs.markAsCompleted;
+    const url = todo.availableActions.completePath;
     if (!url) return;
 
     setPendingId(todo.id);

@@ -20,7 +20,10 @@ export const todosIndex = async (req: Request, res: Response) => {
     prisma.todo.count(),
   ]);
 
-  res.json({ todos: toTodoDtos(todos), pagination: paginationMeta(params, totalCount) });
+  res.json({
+    todos: await toTodoDtos(todos, res.locals.user),
+    pagination: paginationMeta(params, totalCount),
+  });
 };
 
 export const myTodos = async (req: Request, res: Response) => {
@@ -41,13 +44,14 @@ export const myTodos = async (req: Request, res: Response) => {
     prisma.todo.count({ where }),
   ]);
 
-  res.json({ todos: toTodoDtos(todos), pagination: paginationMeta(params, totalCount) });
+  res.json({
+    todos: await toTodoDtos(todos, res.locals.user),
+    pagination: paginationMeta(params, totalCount),
+  });
 };
 
-export const todoShow = async (req: Request<{ id: string }>, res: Response) => {
-  const id = parseInt(req.params.id, 10);
-  const todo = await prisma.todo.findFirstOrThrow({ where: { id }, include: todoDtoInclude });
-  res.json({ todo: toTodoDto(todo) });
+export const todoShow = async (_req: Request, res: Response) => {
+  res.json({ todo: await toTodoDto(res.locals.todo, res.locals.user) });
 };
 
 export const createTodo = async (req: Request<unknown, unknown, CreateTodoBody>, res: Response) => {
@@ -68,23 +72,19 @@ export const createTodo = async (req: Request<unknown, unknown, CreateTodoBody>,
     include: todoDtoInclude,
   });
 
-  res.status(201).json({ todo: toTodoDto(todo) });
+  res.status(201).json({ todo: await toTodoDto(todo, assigner) });
 };
 
-export const completeTodo = async (req: Request<{ id: string }>, res: Response) => {
-  const id = parseInt(req.params.id, 10);
-  const todo = await prisma.todo.findFirstOrThrow({ where: { id }, include: todoDtoInclude });
-
-  await prisma.todo.update({
-    where: { id: todo.id },
+export const completeTodo = async (_req: Request, res: Response) => {
+  const todo = await prisma.todo.update({
+    where: { id: res.locals.todo.id },
     data: { completedAt: new Date() },
+    include: todoDtoInclude,
   });
 
-  res.json({ todo: toTodoDto(todo) });
+  res.json({ todo: await toTodoDto(todo, res.locals.user) });
 };
 
-export const updateTodo = async (req: Request<{ id: string }>, res: Response) => {
-  const id = parseInt(req.params.id, 10);
-  const todo = await prisma.todo.findFirstOrThrow({ where: { id }, include: todoDtoInclude });
-  res.json({ todo: toTodoDto(todo) });
+export const updateTodo = async (_req: Request, res: Response) => {
+  res.json({ todo: await toTodoDto(res.locals.todo, res.locals.user) });
 };

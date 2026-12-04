@@ -21,6 +21,16 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
   next();
 };
 
+export const loadSession = async (req: Request, res: Response, next: NextFunction) => {
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+
+  if (session) {
+    res.locals.user = session.user;
+    res.locals.session = session.session;
+  }
+  next();
+};
+
 // Better Auth types session.user.role as a plain string. The database only stores UserRole values,
 // but anything unexpected falls back to the least-privileged role rather than an error.
 export const roleOf = (user: AuthSession["user"]): RoleName =>

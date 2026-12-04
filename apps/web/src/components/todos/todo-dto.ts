@@ -6,8 +6,10 @@ export type TodoPersonDto = {
   name: string;
 };
 
-export type TodoRefs = {
-  markAsCompleted?: string;
+export type TodoAvailableActions = {
+  editPath?: string;
+  completePath?: string;
+  destroyPath?: string;
 };
 
 export type TodoDto = {
@@ -19,5 +21,5 @@ export type TodoDto = {
   createdAt: string;
   owner: TodoPersonDto;
   assigner: TodoPersonDto | null;
-  refs: TodoRefs;
+  availableActions: TodoAvailableActions;
 };

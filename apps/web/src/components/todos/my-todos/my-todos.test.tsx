@@ -8,7 +8,7 @@ const todo = (id: number, title: string): TodoDto => ({
   id,
   title,
   status: "todo",
-  refs: { markAsCompleted: `/api/todos/${id}/complete` },
+  availableActions: { completePath: `/api/todos/${id}/complete` },
   deadline: "2099-12-01T00:00:00.000Z",
   completedAt: null,
   createdAt: "2026-11-01T10:00:00.000Z",

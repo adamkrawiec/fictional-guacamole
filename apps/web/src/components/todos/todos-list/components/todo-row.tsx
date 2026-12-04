@@ -41,7 +41,9 @@ export function TodoRow({ todo, onStatusClick, pending = false }: Props) {
         <StatusBadge
           status={todo.status}
           onClick={
-            onStatusClick && todo.refs.markAsCompleted ? () => onStatusClick(todo) : undefined
+            onStatusClick && todo.availableActions.completePath
+              ? () => onStatusClick(todo)
+              : undefined
           }
           disabled={pending}
           aria-label={`Mark "${todo.title}" as completed`}
