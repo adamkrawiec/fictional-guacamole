@@ -1,4 +1,6 @@
+import type { AuthSession } from "../auth/auth.middleware";
 import type { Todo, User } from "../generated/prisma/client";
+import { todoPolicy } from "./todo.policy";
 
 export type TodoPersonDto = {
   id: string;
@@ -7,8 +9,10 @@ export type TodoPersonDto = {
 
 export type TodoStatus = "todo" | "overdue" | "completed";
 
-export type TodoRefs = {
-  markAsCompleted?: string;
+export type TodoAvailableActions = {
+  editPath?: string;
+  completePath?: string;
+  destroyPath?: string;
 };
 
 export type TodoDto = {
@@ -20,12 +24,17 @@ export type TodoDto = {
   createdAt: string;
   owner: TodoPersonDto;
   assigner: TodoPersonDto | null;
-  refs: TodoRefs;
+  availableActions: TodoAvailableActions;
 };
 
 type Person = Pick<User, "id" | "name">;
 
-type TodoWithPeople = Pick<Todo, "id" | "title" | "deadline" | "completedAt" | "createdAt"> & {
+type Viewer = AuthSession["user"] | undefined;
+
+type TodoWithPeople = Pick<
+  Todo,
+  "id" | "title" | "deadline" | "completedAt" | "createdAt" | "userId"
+> & {
   user: Person;
   assigner: Person | null;
 };
@@ -49,12 +58,31 @@ export const todoStatus = (
 };
 
 export const todoPath = (id: number) => `/api/todos/${id}`;
-export const markAsCompletedPath = (id: number) => `${todoPath(id)}/complete`;
+export const completeTodoPath = (id: number) => `${todoPath(id)}/complete`;
 
-const todoRefs = (todo: Pick<Todo, "id" | "completedAt">): TodoRefs =>
-  todo.completedAt ? {} : { markAsCompleted: markAsCompletedPath(todo.id) };
+async function availableActions(
+  todo: TodoWithPeople,
+  viewer: Viewer,
+): Promise<TodoAvailableActions> {
+  if (!viewer) return {};
 
-export const toTodoDto = (todo: TodoWithPeople, now = new Date()): TodoDto => ({
+  const [canEdit, canComplete, canDestroy] = await Promise.all([
+    todoPolicy.update(viewer, todo),
+    todoPolicy.complete(viewer, todo),
+    todoPolicy.destroy(viewer, todo),
+  ]);
+  const actions: TodoAvailableActions = {};
+  if (canEdit) actions.editPath = todoPath(todo.id);
+  if (canComplete && !todo.completedAt) actions.completePath = completeTodoPath(todo.id);
+  if (canDestroy) actions.destroyPath = todoPath(todo.id);
+  return actions;
+}
+
+export const toTodoDto = async (
+  todo: TodoWithPeople,
+  viewer: Viewer,
+  now = new Date(),
+): Promise<TodoDto> => ({
   id: todo.id,
   title: todo.title,
   status: todoStatus(todo, now),
@@ -63,8 +91,8 @@ export const toTodoDto = (todo: TodoWithPeople, now = new Date()): TodoDto => ({
   owner: toPersonDto(todo.user),
   assigner: todo.assigner ? toPersonDto(todo.assigner) : null,
   createdAt: todo.createdAt.toISOString(),
-  refs: todoRefs(todo),
+  availableActions: await availableActions(todo, viewer),
 });
 
-export const toTodoDtos = (todos: TodoWithPeople[], now = new Date()) =>
-  todos.map((todo) => toTodoDto(todo, now));
+export const toTodoDtos = (todos: TodoWithPeople[], viewer: Viewer, now = new Date()) =>
+  Promise.all(todos.map((todo) => toTodoDto(todo, viewer, now)));

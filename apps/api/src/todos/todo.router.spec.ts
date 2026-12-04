@@ -106,7 +106,7 @@ describe("todo.router", () => {
           createdAt: firstTodo.createdAt.toISOString(),
           owner: { id: owner.id, name: "Todo Owner" },
           assigner: { id: assigner.id, name: "Todo Assigner" },
-          refs: { markAsCompleted: `/api/todos/${firstTodo.id}/complete` },
+          availableActions: {},
         },
       ]);
     });
@@ -145,7 +145,7 @@ describe("todo.router", () => {
         createdAt: todos[0].createdAt.toISOString(),
         owner: { id: owner.id, name: "Todo Owner" },
         assigner: { id: assigner.id, name: "Todo Assigner" },
-        refs: { markAsCompleted: `/api/todos/${todos[0].id}/complete` },
+        availableActions: {},
       });
     });
   });
@@ -176,14 +176,15 @@ describe("todo.router", () => {
       expect(res.status).toBe(401);
     });
 
-    it("creates a todo for someone else, assigned by the signed-in user", async () => {
+    it("creates a todo for themselves, with every action available", async () => {
       const res = await agent.post("/api/todos").send({
         title: "  Plan the trip  ",
         deadline: "2099-12-24T18:00:00.000Z",
-        ownerId: owner.id,
+        ownerId: creatorId,
       });
 
       expect(res.status).toBe(201);
+      const id = res.body.todo.id;
       expect(res.body.todo).toEqual({
         id: expect.any(Number),
         title: "Plan the trip",
@@ -191,12 +192,29 @@ describe("todo.router", () => {
         deadline: "2099-12-24T18:00:00.000Z",
         completedAt: null,
         createdAt: expect.any(String),
-        owner: { id: owner.id, name: "Todo Owner" },
+        owner: { id: creatorId, name: "Creator" },
         assigner: { id: creatorId, name: "Creator" },
-        refs: { markAsCompleted: `/api/todos/${res.body.todo.id}/complete` },
+        availableActions: {
+          editPath: `/api/todos/${id}`,
+          completePath: `/api/todos/${id}/complete`,
+          destroyPath: `/api/todos/${id}`,
+        },
       });
-      const saved = await prisma.todo.findUniqueOrThrow({ where: { id: res.body.todo.id } });
-      expect(saved).toMatchObject({ userId: owner.id, assignerId: creatorId, done: false });
+      const saved = await prisma.todo.findUniqueOrThrow({ where: { id } });
+      expect(saved).toMatchObject({ userId: creatorId, assignerId: creatorId, done: false });
+    });
+
+    it("returns 403 when assigning the todo to someone else", async () => {
+      const before = await prisma.todo.count({ where: { userId: owner.id } });
+
+      const res = await agent.post("/api/todos").send({
+        title: "For you",
+        deadline: "2099-12-24",
+        ownerId: owner.id,
+      });
+
+      expect(res.status).toBe(403);
+      expect(await prisma.todo.count({ where: { userId: owner.id } })).toBe(before);
     });
 
     it("makes the signed-in user both owner and assigner when ownerId is missing", async () => {
@@ -212,15 +230,14 @@ describe("todo.router", () => {
       });
     });
 
-    it("returns 400 when the owner doesn't exist", async () => {
+    it("returns 403 when the owner doesn't exist", async () => {
       const res = await agent.post("/api/todos").send({
         title: "x",
         deadline: "2099-12-24",
         ownerId: "no-such-user",
       });
 
-      expect(res.status).toBe(400);
-      expect(res.body).toEqual({ error: "Owner not found" });
+      expect(res.status).toBe(403);
     });
 
     it("returns 400 for an invalid body", async () => {
@@ -279,7 +296,27 @@ describe("todo.router", () => {
       expect(titles).toEqual(expect.arrayContaining(["Mine, from someone else", "Mine, from me"]));
       for (const todo of res.body.todos) {
         expect(todo.owner).toEqual({ id: meId, name: "Me" });
+        expect(todo.availableActions).toEqual({
+          editPath: `/api/todos/${todo.id}`,
+          completePath: `/api/todos/${todo.id}/complete`,
+          destroyPath: `/api/todos/${todo.id}`,
+        });
       }
+    });
+
+    it("offers actions in the full list only on the signed-in user's own todos", async () => {
+      const total = await prisma.todo.count();
+      const res = await agent.get(`/api/todos?pageSize=100&page=${Math.ceil(total / 100)}`);
+      const theirs = res.body.todos.filter(
+        (todo: { owner: { id: string } }) => todo.owner.id === owner.id,
+      );
+      const mine = res.body.todos.filter(
+        (todo: { owner: { id: string } }) => todo.owner.id === meId,
+      );
+
+      expect(mine.length).toBeGreaterThan(0);
+      for (const todo of mine) expect(todo.availableActions).toHaveProperty("editPath");
+      for (const todo of theirs) expect(todo.availableActions).toEqual({});
     });
 
     it("returns pagination details counting only the signed-in user's todos", async () => {
@@ -306,6 +343,73 @@ describe("todo.router", () => {
 
       expect(res.status).toBe(400);
       expect(res.body).toEqual({ error: '"page" must be greater than or equal to 1' });
+    });
+  });
+
+  describe("PUT /api/todos/:id/complete and PUT /api/todos/:id", () => {
+    const email = `todo-owner-${Date.now()}@example.com`;
+    const password = "correct-horse-battery";
+    let agent: ReturnType<typeof request.agent>;
+    let mine: Todo;
+
+    beforeAll(async () => {
+      const { user } = await auth.api.createUser({ body: { name: "Owner", email, password } });
+      await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
+      mine = await prisma.todo.create({
+        data: { title: "Mine", deadline: new Date("2099-12-24"), userId: user.id },
+      });
+      agent = request.agent(app);
+      await agent.post("/api/auth/sign-in/email").send({ email, password }).expect(200);
+    });
+
+    afterAll(async () => {
+      await prisma.user.deleteMany({ where: { email } });
+    });
+
+    it.each(["/complete", ""])("returns 401 without a session (PUT /:id%s)", async (suffix) => {
+      const res = await request(app).put(`/api/todos/${mine.id}${suffix}`);
+
+      expect(res.status).toBe(401);
+    });
+
+    it.each(["/complete", ""])(
+      "returns 403 for someone else's todo (PUT /:id%s)",
+      async (suffix) => {
+        const res = await agent.put(`/api/todos/${todos[0].id}${suffix}`);
+
+        expect(res.status).toBe(403);
+        const reloaded = await prisma.todo.findUniqueOrThrow({ where: { id: todos[0].id } });
+        expect(reloaded.completedAt).toBeNull();
+      },
+    );
+
+    it.each(["/complete", ""])("returns 404 for a missing todo (PUT /:id%s)", async (suffix) => {
+      const res = await agent.put(`/api/todos/999999999${suffix}`);
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: "Todo not found" });
+    });
+
+    it("updates their own todo", async () => {
+      const res = await agent.put(`/api/todos/${mine.id}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.todo.id).toBe(mine.id);
+    });
+
+    it("completes their own todo and stops offering complete", async () => {
+      const res = await agent.put(`/api/todos/${mine.id}/complete`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.todo).toMatchObject({
+        status: "completed",
+        completedAt: expect.any(String),
+        availableActions: {
+          editPath: `/api/todos/${mine.id}`,
+          destroyPath: `/api/todos/${mine.id}`,
+        },
+      });
+      expect(res.body.todo.availableActions).not.toHaveProperty("completePath");
     });
   });
 
