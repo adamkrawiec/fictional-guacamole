@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useRevalidator } from "react-router";
-import { useSession } from "../auth/session";
-import { UserForm } from "../components/users/user-form";
-import { UsersList } from "../components/users/users-list";
+import { useSession } from "../../auth/session";
+import { UserForm } from "../../components/users/user-form";
+import { UsersList } from "../../components/users/users-list";
 
 export function UsersPage() {
   const session = useSession();

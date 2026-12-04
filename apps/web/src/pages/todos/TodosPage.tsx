@@ -1,5 +1,5 @@
-import { useSession } from "../auth/session";
-import { TodosList } from "../components/todos/todos-list/todos-list";
+import { useSession } from "../../auth/session";
+import { TodosList } from "../../components/todos/todos-list/todos-list";
 
 export function TodosPage() {
   const session = useSession();

@@ -1,4 +1,4 @@
-import { UserProfile } from "../components/users/user-profile";
+import { UserProfile } from "../../components/users/user-profile";
 
 // /users/:id
 export function UserProfilePage() {
