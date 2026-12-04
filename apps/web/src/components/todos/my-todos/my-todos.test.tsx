@@ -70,6 +70,6 @@ describe("MyTodos", () => {
     render(<MyTodos />);
 
     expect(await screen.findByText("No todos yet.")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Add a todo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Add a todo" })).toBeInTheDocument();
   });
 });

@@ -74,8 +74,8 @@ export const createTodo = async (req: Request<unknown, unknown, CreateTodoBody>,
 export const completeTodo = async (req: Request<{ id: string }>, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const todo = await prisma.todo.findFirstOrThrow({ where: { id }, include: todoDtoInclude });
-  // todo.completedAt = new Date();
-  const updated = await prisma.todo.update({
+
+  await prisma.todo.update({
     where: { id: todo.id },
     data: { completedAt: new Date() },
   });
