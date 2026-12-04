@@ -6,6 +6,7 @@ import { type AuthSession, userCan } from "../auth/auth.middleware";
 import { prisma } from "../db/prisma";
 import type { User } from "../generated/prisma/client";
 import { badRequest, conflict, forbidden } from "../http/responses";
+import { todoPolicy } from "../todos/todo.policy";
 import { toUserDto, toUserDtos } from "./user.dto";
 import type { CreateUserBody, UpdateUserBody } from "./user.schemas";
 
@@ -24,7 +25,11 @@ const sendVerificationEmail = (email: string) =>
 
 export const me = async (_req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
-  res.json({ user: await toUserDto(user, user) });
+  const canListTodos = await todoPolicy.index(user);
+  res.json({
+    user: await toUserDto(user, user),
+    availableActions: canListTodos ? { todosIndexPath: "/todos" } : {},
+  });
 };
 
 // GET /api/users

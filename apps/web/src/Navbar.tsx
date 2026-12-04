@@ -19,9 +19,11 @@ export function Navbar() {
         <NavLink to="/" end className={navLinkClass}>
           Home
         </NavLink>
-        <NavLink to="/todos" className={navLinkClass}>
-          Todos
-        </NavLink>
+        {session?.availableActions.todosIndexPath && (
+          <NavLink to={session.availableActions.todosIndexPath} className={navLinkClass}>
+            Todos
+          </NavLink>
+        )}
         {session && (
           <NavLink to="/my-todos" className={navLinkClass}>
             My todos

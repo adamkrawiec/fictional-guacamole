@@ -6,12 +6,28 @@ import { auth } from "../auth/auth";
 import { prisma } from "../db/prisma";
 import type { Todo, User } from "../generated/prisma/client";
 
+const password = "correct-horse-battery";
+const adminEmail = `todo-admin-${Date.now()}@example.com`;
+
+async function signedInAgent(email: string, role: "user" | "admin") {
+  await auth.api.createUser({
+    body: { email, password, name: role, role, data: { emailVerified: true } },
+  });
+  const agent = request.agent(app);
+  await agent.post("/api/auth/sign-in/email").send({ email, password }).expect(200);
+  return agent;
+}
+
 describe("todo.router", () => {
   let owner: User;
   let assigner: User;
   let todos: Todo[] = [];
+  let admin: ReturnType<typeof request.agent>;
+  let adminId: string;
 
   beforeAll(async () => {
+    admin = await signedInAgent(adminEmail, "admin");
+    adminId = (await prisma.user.findUniqueOrThrow({ where: { email: adminEmail } })).id;
     owner = await prisma.user.create({
       data: {
         id: `todo-spec-${Date.now()}`,
@@ -51,13 +67,20 @@ describe("todo.router", () => {
     await prisma.user.deleteMany({
       where: { id: { in: [owner, assigner].filter(Boolean).map(({ id }) => id) } },
     });
+    await prisma.user.deleteMany({ where: { email: adminEmail } });
   });
 
   describe("GET /api/todos", () => {
     const oldestFirst = [{ createdAt: "asc" as const }, { id: "asc" as const }];
 
-    it("returns the first page of 10, oldest first, with pagination details", async () => {
+    it("returns 401 without a session", async () => {
       const res = await request(app).get("/api/todos");
+
+      expect(res.status).toBe(401);
+    });
+
+    it("returns the first page of 10, oldest first, with pagination details", async () => {
+      const res = await admin.get("/api/todos");
       const totalCount = await prisma.todo.count();
       const expected = await prisma.todo.findMany({ orderBy: oldestFirst, take: 10 });
 
@@ -75,7 +98,7 @@ describe("todo.router", () => {
     });
 
     it("returns the requested page", async () => {
-      const res = await request(app).get("/api/todos?page=2&pageSize=1");
+      const res = await admin.get("/api/todos?page=2&pageSize=1");
       const [second] = await prisma.todo.findMany({ orderBy: oldestFirst, skip: 1, take: 1 });
 
       expect(res.status).toBe(200);
@@ -94,7 +117,7 @@ describe("todo.router", () => {
           ],
         },
       });
-      const res = await request(app).get(`/api/todos?page=${before + 1}&pageSize=1`);
+      const res = await admin.get(`/api/todos?page=${before + 1}&pageSize=1`);
 
       expect(res.body.todos).toEqual([
         {
@@ -106,14 +129,18 @@ describe("todo.router", () => {
           createdAt: firstTodo.createdAt.toISOString(),
           owner: { id: owner.id, name: "Todo Owner" },
           assigner: { id: assigner.id, name: "Todo Assigner" },
-          availableActions: {},
+          availableActions: {
+            editPath: `/api/todos/${firstTodo.id}`,
+            completePath: `/api/todos/${firstTodo.id}/complete`,
+            destroyPath: `/api/todos/${firstTodo.id}`,
+          },
         },
       ]);
     });
 
     it("returns an empty page past the end", async () => {
       const totalCount = await prisma.todo.count();
-      const res = await request(app).get(`/api/todos?page=${totalCount + 1}&pageSize=1`);
+      const res = await admin.get(`/api/todos?page=${totalCount + 1}&pageSize=1`);
 
       expect(res.status).toBe(200);
       expect(res.body.todos).toEqual([]);
@@ -124,7 +151,7 @@ describe("todo.router", () => {
       ["pageSize=101", '"pageSize" must be less than or equal to 100'],
       ["page=abc", '"page" must be a number'],
     ])("returns 400 for %s", async (query, error) => {
-      const res = await request(app).get(`/api/todos?${query}`);
+      const res = await admin.get(`/api/todos?${query}`);
 
       expect(res.status).toBe(400);
       expect(res.body).toEqual({ error });
@@ -318,19 +345,10 @@ describe("todo.router", () => {
       }
     });
 
-    it("offers actions in the full list only on the signed-in user's own todos", async () => {
-      const total = await prisma.todo.count();
-      const res = await agent.get(`/api/todos?pageSize=100&page=${Math.ceil(total / 100)}`);
-      const theirs = res.body.todos.filter(
-        (todo: { owner: { id: string } }) => todo.owner.id === owner.id,
-      );
-      const mine = res.body.todos.filter(
-        (todo: { owner: { id: string } }) => todo.owner.id === meId,
-      );
+    it("returns 403 for the full list: only admins may see every todo", async () => {
+      const res = await agent.get("/api/todos");
 
-      expect(mine.length).toBeGreaterThan(0);
-      for (const todo of mine) expect(todo.availableActions).toHaveProperty("editPath");
-      for (const todo of theirs) expect(todo.availableActions).toEqual({});
+      expect(res.status).toBe(403);
     });
 
     it("returns pagination details counting only the signed-in user's todos", async () => {
@@ -522,6 +540,77 @@ describe("todo.router", () => {
 
       expect(res.status).toBe(200);
       expect(res.body.todo.availableActions).toEqual({});
+    });
+  });
+
+  describe("as an admin", () => {
+    const newOpenTodo = () =>
+      prisma.todo.create({
+        data: { title: "Someone's", deadline: new Date("2099-12-24"), userId: owner.id },
+      });
+
+    it("creates a todo for someone else, assigned by the admin", async () => {
+      const res = await admin.post("/api/todos").send({
+        title: "For the owner",
+        deadline: "2099-12-24",
+        ownerId: owner.id,
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.todo).toMatchObject({
+        owner: { id: owner.id, name: "Todo Owner" },
+        assigner: { id: adminId, name: "admin" },
+      });
+    });
+
+    it("returns 400 when the owner doesn't exist", async () => {
+      const res = await admin.post("/api/todos").send({
+        title: "x",
+        deadline: "2099-12-24",
+        ownerId: "no-such-user",
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: "Owner not found" });
+    });
+
+    it("sees every action on someone else's todo", async () => {
+      const todo = await newOpenTodo();
+
+      const res = await admin.get(`/api/todos/${todo.id}`);
+
+      expect(res.body.todo.availableActions).toEqual({
+        editPath: `/api/todos/${todo.id}`,
+        completePath: `/api/todos/${todo.id}/complete`,
+        destroyPath: `/api/todos/${todo.id}`,
+      });
+    });
+
+    it("updates someone else's todo", async () => {
+      const todo = await newOpenTodo();
+
+      const res = await admin.put(`/api/todos/${todo.id}`);
+
+      expect(res.status).toBe(200);
+    });
+
+    it("completes someone else's todo, but not twice", async () => {
+      const todo = await newOpenTodo();
+
+      const res = await admin.put(`/api/todos/${todo.id}/complete`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.todo.status).toBe("completed");
+      await admin.put(`/api/todos/${todo.id}/complete`).expect(403);
+    });
+
+    it("deletes someone else's todo", async () => {
+      const todo = await newOpenTodo();
+
+      const res = await admin.delete(`/api/todos/${todo.id}`);
+
+      expect(res.status).toBe(204);
+      expect(await prisma.todo.findUnique({ where: { id: todo.id } })).toBeNull();
     });
   });
 

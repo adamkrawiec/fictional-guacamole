@@ -6,11 +6,11 @@ import { routes } from "../routes";
 
 const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
 
-// A tiny fake API: get-session answers with the user until sign-out is called
+// A tiny fake API: /api/users/me answers with the user until sign-out is called
 function mockApi() {
   let signedIn = true;
   const fetchMock = vi.fn((url: string) => {
-    if (url === "/api/auth/get-session") {
+    if (url === "/api/users/me") {
       return Promise.resolve(Response.json(signedIn ? { session: {}, user: ada } : null));
     }
     if (url === "/api/users") {

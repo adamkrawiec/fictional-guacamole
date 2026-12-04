@@ -6,7 +6,7 @@ import { routes } from "../../routes";
 
 const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
 
-// Fake API: sign-in succeeds only with the right password, and get-session reflects it
+// Fake API: sign-in succeeds only with the right password, and /api/users/me reflects it
 function mockApi() {
   let signedIn = false;
   const fetchMock = vi.fn((url: string, init?: RequestInit) => {
@@ -23,7 +23,7 @@ function mockApi() {
       signedIn = true;
       return Promise.resolve(Response.json({ token: "t", user: ada }));
     }
-    if (url === "/api/auth/get-session") {
+    if (url === "/api/users/me") {
       return Promise.resolve(Response.json(signedIn ? { session: {}, user: ada } : null));
     }
     return Promise.resolve(Response.json({ message: "hello world" }));
