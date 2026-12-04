@@ -35,7 +35,7 @@ describe("routes", () => {
       "fetch",
       vi.fn((url: string) => {
         const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
-        const body = url === "/api/auth/get-session" ? { session: {}, user: ada } : { users: [] };
+        const body = url === "/api/users/me" ? { session: {}, user: ada } : { users: [] };
         return Promise.resolve(Response.json(body));
       }),
     );
@@ -46,24 +46,44 @@ describe("routes", () => {
     expect(screen.getByRole("link", { name: "Users" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("renders the todos page at /todos", async () => {
+  it("renders the todos page at /todos for an admin, linked from the nav", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn((url: string) =>
-        Promise.resolve(
-          Response.json(
-            url.startsWith("/api/todos")
-              ? { todos: [], pagination: { page: 1, pageSize: 10, totalCount: 0, pageCount: 0 } }
-              : null,
-          ),
-        ),
-      ),
+      vi.fn((url: string) => {
+        const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
+        const body =
+          url === "/api/users/me"
+            ? { user: ada, availableActions: { todosIndexPath: "/todos" } }
+            : { todos: [], pagination: { page: 1, pageSize: 10, totalCount: 0, pageCount: 0 } };
+        return Promise.resolve(Response.json(body));
+      }),
     );
 
     renderAt("/todos");
 
     expect(await screen.findByRole("heading", { name: "Todos" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByText("No todos yet.")).toBeInTheDocument();
+  });
+
+  it("hides every todo from someone who may not list them, and the nav link too", async () => {
+    const fetchMock = vi.fn((url: string) => {
+      const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
+      return Promise.resolve(
+        Response.json(url === "/api/users/me" ? { user: ada, availableActions: {} } : null),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderAt("/todos");
+
+    expect(await screen.findByText(/You don't have access to every todo/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "your todos" })).toHaveAttribute("href", "/my-todos");
+    expect(screen.queryByRole("link", { name: "Todos" })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^\/api\/todos/),
+      expect.anything(),
+    );
   });
 
   it("renders the signed-in user's todos at /my-todos, linked from the nav", async () => {
@@ -72,7 +92,7 @@ describe("routes", () => {
       vi.fn((url: string) => {
         const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
         const body =
-          url === "/api/auth/get-session"
+          url === "/api/users/me"
             ? { session: {}, user: ada }
             : { todos: [], pagination: { page: 1, pageSize: 10, totalCount: 0, pageCount: 0 } };
         return Promise.resolve(Response.json(body));
