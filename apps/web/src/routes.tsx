@@ -3,16 +3,16 @@ import { App } from "./App";
 import { logoutAction, sessionLoader } from "./auth/session";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage, loginAction } from "./pages/LoginPage";
-import { MyTodosPage } from "./pages/MyTodosPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage, registerAction } from "./pages/RegisterPage";
-import { TodosPage } from "./pages/TodosPage";
-import { UserEditPage } from "./pages/UserEditPage";
-import { UserProfilePage } from "./pages/UserProfilePage";
-import { UsersPage } from "./pages/UsersPage";
+import { MyTodosPage } from "./pages/todos/MyTodosPage";
+import { TodosPage } from "./pages/todos/TodosPage";
+import { UserEditPage } from "./pages/users/UserEditPage";
+import { UserProfilePage } from "./pages/users/UserProfilePage";
+import { UsersPage } from "./pages/users/UsersPage";
 
 // All app routes in one place. main.tsx wraps them in a browser router; tests use a memory router.
-// Add a page: create it in src/pages/ and add a child here, e.g. { path: "login", element: <LoginPage /> }.
+// Add a page: create it in src/pages/ (in a feature folder such as todos/ or users/) and add a child here, e.g. { path: "login", element: <LoginPage /> }.
 export const routes: RouteObject[] = [
   {
     id: "root", // lets pages read the session: useSession() in auth/session.ts

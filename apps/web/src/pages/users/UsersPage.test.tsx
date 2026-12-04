@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { routes } from "../routes";
+import { routes } from "../../routes";
 
 // A small fake API: the signed-in user, the users list, and POST /api/users
 function mockApi({ signedIn = true } = {}) {

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
-import { useSession } from "../auth/session";
-import { MyTodos } from "../components/todos/my-todos/my-todos";
+import { useSession } from "../../auth/session";
+import { MyTodos } from "../../components/todos/my-todos/my-todos";
 
 export function MyTodosPage() {
   const session = useSession();

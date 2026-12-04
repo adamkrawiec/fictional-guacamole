@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router";
-import { useUser } from "../components/users/use-user";
-import { UserForm } from "../components/users/user-form";
-import { UserLoadStatus } from "../components/users/user-load-status";
+import { useUser } from "../../components/users/use-user";
+import { UserForm } from "../../components/users/user-form";
+import { UserLoadStatus } from "../../components/users/user-load-status";
 
 // /users/:id/edit: the user form, filled in with the user from the URL, saving with
 // PATCH /api/users/:id. The API decides who may edit whom (admins: anyone, users: themselves).
