@@ -29,6 +29,7 @@ Follow the `planning-work` skill. Answer its three questions (terraform, CI/CD, 
 - `git fetch origin`, `git switch main`, `git pull --ff-only`.
 - `git switch -c <gitBranchName>` using the branch name from the ticket.
 - If that branch already exists locally or on origin, ask whether to continue on it or start fresh.
+- Move the Linear ticket to `In Progress` once the branch is ready. Leave it alone if it is already `In Progress` or `In Review`; if it is `Done` or `Canceled`, ask before touching it.
 
 ## 4. Implement
 
@@ -67,6 +68,7 @@ Fix failures and re-run. If something still fails after three attempts, or fails
   - **How it was verified** - the commands from step 5 and their result.
   - **Notes** - anything out of scope you noticed, open questions.
 - Use `gh pr create`, or the GitHub connector if `gh` is not available.
+- Once the PR is open, move the Linear ticket to `In Review`.
 
 ## 8. Review
 
