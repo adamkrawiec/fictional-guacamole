@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { routes } from "../routes";
+import { routes } from "../../routes";
 
 function mockFetch(handler: (url: string) => Response | Error) {
   const fetchMock = vi.fn((url: string) => {
