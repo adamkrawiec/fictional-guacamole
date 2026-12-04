@@ -132,6 +132,20 @@ describe("todo.router", () => {
   });
 
   describe("GET /api/todos/:id", () => {
+    it("returns 404 for a missing todo", async () => {
+      const res = await request(app).get("/api/todos/999999999");
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: "Todo not found" });
+    });
+
+    it("returns 404 for a non-numeric id", async () => {
+      const res = await request(app).get("/api/todos/abc");
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: "Todo not found" });
+    });
+
     it("returns one todo as a TodoDto", async () => {
       const res = await request(app).get(`/api/todos/${todos[0].id}`);
 
@@ -346,14 +360,16 @@ describe("todo.router", () => {
     });
   });
 
-  describe("PUT /api/todos/:id/complete and PUT /api/todos/:id", () => {
+  describe("a signed-in owner's own todos", () => {
     const email = `todo-owner-${Date.now()}@example.com`;
     const password = "correct-horse-battery";
     let agent: ReturnType<typeof request.agent>;
+    let ownerId: string;
     let mine: Todo;
 
     beforeAll(async () => {
       const { user } = await auth.api.createUser({ body: { name: "Owner", email, password } });
+      ownerId = user.id;
       await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
       mine = await prisma.todo.create({
         data: { title: "Mine", deadline: new Date("2099-12-24"), userId: user.id },
@@ -410,6 +426,41 @@ describe("todo.router", () => {
         },
       });
       expect(res.body.todo.availableActions).not.toHaveProperty("completePath");
+    });
+
+    it("returns 403 and keeps the completion date when the todo is already completed", async () => {
+      const completedAt = new Date("2026-11-20T08:00:00.000Z");
+      const done = await prisma.todo.create({
+        data: { title: "Done", deadline: new Date("2099-12-24"), userId: ownerId, completedAt },
+      });
+
+      const res = await agent.put(`/api/todos/${done.id}/complete`);
+
+      expect(res.status).toBe(403);
+      const reloaded = await prisma.todo.findUniqueOrThrow({ where: { id: done.id } });
+      expect(reloaded.completedAt).toEqual(completedAt);
+    });
+
+    it("GET /api/todos/:id offers the owner their actions", async () => {
+      const todo = await prisma.todo.create({
+        data: { title: "Open", deadline: new Date("2099-12-24"), userId: ownerId },
+      });
+
+      const res = await agent.get(`/api/todos/${todo.id}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.todo.availableActions).toEqual({
+        editPath: `/api/todos/${todo.id}`,
+        completePath: `/api/todos/${todo.id}/complete`,
+        destroyPath: `/api/todos/${todo.id}`,
+      });
+    });
+
+    it("GET /api/todos/:id offers no actions on someone else's todo", async () => {
+      const res = await agent.get(`/api/todos/${todos[0].id}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.todo.availableActions).toEqual({});
     });
   });
 

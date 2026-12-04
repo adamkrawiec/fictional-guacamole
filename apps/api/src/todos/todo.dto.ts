@@ -73,7 +73,7 @@ async function availableActions(
   ]);
   const actions: TodoAvailableActions = {};
   if (canEdit) actions.editPath = todoPath(todo.id);
-  if (canComplete && !todo.completedAt) actions.completePath = completeTodoPath(todo.id);
+  if (canComplete) actions.completePath = completeTodoPath(todo.id);
   if (canDestroy) actions.destroyPath = todoPath(todo.id);
   return actions;
 }

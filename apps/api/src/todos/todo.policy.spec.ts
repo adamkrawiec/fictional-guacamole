@@ -19,6 +19,14 @@ describe("todoPolicy", () => {
     expect(await todoPolicy.create(member, someoneElses)).toBe(false);
   });
 
+  it("users may not complete a todo that is already completed", async () => {
+    const completed = { ...own, completedAt: new Date("2026-11-20T08:00:00.000Z") };
+
+    expect(await todoPolicy.complete(member, completed)).toBe(false);
+    expect(await todoPolicy.update(member, completed)).toBe(true);
+    expect(await todoPolicy.destroy(member, completed)).toBe(true);
+  });
+
   it("users may update, complete and destroy only their own todos", async () => {
     for (const action of ["update", "complete", "destroy"] as const) {
       expect(await todoPolicy[action](member, own)).toBe(true);
