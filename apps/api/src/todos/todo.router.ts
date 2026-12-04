@@ -4,6 +4,7 @@ import { validateBody } from "../validation/validate-body";
 import {
   completeTodo,
   createTodo,
+  destroyTodo,
   myTodos,
   todoShow,
   todosIndex,
@@ -27,5 +28,6 @@ todosRouter.get("/my", requireAuth, authorizeTodo("myTodos"), myTodos);
 todosRouter.get("/:id", loadSession, loadTodo, todoShow);
 todosRouter.put("/:id/complete", requireAuth, loadTodo, authorizeTodo("complete"), completeTodo);
 todosRouter.put("/:id", requireAuth, loadTodo, authorizeTodo("update"), updateTodo);
+todosRouter.delete("/:id", requireAuth, loadTodo, authorizeTodo("destroy"), destroyTodo);
 
 export default todosRouter;
