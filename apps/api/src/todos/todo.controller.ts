@@ -88,3 +88,8 @@ export const completeTodo = async (_req: Request, res: Response) => {
 export const updateTodo = async (_req: Request, res: Response) => {
   res.json({ todo: await toTodoDto(res.locals.todo, res.locals.user) });
 };
+
+export const destroyTodo = async (_req: Request, res: Response) => {
+  await prisma.todo.delete({ where: { id: res.locals.todo.id } });
+  res.status(204).end();
+};

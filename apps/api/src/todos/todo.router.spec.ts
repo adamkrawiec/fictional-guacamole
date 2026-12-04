@@ -456,6 +456,67 @@ describe("todo.router", () => {
       });
     });
 
+    it("DELETE /api/todos/:id deletes their own todo", async () => {
+      const todo = await prisma.todo.create({
+        data: { title: "Delete me", deadline: new Date("2099-12-24"), userId: ownerId },
+      });
+
+      const res = await agent.delete(`/api/todos/${todo.id}`);
+
+      expect(res.status).toBe(204);
+      expect(res.body).toEqual({});
+      expect(await prisma.todo.findUnique({ where: { id: todo.id } })).toBeNull();
+    });
+
+    it("DELETE /api/todos/:id deletes a completed todo too", async () => {
+      const todo = await prisma.todo.create({
+        data: {
+          title: "Done, delete me",
+          deadline: new Date("2099-12-24"),
+          userId: ownerId,
+          completedAt: new Date("2026-11-20T08:00:00.000Z"),
+        },
+      });
+
+      const res = await agent.delete(`/api/todos/${todo.id}`);
+
+      expect(res.status).toBe(204);
+      expect(await prisma.todo.findUnique({ where: { id: todo.id } })).toBeNull();
+    });
+
+    it("DELETE /api/todos/:id returns 401 without a session", async () => {
+      const res = await request(app).delete(`/api/todos/${mine.id}`);
+
+      expect(res.status).toBe(401);
+      expect(await prisma.todo.findUnique({ where: { id: mine.id } })).not.toBeNull();
+    });
+
+    it("DELETE /api/todos/:id returns 403 for someone else's todo and keeps it", async () => {
+      const res = await agent.delete(`/api/todos/${todos[0].id}`);
+
+      expect(res.status).toBe(403);
+      expect(await prisma.todo.findUnique({ where: { id: todos[0].id } })).not.toBeNull();
+    });
+
+    it("DELETE /api/todos/:id returns 404 for a missing todo", async () => {
+      const res = await agent.delete("/api/todos/999999999");
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: "Todo not found" });
+    });
+
+    it("the destroyPath offered for a todo deletes it", async () => {
+      const todo = await prisma.todo.create({
+        data: { title: "Follow the link", deadline: new Date("2099-12-24"), userId: ownerId },
+      });
+      const shown = await agent.get(`/api/todos/${todo.id}`);
+
+      const res = await agent.delete(shown.body.todo.availableActions.destroyPath);
+
+      expect(res.status).toBe(204);
+      expect(await prisma.todo.findUnique({ where: { id: todo.id } })).toBeNull();
+    });
+
     it("GET /api/todos/:id offers no actions on someone else's todo", async () => {
       const res = await agent.get(`/api/todos/${todos[0].id}`);
 

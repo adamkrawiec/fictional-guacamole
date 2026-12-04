@@ -25,9 +25,12 @@ Follow the `planning-work` skill. Answer its three questions (terraform, CI/CD, 
 
 ## 3. Create the branch
 
+New work always starts from the latest `main`.
+
 - Check `git status`. If the working tree is dirty, stop and ask; never stash or discard someone's changes.
-- `git fetch origin`, `git switch main`, `git pull --ff-only`.
-- `git switch -c <gitBranchName>` using the branch name from the ticket.
+- Check the current branch (`git branch --show-current`). If it is not `main`, `git switch main`.
+- `git fetch origin`, then `git pull --ff-only origin main`. If the pull can't fast-forward (local `main` has diverged), stop and ask.
+- Only on the up-to-date `main`: `git switch -c <gitBranchName>` using the branch name from the ticket.
 - If that branch already exists locally or on origin, ask whether to continue on it or start fresh.
 - Move the Linear ticket to `In Progress` once the branch is ready. Leave it alone if it is already `In Progress` or `In Review`; if it is `Done` or `Canceled`, ask before touching it.
 
