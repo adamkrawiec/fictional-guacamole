@@ -1,14 +1,16 @@
 type Props = {
+  label: string;
+  name: string;
   value: string;
   onChange: (value: string) => void;
 };
 
-export function TodoNameFilter({ value, onChange }: Props) {
+export function TextFilter({ label, name, value, onChange }: Props) {
   return (
     <label className="block flex-1">
-      <span className="text-sm font-medium">Filter by title</span>
+      <span className="text-sm font-medium">{label}</span>
       <input
-        name="title"
+        name={name}
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
