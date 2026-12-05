@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TodoDto } from "../todo-dto";
@@ -306,5 +306,124 @@ describe("TodosList", () => {
       'Could not complete "File taxes": Not found',
     );
     expect(screen.getByRole("cell", { name: "File taxes" })).not.toHaveClass("line-through");
+  });
+
+  describe("title filter", () => {
+    function mockSearchableApi() {
+      const fetchMock = vi.fn(async (url: string) => {
+        const title = new URL(url, "http://localhost").searchParams.get("title");
+        const page = Number(new URL(url, "http://localhost").searchParams.get("page"));
+        if (!title) return Response.json(listBody(todos, page, 2));
+        const matches = todos.filter((todo) =>
+          todo.title.toLowerCase().includes(title.toLowerCase()),
+        );
+        return Response.json(listBody(matches));
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      return fetchMock;
+    }
+
+    it("shows the filter above the list", async () => {
+      mockSearchableApi();
+
+      render(<TodosList />);
+
+      expect(await screen.findByRole("table")).toBeInTheDocument();
+      expect(screen.getByLabelText("Filter by title")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
+    });
+
+    it("shows the loading state while searching, then only the matching todos", async () => {
+      let answerSearch: (response: Response) => void = () => {};
+      const fetchMock = vi.fn((url: string) =>
+        url.includes("title=")
+          ? new Promise<Response>((resolve) => {
+              answerSearch = resolve;
+            })
+          : Promise.resolve(Response.json(listBody(todos))),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const user = userEvent.setup();
+      render(<TodosList />);
+      await screen.findByRole("table");
+
+      await user.type(screen.getByLabelText("Filter by title"), "DOG");
+      await user.click(screen.getByRole("button", { name: "Search" }));
+
+      expect(screen.getByText("Loading todos…")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Searching…" })).toBeDisabled();
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+      answerSearch(Response.json(listBody([todos[1]])));
+
+      expect(await screen.findByRole("cell", { name: "Walk the dog" })).toBeInTheDocument();
+      expect(screen.queryByRole("cell", { name: "Buy groceries" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("cell", { name: "File taxes" })).not.toBeInTheDocument();
+      expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=1&title=DOG", expect.anything());
+    });
+
+    it("starts a new search from page 1", async () => {
+      const fetchMock = mockSearchableApi();
+      const user = userEvent.setup();
+      render(<TodosList />);
+      await screen.findByRole("table");
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=2", expect.anything()),
+      );
+
+      await user.type(screen.getByLabelText("Filter by title"), "taxes");
+      await user.click(screen.getByRole("button", { name: "Search" }));
+
+      await screen.findByRole("cell", { name: "File taxes" });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        "/api/todos?page=1&title=taxes",
+        expect.anything(),
+      );
+    });
+
+    it("says when nothing matches", async () => {
+      mockSearchableApi();
+      const user = userEvent.setup();
+      render(<TodosList />);
+      await screen.findByRole("table");
+
+      await user.type(screen.getByLabelText("Filter by title"), "zebra");
+      await user.click(screen.getByRole("button", { name: "Search" }));
+
+      expect(await screen.findByText('No todos match "zebra".')).toBeInTheDocument();
+    });
+
+    it("searches again when the same phrase is submitted twice", async () => {
+      const fetchMock = mockSearchableApi();
+      const user = userEvent.setup();
+      render(<TodosList />);
+      await screen.findByRole("table");
+      await user.type(screen.getByLabelText("Filter by title"), "dog");
+
+      await user.click(screen.getByRole("button", { name: "Search" }));
+      await screen.findByRole("cell", { name: "Walk the dog" });
+      await user.click(screen.getByRole("button", { name: "Search" }));
+      await screen.findByRole("cell", { name: "Walk the dog" });
+
+      const searches = fetchMock.mock.calls.filter(([url]) => url.includes("title=dog"));
+      expect(searches).toHaveLength(2);
+    });
+
+    it("clears the filter with an empty search", async () => {
+      const fetchMock = mockSearchableApi();
+      const user = userEvent.setup();
+      render(<TodosList />);
+      await screen.findByRole("table");
+      await user.type(screen.getByLabelText("Filter by title"), "dog");
+      await user.click(screen.getByRole("button", { name: "Search" }));
+      await screen.findByRole("cell", { name: "Walk the dog" });
+
+      await user.clear(screen.getByLabelText("Filter by title"));
+      await user.click(screen.getByRole("button", { name: "Search" }));
+
+      expect(await screen.findByRole("cell", { name: "Buy groceries" })).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=1", expect.anything());
+    });
   });
 });

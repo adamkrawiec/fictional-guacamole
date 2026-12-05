@@ -138,6 +138,28 @@ describe("todo.router", () => {
       ]);
     });
 
+    it("filters by title, case-insensitively", async () => {
+      const res = await admin.get("/api/todos?title=GROCERIES&pageSize=100");
+
+      expect(res.status).toBe(200);
+      const titles = res.body.todos.map((todo: { title: string }) => todo.title);
+      expect(titles.length).toBeGreaterThan(0);
+      for (const title of titles) expect(title).toMatch(/groceries/i);
+      expect(res.body.todos.map((todo: { id: number }) => todo.id)).toContain(todos[0].id);
+      expect(res.body.pagination.totalCount).toBe(
+        await prisma.todo.count({
+          where: { title: { contains: "groceries", mode: "insensitive" } },
+        }),
+      );
+    });
+
+    it("returns 400 for a title filter that isn't a single string", async () => {
+      const res = await admin.get("/api/todos?title=a&title=b");
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('"title" must be a string');
+    });
+
     it("returns an empty page past the end", async () => {
       const totalCount = await prisma.todo.count();
       const res = await admin.get(`/api/todos?page=${totalCount + 1}&pageSize=1`);
@@ -368,6 +390,16 @@ describe("todo.router", () => {
       expect(res.status).toBe(200);
       expect(res.body.todos.map((todo: { id: number }) => todo.id)).toEqual([mine[1].id]);
       expect(res.body.pagination).toEqual({ page: 2, pageSize: 1, totalCount: 2, pageCount: 2 });
+    });
+
+    it("filters their own todos by title, without counting anyone else's", async () => {
+      const res = await agent.get("/api/todos/my?title=FROM%20ME");
+
+      expect(res.status).toBe(200);
+      expect(res.body.todos.map((todo: { title: string }) => todo.title)).toEqual([
+        "Mine, from me",
+      ]);
+      expect(res.body.pagination).toMatchObject({ totalCount: 1, pageCount: 1 });
     });
 
     it("returns 400 for invalid page params", async () => {

@@ -1,53 +1,31 @@
 import type { Request, Response } from "express";
 import type { AuthSession } from "../auth/auth.middleware";
 import { prisma } from "../db/prisma";
-import { pageArgs, paginationMeta, parsePageParams } from "../http/pagination";
+import { paginationMeta, parsePageParams } from "../http/pagination";
 import { badRequest } from "../http/responses";
 import { todoDtoInclude, toTodoDto, toTodoDtos } from "./todo.dto";
+import { parseTodoFilters, todoQuery } from "./todo.query";
 import type { CreateTodoBody } from "./todo.schemas";
 
-export const todosIndex = async (req: Request, res: Response) => {
-  const parsed = parsePageParams(req.query);
-  if (!parsed.ok) return badRequest(res, parsed.error);
-  const params = parsed.value;
+const listTodos = async (req: Request, res: Response, ownerId?: string) => {
+  const page = parsePageParams(req.query);
+  if (!page.ok) return badRequest(res, page.error);
+  const filters = parseTodoFilters(req.query);
+  if (!filters.ok) return badRequest(res, filters.error);
 
-  const [todos, totalCount] = await prisma.$transaction([
-    prisma.todo.findMany({
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      include: todoDtoInclude,
-      ...pageArgs(params),
-    }),
-    prisma.todo.count(),
-  ]);
+  const { todos, totalCount } = await todoQuery({ ...filters.value, ownerId }).page(page.value);
 
   res.json({
     todos: await toTodoDtos(todos, res.locals.user),
-    pagination: paginationMeta(params, totalCount),
+    pagination: paginationMeta(page.value, totalCount),
   });
 };
 
-export const myTodos = async (req: Request, res: Response) => {
-  const parsed = parsePageParams(req.query);
-  if (!parsed.ok) return badRequest(res, parsed.error);
-  const params = parsed.value;
+export const todosIndex = (req: Request, res: Response) => listTodos(req, res);
 
+export const myTodos = (req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
-  const where = { userId: user.id };
-
-  const [todos, totalCount] = await prisma.$transaction([
-    prisma.todo.findMany({
-      where,
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      include: todoDtoInclude,
-      ...pageArgs(params),
-    }),
-    prisma.todo.count({ where }),
-  ]);
-
-  res.json({
-    todos: await toTodoDtos(todos, res.locals.user),
-    pagination: paginationMeta(params, totalCount),
-  });
+  return listTodos(req, res, user.id);
 };
 
 export const todoShow = async (_req: Request, res: Response) => {
