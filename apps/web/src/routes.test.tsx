@@ -137,6 +137,12 @@ describe("routes", () => {
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
   });
 
+  it("renders the not-found page for unknown paths under /users", async () => {
+    renderAt("/users/u1/edit/nope");
+
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+  });
+
   it("renders the not-found page for unknown paths", async () => {
     renderAt("/does-not-exist");
 
