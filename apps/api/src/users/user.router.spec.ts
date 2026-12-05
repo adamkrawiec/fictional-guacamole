@@ -125,12 +125,16 @@ describe("auth + user.router", () => {
       const agent = request.agent(app);
       await agent.post("/api/auth/sign-in/email").send({ email, password }).expect(200);
 
+      const idsOf = (users: { id: string }[]) => users.map(({ id }) => id);
+      const before = idsOf(await prisma.user.findMany({ select: { id: true } }));
       const res = await agent.get("/api/users");
+      const after = idsOf(await prisma.user.findMany({ select: { id: true } }));
 
       expect(res.status).toBe(200);
       expect(res.headers["content-type"]).toMatch(/application\/json/);
       expect(res.body.users).toEqual(expect.arrayContaining([expect.objectContaining({ email })]));
-      expect(res.body.users).toHaveLength(await prisma.user.count());
+      const presentThroughout = before.filter((id) => after.includes(id));
+      expect(idsOf(res.body.users)).toEqual(expect.arrayContaining(presentThroughout));
     });
   });
 

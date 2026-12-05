@@ -1,4 +1,5 @@
 import Joi from "joi";
+import { escapeLikePattern } from "../db/like-pattern";
 import { prisma } from "../db/prisma";
 import type { Prisma } from "../generated/prisma/client";
 import { type PageParams, pageArgs } from "../http/pagination";
@@ -27,8 +28,6 @@ const oldestFirst = [
   { createdAt: "asc" },
   { id: "asc" },
 ] satisfies Prisma.TodoOrderByWithRelationInput[];
-
-const escapeLikePattern = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 
 export const todoQuery = ({ ownerId, title }: TodoFilters) => {
   const where: Prisma.TodoWhereInput = {

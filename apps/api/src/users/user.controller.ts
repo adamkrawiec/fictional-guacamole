@@ -8,6 +8,7 @@ import type { User } from "../generated/prisma/client";
 import { badRequest, conflict, forbidden } from "../http/responses";
 import { todoPolicy } from "../todos/todo.policy";
 import { toUserDto, toUserDtos } from "./user.dto";
+import { parseUserFilters, userQuery } from "./user.query";
 import type { CreateUserBody, UpdateUserBody } from "./user.schemas";
 
 // Before these handlers run, user.router.ts validates the body (validateBody + user.schemas.ts),
@@ -33,8 +34,11 @@ export const me = async (_req: Request, res: Response) => {
 };
 
 // GET /api/users
-export const index = async (_req: Request, res: Response) => {
-  const users: User[] = await prisma.user.findMany({ orderBy: { createdAt: "asc" } });
+export const index = async (req: Request, res: Response) => {
+  const filters = parseUserFilters(req.query);
+  if (!filters.ok) return badRequest(res, filters.error);
+
+  const users: User[] = await userQuery(filters.value).all();
   res.json({ users: await toUserDtos(users, res.locals.user) });
 };
 
