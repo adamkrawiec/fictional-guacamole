@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import avatarPlaceholder from "../../assets/avatar-placeholder.jpg";
+import { ErrorAlert } from "../alert/error-alert";
 import { DeleteUserButton } from "./delete-user-button";
 import { EditUserLink } from "./edit-user-link";
 import type { UserDto } from "./user-dto";
+import { UsersFilter } from "./users-filter";
 
 type UsersResponse = {
   users: UserDto[];
@@ -14,8 +16,14 @@ type State =
   | { status: "success"; users: UserDto[] }
   | { status: "error"; error: string };
 
+type Query = { name: string };
+
+const usersUrl = ({ name }: Query) =>
+  name ? `/api/users?${new URLSearchParams({ name })}` : "/api/users";
+
 export function UsersList() {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [query, setQuery] = useState<Query>({ name: "" });
   // A failed delete, shown above the table (the list itself stays)
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -33,7 +41,7 @@ export function UsersList() {
     const controller = new AbortController();
 
     // Same-origin request, so the browser sends the session cookie; the endpoint requires sign-in
-    fetch("/api/users", { signal: controller.signal })
+    fetch(usersUrl(query), { signal: controller.signal })
       .then(async (res) => {
         if (res.status === 401) {
           throw new Error("Sign in to see the list of users");
@@ -55,37 +63,55 @@ export function UsersList() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [query]);
 
+  function search(name: string) {
+    setState({ status: "loading" });
+    setQuery({ name });
+  }
+
+  return (
+    <>
+      <UsersFilter searching={state.status === "loading"} onSubmit={search} />
+      <UsersResults
+        state={state}
+        name={query.name}
+        actionError={actionError}
+        onDeleted={removeUser}
+        onDeleteError={setActionError}
+      />
+    </>
+  );
+}
+
+type UsersResultsProps = {
+  state: State;
+  name: string;
+  actionError: string | null;
+  onDeleted: (id: string) => void;
+  onDeleteError: (error: string) => void;
+};
+
+function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: UsersResultsProps) {
   if (state.status === "loading") {
     return <p className="animate-pulse text-slate-500 dark:text-slate-400">Loading users…</p>;
   }
 
   if (state.status === "error") {
+    return <ErrorAlert>Could not load users: {state.error}</ErrorAlert>;
+  }
+
+  if (state.users.length === 0) {
     return (
-      <p
-        role="alert"
-        className="rounded-lg bg-red-50 px-4 py-3 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-900"
-      >
-        Could not load users: {state.error}
+      <p className="text-slate-500 dark:text-slate-400">
+        {name ? `No users match "${name}".` : "No users yet."}
       </p>
     );
   }
 
-  if (state.users.length === 0) {
-    return <p className="text-slate-500 dark:text-slate-400">No users yet.</p>;
-  }
-
   return (
     <>
-      {actionError && (
-        <p
-          role="alert"
-          className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-900"
-        >
-          {actionError}
-        </p>
-      )}
+      {actionError && <ErrorAlert className="mb-4">{actionError}</ErrorAlert>}
       <table className="w-full text-left text-sm">
         <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <tr>
@@ -140,8 +166,8 @@ export function UsersList() {
                   <DeleteUserButton
                     endpoint={user.deletePath}
                     userLabel={user.name || user.email}
-                    onDeleted={() => removeUser(user.id)}
-                    onError={setActionError}
+                    onDeleted={() => onDeleted(user.id)}
+                    onError={onDeleteError}
                   />
                 )}
               </td>

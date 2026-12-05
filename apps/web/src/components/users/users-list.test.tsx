@@ -229,4 +229,92 @@ describe("UsersList", () => {
       "Could not load users: Failed to fetch",
     );
   });
+
+  describe("name filter", () => {
+    const people = [
+      { id: "1", name: "Ada Lovelace", email: "ada@example.com" },
+      { id: "2", name: "Alan Turing", email: "alan@example.com" },
+      { id: "3", name: "Grace Hopper", email: "grace@example.com" },
+    ];
+
+    function mockSearchableApi() {
+      const fetchMock = vi.fn(async (url: string) => {
+        const name = new URL(url, "http://localhost").searchParams.get("name");
+        const users = name
+          ? people.filter((user) => user.name.toLowerCase().includes(name.toLowerCase()))
+          : people;
+        return Response.json({ users });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      return fetchMock;
+    }
+
+    it("shows the filter above the list", async () => {
+      mockSearchableApi();
+      renderList();
+
+      expect(await screen.findByRole("table")).toBeInTheDocument();
+      expect(screen.getByLabelText("Filter by name")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
+    });
+
+    it("shows the loading state while searching, then only the matching users", async () => {
+      let answerSearch: (response: Response) => void = () => {};
+      const fetchMock = vi.fn((url: string) =>
+        url.includes("name=")
+          ? new Promise<Response>((resolve) => {
+              answerSearch = resolve;
+            })
+          : Promise.resolve(Response.json({ users: people })),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const user = userEvent.setup();
+      renderList();
+      await screen.findByRole("table");
+
+      await user.type(screen.getByLabelText("Filter by name"), "GRACE");
+      await user.click(screen.getByRole("button", { name: "Search" }));
+
+      expect(screen.getByText("Loading users…")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Searching…" })).toBeDisabled();
+
+      answerSearch(Response.json({ users: [people[2]] }));
+
+      expect(await screen.findByText("Grace Hopper")).toBeInTheDocument();
+      expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
+      expect(fetchMock).toHaveBeenLastCalledWith("/api/users?name=GRACE", expect.anything());
+    });
+
+    it("says when nobody matches", async () => {
+      mockSearchableApi();
+      const user = userEvent.setup();
+      renderList();
+      await screen.findByRole("table");
+
+      await user.type(screen.getByLabelText("Filter by name"), "zebra");
+      await user.click(screen.getByRole("button", { name: "Search" }));
+
+      expect(await screen.findByText('No users match "zebra".')).toBeInTheDocument();
+    });
+
+    it("searches again with the same phrase, and an empty search clears the filter", async () => {
+      const fetchMock = mockSearchableApi();
+      const user = userEvent.setup();
+      renderList();
+      await screen.findByRole("table");
+      await user.type(screen.getByLabelText("Filter by name"), "ada");
+
+      await user.click(screen.getByRole("button", { name: "Search" }));
+      await screen.findByText("Ada Lovelace");
+      await user.click(screen.getByRole("button", { name: "Search" }));
+      await screen.findByText("Ada Lovelace");
+      await user.clear(screen.getByLabelText("Filter by name"));
+      await user.click(screen.getByRole("button", { name: "Search" }));
+
+      expect(await screen.findByText("Alan Turing")).toBeInTheDocument();
+      const urls = fetchMock.mock.calls.map(([url]) => url);
+      expect(urls.filter((url) => url === "/api/users?name=ada")).toHaveLength(2);
+      expect(urls.at(-1)).toBe("/api/users");
+    });
+  });
 });

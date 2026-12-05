@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -21,6 +21,12 @@ function mockApi({ signedIn = true } = {}) {
     }
     if (url === "/api/users") {
       return Response.json({ users });
+    }
+    if (url.startsWith("/api/users?name=")) {
+      const name = new URL(url, "http://localhost").searchParams.get("name") ?? "";
+      return Response.json({
+        users: users.filter((user) => user.name.toLowerCase().includes(name.toLowerCase())),
+      });
     }
     return Response.json({ message: "hello world" });
   });
@@ -75,5 +81,18 @@ describe("UsersPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Users" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Add a user" })).not.toBeInTheDocument();
+  });
+
+  it("has a name filter that shows only users with a matching name", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderUsersPage();
+    await screen.findByText("Alan");
+
+    await user.type(screen.getByLabelText("Filter by name"), "ala");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(await screen.findByText("Alan")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Ada")).not.toBeInTheDocument());
   });
 });
