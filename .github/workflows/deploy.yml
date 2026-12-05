@@ -8,8 +8,20 @@ permissions:
   id-token: write
   contents: read
 
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+    with:
+      run-all: true
+
   deploy-api:
+    needs: test
     runs-on: ubuntu-latest
     env:
       IMAGE: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
@@ -67,6 +79,7 @@ jobs:
 
   # Runs in parallel with deploy-api: the React build goes to S3, CloudFront serves it
   deploy-web:
+    needs: test
     runs-on: ubuntu-latest
     env:
       BUCKET: ${{ vars.FRONTEND_BUCKET }}
