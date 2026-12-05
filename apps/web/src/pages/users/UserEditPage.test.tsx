@@ -9,7 +9,7 @@ const ada = { id: "u1", name: "Ada", email: "ada@example.com", showPath: "/users
 // Fake API: the session, GET /api/users/:id and PATCH /api/users/:id
 function mockApi(user: typeof ada | null = ada) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === "/api/auth/get-session") {
+    if (url === "/api/users/me") {
       return Response.json({ session: {}, user: ada });
     }
     if (url === "/api/users/u1" && init?.method === "PATCH") {

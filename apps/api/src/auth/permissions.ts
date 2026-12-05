@@ -6,7 +6,7 @@ import type { UserRole } from "../generated/prisma/client";
 // (create, list, set-role, ban, impersonate, ...); add the app's own resources.
 const statement = {
   ...defaultStatements,
-  todo: ["create", "read", "update", "delete"],
+  todo: ["create", "read", "list", "update", "delete"],
 } as const;
 
 // A set of permissions to check, e.g. { user: ["list"] } or { todo: ["delete"] }
@@ -17,8 +17,11 @@ export type Permissions = {
 export const ac = createAccessControl(statement);
 
 export const roles = {
-  user: ac.newRole({ ...userAc.statements, todo: ["create", "read", "update"] }),
-  admin: ac.newRole({ ...adminAc.statements, todo: ["create", "read", "update", "delete"] }),
+  user: ac.newRole({ ...userAc.statements }),
+  admin: ac.newRole({
+    ...adminAc.statements,
+    todo: ["create", "read", "list", "update", "delete"],
+  }),
 } satisfies Record<UserRole, unknown>;
 
 export type RoleName = keyof typeof roles;

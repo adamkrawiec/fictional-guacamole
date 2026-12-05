@@ -2,6 +2,7 @@ import "../env";
 import request from "supertest";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import app from "../app";
+import { auth } from "../auth/auth";
 import { prisma } from "../db/prisma";
 import { recordedEmailJobs } from "../queue/email-queue";
 
@@ -151,5 +152,28 @@ describe("auth + user.router", () => {
       expect(res.body.user).toMatchObject({ email });
       expect(res.body.user).not.toHaveProperty("password");
     });
+
+    it.each([
+      ["user", {}],
+      ["admin", { todosIndexPath: "/todos" }],
+    ] as const)(
+      "offers a %s the todos index link only if they may list all todos",
+      async (role, expected) => {
+        const roleEmail = `me-${role}-${Date.now()}@example.com`;
+        await auth.api.createUser({
+          body: { email: roleEmail, password, name: role, role, data: { emailVerified: true } },
+        });
+        const agent = request.agent(app);
+        await agent
+          .post("/api/auth/sign-in/email")
+          .send({ email: roleEmail, password })
+          .expect(200);
+
+        const res = await agent.get("/api/users/me");
+
+        expect(res.body.availableActions).toEqual(expected);
+        await prisma.user.deleteMany({ where: { email: roleEmail } });
+      },
+    );
   });
 });

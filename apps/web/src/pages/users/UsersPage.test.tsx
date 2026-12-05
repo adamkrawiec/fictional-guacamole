@@ -11,7 +11,7 @@ function mockApi({ signedIn = true } = {}) {
     { id: "u2", name: "Alan", email: "alan@example.com" },
   ];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === "/api/auth/get-session") {
+    if (url === "/api/users/me") {
       return Response.json(signedIn ? { session: {}, user: users[0] } : null);
     }
     if (url === "/api/users" && init?.method === "POST") {

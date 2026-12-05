@@ -9,11 +9,13 @@ const isOwner = (actor: Actor, target?: Target) =>
   target !== undefined && target.userId === actor.id;
 
 export const todoPolicy = {
-  myTodos: (actor) => userCan(actor, { todo: ["read"] }),
-  create: async (actor, target) => isOwner(actor, target) && userCan(actor, { todo: ["create"] }),
-  update: async (actor, target) => isOwner(actor, target),
-  complete: async (actor, target) => isOwner(actor, target) && !target?.completedAt,
-  destroy: async (actor, target) => isOwner(actor, target),
+  index: (actor) => userCan(actor, { todo: ["list"] }),
+  myTodos: async (_actor) => true,
+  create: async (actor, target) => isOwner(actor, target) || userCan(actor, { todo: ["create"] }),
+  update: async (actor, target) => isOwner(actor, target) || userCan(actor, { todo: ["update"] }),
+  complete: async (actor, target) =>
+    !target?.completedAt && (isOwner(actor, target) || userCan(actor, { todo: ["update"] })),
+  destroy: async (actor, target) => isOwner(actor, target) || userCan(actor, { todo: ["delete"] }),
 } satisfies Record<string, Check>;
 
 export type TodoAction = keyof typeof todoPolicy;

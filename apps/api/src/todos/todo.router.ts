@@ -15,7 +15,7 @@ import { createTodoSchema } from "./todo.schemas";
 
 const todosRouter = Router();
 
-todosRouter.get("/", loadSession, todosIndex);
+todosRouter.get("/", requireAuth, authorizeTodo("index"), todosIndex);
 todosRouter.post(
   "/",
   requireAuth,
