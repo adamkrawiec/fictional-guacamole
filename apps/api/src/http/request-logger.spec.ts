@@ -67,7 +67,7 @@ describe("request logger", () => {
     });
   });
 
-  it("never logs query strings, so tokens in links stay out of the logs", async () => {
+  it("never logs query params outside the allowlist, so tokens in links stay out", async () => {
     const { app, lines } = appWithLogs();
 
     await request(app).get("/missing?token=SECRETTOKEN&callbackURL=%2F").expect(404);
@@ -75,6 +75,35 @@ describe("request logger", () => {
     expect(JSON.stringify(lines)).not.toContain("SECRETTOKEN");
     expect(lines[0]).toMatchObject({ req: { method: "GET", url: "/missing" } });
     expect(lines[0].req).not.toHaveProperty("query");
+  });
+
+  it("logs the search phrase and paging, and nothing else from the query", async () => {
+    const { app, lines } = appWithLogs();
+
+    await request(app)
+      .get("/missing?title=Buy%20milk&page=2&pageSize=5&token=SECRETTOKEN")
+      .expect(404);
+
+    expect(lines[0]).toMatchObject({
+      req: { url: "/missing", query: { title: "Buy milk", page: "2", pageSize: "5" } },
+    });
+    expect(Object.keys((lines[0].req as { query: object }).query)).toEqual([
+      "title",
+      "page",
+      "pageSize",
+    ]);
+    expect(JSON.stringify(lines)).not.toContain("SECRETTOKEN");
+  });
+
+  it("logs only single string values, cut to 200 characters", async () => {
+    const { app, lines } = appWithLogs();
+
+    await request(app)
+      .get(`/missing?title=${"x".repeat(300)}&page=1&page=2`)
+      .expect(404);
+
+    expect(lines[0]).toMatchObject({ req: { query: { title: "x".repeat(200) } } });
+    expect((lines[0].req as { query: object }).query).not.toHaveProperty("page");
   });
 
   it("skips the health check", async () => {
