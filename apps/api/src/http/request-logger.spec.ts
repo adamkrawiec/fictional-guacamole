@@ -10,6 +10,7 @@ function appWithLogs() {
   const stream = { write: (line: string) => lines.push(JSON.parse(line)) };
   const app = express();
   app.use(createRequestLogger(pino({ redact: redactPaths }, stream)));
+  app.use(express.json({ limit: "1kb" }));
   app.get("/health", (_req, res) => res.json({ ok: true }));
   app.get("/signed-in", (_req, res) => {
     res.locals.user = { id: "user-1" };
@@ -17,6 +18,10 @@ function appWithLogs() {
   });
   app.get("/boom", () => {
     throw new Error("kaboom");
+  });
+  app.post("/echo", (req, res) => res.json(req.body));
+  app.get("/teapot", () => {
+    throw Object.assign(new Error("internal detail"), { status: 418, expose: false });
   });
   app.use(errorHandler);
   return { app, lines };
@@ -62,6 +67,16 @@ describe("request logger", () => {
     });
   });
 
+  it("never logs query strings, so tokens in links stay out of the logs", async () => {
+    const { app, lines } = appWithLogs();
+
+    await request(app).get("/missing?token=SECRETTOKEN&callbackURL=%2F").expect(404);
+
+    expect(JSON.stringify(lines)).not.toContain("SECRETTOKEN");
+    expect(lines[0]).toMatchObject({ req: { method: "GET", url: "/missing" } });
+    expect(lines[0].req).not.toHaveProperty("query");
+  });
+
   it("skips the health check", async () => {
     const { app, lines } = appWithLogs();
 
@@ -83,5 +98,38 @@ describe("request logger", () => {
       res: { statusCode: 500 },
       err: { message: "kaboom", stack: expect.stringContaining("kaboom") },
     });
+  });
+
+  it("keeps the 400 for a malformed JSON body, logged as info", async () => {
+    const { app, lines } = appWithLogs();
+
+    const res = await request(app)
+      .post("/echo")
+      .set("Content-Type", "application/json")
+      .send('{"title": ');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toEqual(expect.any(String));
+    expect(lines[0]).toMatchObject({ level: 30, res: { statusCode: 400 } });
+    expect(lines[0]).not.toHaveProperty("err");
+  });
+
+  it("keeps the 413 for a body that is too large", async () => {
+    const { app } = appWithLogs();
+
+    const res = await request(app)
+      .post("/echo")
+      .send({ text: "x".repeat(2048) });
+
+    expect(res.status).toBe(413);
+  });
+
+  it("hides the message of a client error that isn't meant to be shown", async () => {
+    const { app } = appWithLogs();
+
+    const res = await request(app).get("/teapot");
+
+    expect(res.status).toBe(418);
+    expect(res.body).toEqual({ error: "I'm a Teapot" });
   });
 });
