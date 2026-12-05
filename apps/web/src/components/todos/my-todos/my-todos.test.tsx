@@ -72,4 +72,30 @@ describe("MyTodos", () => {
     expect(await screen.findByText("No todos yet.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Add a todo" })).toBeInTheDocument();
   });
+
+  it("filters the user's own todos by title", async () => {
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(
+          url.includes("title=")
+            ? listBody([todo(2, "Buy milk")], 1, 1)
+            : listBody([todo(1, "Walk"), todo(2, "Buy milk")], 1, 1),
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<MyTodos />);
+    await screen.findByRole("cell", { name: "Walk" });
+
+    await user.type(screen.getByLabelText("Filter by title"), "milk");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(await screen.findByRole("cell", { name: "Buy milk" })).toBeInTheDocument();
+    expect(screen.queryByRole("cell", { name: "Walk" })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/todos/my?page=1&title=milk",
+      expect.anything(),
+    );
+  });
 });

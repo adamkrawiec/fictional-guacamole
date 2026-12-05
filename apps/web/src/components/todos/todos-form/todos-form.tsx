@@ -1,4 +1,5 @@
 import { type ChangeEvent, type FormEvent, useState } from "react";
+import { ErrorAlert } from "../../alert/error-alert";
 
 export type TodoFormValues = {
   title: string;
@@ -97,14 +98,7 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
         />
       </label>
 
-      {state.status === "error" && (
-        <p
-          role="alert"
-          className="rounded-lg bg-red-50 px-4 py-3 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-900"
-        >
-          {state.error}
-        </p>
-      )}
+      {state.status === "error" && <ErrorAlert>{state.error}</ErrorAlert>}
 
       {state.status === "saved" && (
         <p

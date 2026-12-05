@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { ErrorAlert } from "../../alert/error-alert";
 import { Pagination } from "../../pagination/pagination";
 import type { TodoDto } from "../todo-dto";
+import { TodosFilter } from "../todos-filter/todos-filter";
 import { TodosForm } from "../todos-form/todos-form";
 import { TodoRow } from "./components/todo-row";
 
@@ -24,16 +26,24 @@ type Props = {
   canAdd?: boolean;
 };
 
+type Query = { page: number; title: string };
+
+const queryString = ({ page, title }: Query) => {
+  const params = new URLSearchParams({ page: String(page) });
+  if (title) params.set("title", title);
+  return params.toString();
+};
+
 export function TodosList({ endpoint = "/api/todos", canAdd = true }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
-  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState<Query>({ page: 1, title: "" });
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const loadTodos = useCallback(
-    async (pageToLoad: number, signal?: AbortSignal) => {
+    async (queryToLoad: Query, signal?: AbortSignal) => {
       try {
-        const res = await fetch(`${endpoint}?page=${pageToLoad}`, { signal });
+        const res = await fetch(`${endpoint}?${queryString(queryToLoad)}`, { signal });
         if (!res.ok) {
           throw new Error(`API responded with ${res.status}`);
         }
@@ -67,7 +77,7 @@ export function TodosList({ endpoint = "/api/todos", canAdd = true }: Props) {
         );
         return;
       }
-      await loadTodos(page);
+      await loadTodos(query);
     } catch {
       setActionError(`Could not complete "${todo.title}": the server can't be reached.`);
     } finally {
@@ -77,51 +87,73 @@ export function TodosList({ endpoint = "/api/todos", canAdd = true }: Props) {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadTodos(page, controller.signal);
+    loadTodos(query, controller.signal);
     return () => controller.abort();
-  }, [page, loadTodos]);
+  }, [query, loadTodos]);
 
+  function search(title: string) {
+    setState({ status: "loading" });
+    setQuery({ page: 1, title });
+  }
+
+  return (
+    <>
+      <TodosFilter searching={state.status === "loading"} onSubmit={search} />
+      <TodosResults
+        state={state}
+        title={query.title}
+        actionError={actionError}
+        pendingId={pendingId}
+        onStatusClick={completeTodo}
+      />
+
+      {state.status === "success" && (
+        <Pagination
+          page={query.page}
+          pageCount={state.pageCount}
+          onPageChange={(page) => setQuery((current) => ({ ...current, page }))}
+        />
+      )}
+
+      {canAdd && state.status !== "error" && (
+        <section className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
+          <h2 className="text-xl font-semibold tracking-tight">Add a todo</h2>
+          <div className="mt-4">
+            <TodosForm onSaved={() => loadTodos(query)} />
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+type TodosResultsProps = {
+  state: State;
+  title: string;
+  actionError: string | null;
+  pendingId: number | null;
+  onStatusClick: (todo: TodoDto) => void;
+};
+
+function TodosResults({ state, title, actionError, pendingId, onStatusClick }: TodosResultsProps) {
   if (state.status === "loading") {
     return <p className="animate-pulse text-slate-500 dark:text-slate-400">Loading todos…</p>;
   }
 
   if (state.status === "error") {
-    return (
-      <p
-        role="alert"
-        className="rounded-lg bg-red-50 px-4 py-3 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-900"
-      >
-        Could not load todos: {state.error}
-      </p>
-    );
+    return <ErrorAlert>Could not load todos: {state.error}</ErrorAlert>;
   }
 
   return (
     <>
-      {actionError && (
-        <p
-          role="alert"
-          className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-900"
-        >
-          {actionError}
-        </p>
-      )}
+      {actionError && <ErrorAlert className="mb-4">{actionError}</ErrorAlert>}
 
       {state.todos.length === 0 ? (
-        <p className="text-slate-500 dark:text-slate-400">No todos yet.</p>
+        <p className="text-slate-500 dark:text-slate-400">
+          {title ? `No todos match "${title}".` : "No todos yet."}
+        </p>
       ) : (
-        <TodosTable todos={state.todos} onStatusClick={completeTodo} pendingId={pendingId} />
-      )}
-
-      <Pagination page={page} pageCount={state.pageCount} onPageChange={setPage} />
-
-      {canAdd && (
-        <section className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
-          <h2 className="text-xl font-semibold tracking-tight">Add a todo</h2>
-          <div className="mt-4">
-            <TodosForm onSaved={() => loadTodos(page)} />
-          </div>
-        </section>
+        <TodosTable todos={state.todos} onStatusClick={onStatusClick} pendingId={pendingId} />
       )}
     </>
   );
