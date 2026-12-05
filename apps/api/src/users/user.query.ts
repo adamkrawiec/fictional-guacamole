@@ -19,6 +19,11 @@ export function parseUserFilters(query: unknown): ParsedUserFilters {
   return { ok: true, value: { name: value.name || undefined } };
 }
 
+const oldestFirst = [
+  { createdAt: "asc" },
+  { id: "asc" },
+] satisfies Prisma.UserOrderByWithRelationInput[];
+
 export const userQuery = ({ name }: UserFilters) => {
   const where: Prisma.UserWhereInput = name
     ? { name: { contains: escapeLikePattern(name), mode: "insensitive" } }
@@ -26,6 +31,6 @@ export const userQuery = ({ name }: UserFilters) => {
 
   return {
     where,
-    all: () => prisma.user.findMany({ where, orderBy: { createdAt: "asc" } }),
+    all: () => prisma.user.findMany({ where, orderBy: oldestFirst }),
   };
 };
