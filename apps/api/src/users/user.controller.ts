@@ -27,7 +27,7 @@ export const me = async (_req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
   const canListTodos = await todoPolicy.index(user);
   res.json({
-    user: await toUserDto(user, user),
+    user: await toUserDto({ ...user, role: user.role }, user),
     availableActions: canListTodos ? { todosIndexPath: "/todos" } : {},
   });
 };
@@ -65,7 +65,7 @@ export const create = async (req: Request<unknown, unknown, CreateUserBody>, res
       body: { name, email, password: password ?? unguessablePassword(), role },
     });
     await sendVerificationEmail(user.email);
-    res.status(201).json({ user: await toUserDto(user, res.locals.user) });
+    res.status(201).json({ user: await toUserDto({ ...user, role: user.role }, res.locals.user) });
   } catch (err) {
     if (err instanceof APIError) {
       return res.status(err.statusCode).json({ error: err.body?.message ?? err.message });

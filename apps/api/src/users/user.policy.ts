@@ -12,7 +12,7 @@ import type { User } from "../generated/prisma/client";
 
 type Actor = AuthSession["user"];
 // Only the target's id and role matter here, so any user-shaped object will do (a User, a session user)
-type Target = Pick<User, "id"> & { role?: string | null };
+type Target = Pick<User, "id"> & { role: string | null | undefined };
 type Check = (actor: Actor, target?: Target) => Promise<boolean>;
 
 const isSelf = (actor: Actor, target?: Target) => target !== undefined && target.id === actor.id;

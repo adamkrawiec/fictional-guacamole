@@ -5,7 +5,8 @@ import { create, destroy, index, me, show, update } from "./user.controller";
 import { authorizeUser, loadUser } from "./user.middleware";
 import { createUserSchema, updateUserSchema } from "./user.schemas";
 
-// Who may do what: user.policy.ts (admins: everything; users: show/update their own account).
+// Who may do what: user.policy.ts (admins: list, create and show anyone, update / delete anyone but
+// other admins; users: show/update their own account).
 // Order per route: sign-in -> (body) -> load the target user -> policy -> handler.
 
 const usersRouter = Router();
