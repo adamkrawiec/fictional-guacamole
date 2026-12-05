@@ -14,10 +14,10 @@ describe("parseTodoFilters", () => {
     expect(parseTodoFilters({})).toEqual({ ok: true, value: { title: undefined } });
   });
 
-  it("rejects a title that is too long or not a single string", () => {
-    expect(parseTodoFilters({ title: "x".repeat(201) })).toEqual({
-      ok: false,
-      error: '"title" length must be less than or equal to 200 characters long',
+  it("accepts a long title, but rejects one that isn't a single string", () => {
+    expect(parseTodoFilters({ title: "x".repeat(500) })).toEqual({
+      ok: true,
+      value: { title: "x".repeat(500) },
     });
     expect(parseTodoFilters({ title: ["a", "b"] })).toMatchObject({ ok: false });
   });

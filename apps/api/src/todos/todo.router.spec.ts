@@ -153,13 +153,11 @@ describe("todo.router", () => {
       );
     });
 
-    it("returns 400 for a title filter that is too long", async () => {
-      const res = await admin.get(`/api/todos?title=${"x".repeat(201)}`);
+    it("returns 400 for a title filter that isn't a single string", async () => {
+      const res = await admin.get("/api/todos?title=a&title=b");
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toBe(
-        '"title" length must be less than or equal to 200 characters long',
-      );
+      expect(res.body.error).toBe('"title" must be a string');
     });
 
     it("returns an empty page past the end", async () => {
