@@ -19,7 +19,7 @@ export function UserSelect({
   value,
   onChange,
   minQueryLength,
-  debounceMs
+  debounceMs,
 }: Props) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<PickerUser | null>(null);

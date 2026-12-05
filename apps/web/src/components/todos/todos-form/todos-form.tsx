@@ -1,7 +1,7 @@
+import { Field, Label } from "@headlessui/react";
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { ErrorAlert } from "../../alert/error-alert";
 import { UserSelect } from "../../users/user-picker/user-select";
-
 export type TodoFormValues = {
   title: string;
   deadline: string;
@@ -41,8 +41,8 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
   const setField = (field: keyof TodoFormValues) => (event: ChangeEvent<HTMLInputElement>) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
   const setOwnerField = (ownerId: string | null) => {
-    setValues((current) => ({ ...current, ownerId }))
-  }
+    setValues((current) => ({ ...current, ownerId }));
+  };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,8 +78,8 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <label className="block">
-        <span className="text-sm font-medium">Title</span>
+      <Field>
+        <Label className="text-sm font-medium">Title</Label>
         <input
           name="title"
           type="text"
@@ -88,20 +88,14 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
           onChange={setField("title")}
           className={inputClass}
         />
-      </label>
+      </Field>
 
-      <label className="block">
-        <span className="text-sm font-medium">Owner</span>
-        <UserSelect
-          name="owner"
-          label="owner"
-          value={values.ownerId}
-          onChange={setOwnerField}
-        />
-      </label>
+      <Field className="block">
+        <UserSelect name="owner" label="owner" value={values.ownerId} onChange={setOwnerField} />
+      </Field>
 
-      <label className="block">
-        <span className="text-sm font-medium">Deadline</span>
+      <Field className="block">
+        <Label className="text-sm font-medium">Deadline</Label>
         <input
           name="deadline"
           type="date"
@@ -110,7 +104,7 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
           onChange={setField("deadline")}
           className={inputClass}
         />
-      </label>
+      </Field>
 
       {state.status === "error" && <ErrorAlert>{state.error}</ErrorAlert>}
 
