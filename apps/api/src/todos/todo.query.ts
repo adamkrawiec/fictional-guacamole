@@ -9,10 +9,8 @@ export type TodoFilters = {
   title?: string;
 };
 
-export const MAX_TITLE_FILTER_LENGTH = 200;
-
 const filtersSchema = Joi.object<Pick<TodoFilters, "title">>({
-  title: Joi.string().trim().allow("").max(MAX_TITLE_FILTER_LENGTH),
+  title: Joi.string().trim().allow(""),
 }).unknown(true);
 
 export type ParsedTodoFilters =
