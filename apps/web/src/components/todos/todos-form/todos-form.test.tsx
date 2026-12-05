@@ -60,7 +60,7 @@ describe("TodosForm", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/todos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Plan the trip", deadline: "2026-12-24" }),
+      body: JSON.stringify({ title: "Plan the trip", deadline: "2026-12-24", ownerId: "" }),
     });
     expect(onSaved).toHaveBeenCalledWith(created);
     expect(screen.getByLabelText("Title")).toHaveValue("");
