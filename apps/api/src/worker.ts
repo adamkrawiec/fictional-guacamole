@@ -3,12 +3,14 @@
 import "./env";
 import { SQSClient } from "@aws-sdk/client-sqs";
 import { handleEmailJob } from "./emails/handle-email-job";
+import { logger as rootLogger } from "./logger";
 import { createMailer } from "./mailer/mailer";
 import { processBatch } from "./queue/sqs-worker";
 
+const logger = rootLogger.child({ module: "worker" });
 const queueUrl = process.env.EMAIL_QUEUE_URL;
 if (!queueUrl) {
-  console.error("[worker] EMAIL_QUEUE_URL is not set; nothing to do");
+  logger.error("EMAIL_QUEUE_URL is not set; nothing to do");
   process.exit(1);
 }
 
@@ -20,24 +22,24 @@ const stop = new AbortController();
 // A message being sent finishes first; anything not deleted yet is simply retried by SQS.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
-    console.log(`[worker] ${signal}, stopping`);
+    logger.info({ signal }, "stopping");
     stop.abort();
   });
 }
 
 async function main(queue: string) {
-  console.log("[worker] polling", queue);
+  logger.info({ queue }, "polling");
   while (!stop.signal.aborted) {
     try {
       await processBatch(client, queue, (job) => handleEmailJob(job, mailer), stop.signal);
     } catch (err) {
       if (stop.signal.aborted) break;
       // e.g. a network blip: wait a little instead of spinning
-      console.error("[worker] receiving failed, retrying in 5 s", err);
+      logger.error({ err }, "receiving failed, retrying in 5 s");
       await new Promise((resolve) => setTimeout(resolve, 5000));
     }
   }
-  console.log("[worker] stopped");
+  logger.info("stopped");
 }
 
 void main(queueUrl);

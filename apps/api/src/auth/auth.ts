@@ -3,6 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { toNodeHandler } from "better-auth/node";
 import { admin } from "better-auth/plugins";
 import { prisma } from "../db/prisma";
+import { logger } from "../logger";
 import { enqueueEmail } from "../queue/email-queue";
 import { ac, roles } from "./permissions";
 
@@ -23,7 +24,7 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       const job = { type: "verify-email", to: user.email, name: user.name, url } as const;
       void enqueueEmail(job).catch((err) =>
-        console.error("[auth] could not enqueue the verification email", err),
+        logger.error({ err, module: "auth" }, "could not enqueue the verification email"),
       );
     },
   },

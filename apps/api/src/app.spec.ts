@@ -32,4 +32,17 @@ describe("app", () => {
       expect(res.body).toEqual({ status: "ok" });
     });
   });
+
+  describe("errors", () => {
+    it("answers a malformed JSON body with a JSON 400, not a 500", async () => {
+      const res = await request(app)
+        .post("/api/todos")
+        .set("Content-Type", "application/json")
+        .send('{"title": ');
+
+      expect(res.status).toBe(400);
+      expect(res.headers["content-type"]).toMatch(/application\/json/);
+      expect(res.body.error).toEqual(expect.any(String));
+    });
+  });
 });
