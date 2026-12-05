@@ -22,3 +22,5 @@ sketches
 apps/api/src/generated/
 
 _claude-files
+
+*.tsbuildinfo
