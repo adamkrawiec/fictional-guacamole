@@ -27,7 +27,7 @@ export const me = async (_req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
   const canListTodos = await todoPolicy.index(user);
   res.json({
-    user: await toUserDto(user, user),
+    user: await toUserDto({ ...user, role: user.role }, user),
     availableActions: canListTodos ? { todosIndexPath: "/todos" } : {},
   });
 };
@@ -51,8 +51,12 @@ export const show = async (_req: Request, res: Response) => {
 // password later needs a way to set one (e.g. Better Auth's reset-password flow).
 const unguessablePassword = () => randomBytes(32).toString("base64url"); // 43 chars, 256 bits
 
+const cannotMakeAdmins = (res: Response) => forbidden(res, "Admin users can't be created here");
+
 export const create = async (req: Request<unknown, unknown, CreateUserBody>, res: Response) => {
   const { name, email, password, role } = req.body;
+
+  if (role === "admin") return cannotMakeAdmins(res);
 
   if (await prisma.user.findUnique({ where: { email } })) return emailTaken(res);
 
@@ -61,7 +65,7 @@ export const create = async (req: Request<unknown, unknown, CreateUserBody>, res
       body: { name, email, password: password ?? unguessablePassword(), role },
     });
     await sendVerificationEmail(user.email);
-    res.status(201).json({ user: await toUserDto(user, res.locals.user) });
+    res.status(201).json({ user: await toUserDto({ ...user, role: user.role }, res.locals.user) });
   } catch (err) {
     if (err instanceof APIError) {
       return res.status(err.statusCode).json({ error: err.body?.message ?? err.message });
@@ -91,6 +95,7 @@ export const update = async (req: Request<unknown, unknown, UpdateUserBody>, res
       return forbidden(res);
     }
     if (user.id === currentUser.id) return badRequest(res, "You can't change your own role");
+    if (role === "admin") return cannotMakeAdmins(res);
     data.role = role;
   }
 

@@ -18,7 +18,7 @@ export type UserDto = {
 };
 
 type Viewer = AuthSession["user"];
-type UserFields = Pick<User, "id" | "name" | "email">;
+type UserFields = Pick<User, "id" | "name" | "email"> & { role: string | null | undefined };
 
 export const userShowPath = (id: string) => `/users/${encodeURIComponent(id)}`;
 export const userEditPath = (id: string) => `${userShowPath(id)}/edit`;

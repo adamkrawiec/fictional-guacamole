@@ -4,12 +4,12 @@ import type { User } from "../generated/prisma/client";
 import { toUserDto, toUserDtos, userDeletePath, userEditPath, userShowPath } from "./user.dto";
 
 const viewer = (id: string, role: "user" | "admin") => ({ id, role }) as AuthSession["user"];
-const user = (id: string, name = "Someone") =>
+const user = (id: string, name = "Someone", role: "user" | "admin" = "user") =>
   ({
     id,
     name,
     email: `${id}@example.com`,
-    role: "admin",
+    role,
     banned: false,
     emailVerified: true,
   }) as User;
@@ -29,8 +29,17 @@ describe("toUserDto", () => {
     });
   });
 
+  it("offers an admin only the show path for another admin", async () => {
+    expect(await toUserDto(user("admin-2", "Grace", "admin"), admin)).toEqual({
+      id: "admin-2",
+      name: "Grace",
+      email: "admin-2@example.com",
+      showPath: "/users/admin-2",
+    });
+  });
+
   it("never offers an admin to delete their own account", async () => {
-    const dto = await toUserDto(user("admin-1"), admin);
+    const dto = await toUserDto(user("admin-1", "Me", "admin"), admin);
 
     expect(dto.editPath).toBe("/users/admin-1/edit");
     expect(dto).not.toHaveProperty("deletePath");

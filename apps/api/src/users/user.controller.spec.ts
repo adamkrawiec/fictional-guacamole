@@ -11,6 +11,7 @@ const run = Date.now();
 const adminEmail = `crud-admin-${run}@example.com`;
 const memberEmail = `crud-member-${run}@example.com`;
 const createdEmail = `crud-created-${run}@example.com`;
+const otherAdminEmail = `crud-other-admin-${run}@example.com`;
 const password = "correct-horse-battery";
 
 // Verified users with a password, created the way the admin API does it, then signed in
@@ -28,12 +29,17 @@ describe("users CRUD", () => {
   let member: ReturnType<typeof request.agent>;
   let adminId: string;
   let memberId: string;
+  let otherAdminId: string;
 
   beforeAll(async () => {
     admin = await signedInAgent(adminEmail, "admin");
     member = await signedInAgent(memberEmail, "user");
     adminId = (await prisma.user.findUniqueOrThrow({ where: { email: adminEmail } })).id;
     memberId = (await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } })).id;
+    await auth.api.createUser({
+      body: { email: otherAdminEmail, password, name: "Other admin", role: "admin" },
+    });
+    otherAdminId = (await prisma.user.findUniqueOrThrow({ where: { email: otherAdminEmail } })).id;
   });
 
   afterAll(async () => {
@@ -43,6 +49,7 @@ describe("users CRUD", () => {
           in: [
             adminEmail,
             memberEmail,
+            otherAdminEmail,
             createdEmail,
             `renamed-${createdEmail}`,
             `nopass-${createdEmail}`,
@@ -98,6 +105,24 @@ describe("users CRUD", () => {
     });
   });
 
+  describe("GET /api/users", () => {
+    it("lists other admins too, with only a show path", async () => {
+      const res = await admin.get("/api/users").expect(200);
+      const byId = (id: string) => res.body.users.find((user: { id: string }) => user.id === id);
+
+      expect(byId(otherAdminId)).toEqual({
+        id: otherAdminId,
+        name: "Other admin",
+        email: otherAdminEmail,
+        showPath: `/users/${otherAdminId}`,
+      });
+      expect(byId(memberId)).toMatchObject({
+        editPath: `/users/${memberId}/edit`,
+        deletePath: `/api/users/${memberId}`,
+      });
+    });
+  });
+
   describe("POST /api/users", () => {
     it("creates an unverified user and sends them a verification email", async () => {
       const res = await admin
@@ -138,6 +163,16 @@ describe("users CRUD", () => {
         .post("/api/auth/sign-in/email")
         .send({ email, password: "" })
         .expect((r) => expect(r.status).toBeGreaterThanOrEqual(400));
+    });
+
+    it("won't create an admin user", async () => {
+      const email = `crud-new-admin-${run}@example.com`;
+
+      const res = await admin.post("/api/users").send({ name: "New admin", email, role: "admin" });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe("Admin users can't be created here");
+      expect(await prisma.user.findUnique({ where: { email } })).toBeNull();
     });
 
     it("rejects a duplicate email with 409", async () => {
@@ -191,6 +226,17 @@ describe("users CRUD", () => {
       expect(res.body.user).toMatchObject({ id: memberId, email: memberEmail });
     });
 
+    it("shows another admin, without edit or delete paths", async () => {
+      const res = await admin.get(`/api/users/${otherAdminId}`).expect(200);
+
+      expect(res.body.user).toEqual({
+        id: otherAdminId,
+        name: "Other admin",
+        email: otherAdminEmail,
+        showPath: `/users/${otherAdminId}`,
+      });
+    });
+
     it("returns 404 for an unknown id", async () => {
       await admin.get("/api/users/does-not-exist").expect(404);
     });
@@ -203,11 +249,20 @@ describe("users CRUD", () => {
       expect(res.body.user.name).toBe("Renamed");
     });
 
-    it("changes the role", async () => {
-      await admin.patch(`/api/users/${memberId}`).send({ role: "admin" }).expect(200);
-      expect((await prisma.user.findUniqueOrThrow({ where: { id: memberId } })).role).toBe("admin");
+    it("won't make a user an admin", async () => {
+      const res = await admin.patch(`/api/users/${memberId}`).send({ role: "admin" });
 
-      await admin.patch(`/api/users/${memberId}`).send({ role: "user" }).expect(200);
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe("Admin users can't be created here");
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: memberId } })).role).toBe("user");
+    });
+
+    it("won't update another admin", async () => {
+      await admin.patch(`/api/users/${otherAdminId}`).send({ name: "Nope" }).expect(403);
+      await admin.patch(`/api/users/${otherAdminId}`).send({ role: "user" }).expect(403);
+
+      const otherAdmin = await prisma.user.findUniqueOrThrow({ where: { id: otherAdminId } });
+      expect(otherAdmin).toMatchObject({ name: "Other admin", role: "admin" });
     });
 
     it("rejects an empty body", async () => {
@@ -248,6 +303,12 @@ describe("users CRUD", () => {
   });
 
   describe("DELETE /api/users/:id", () => {
+    it("won't delete another admin", async () => {
+      await admin.delete(`/api/users/${otherAdminId}`).expect(403);
+
+      expect(await prisma.user.findUnique({ where: { id: otherAdminId } })).not.toBeNull();
+    });
+
     it("won't delete your own account", async () => {
       const res = await admin.delete(`/api/users/${adminId}`);
 
