@@ -121,6 +121,26 @@ describe("users CRUD", () => {
         deletePath: `/api/users/${memberId}`,
       });
     });
+
+    it("filters by name, case-insensitively", async () => {
+      const res = await admin.get("/api/users?name=OTHER%20ADMIN").expect(200);
+      const ids = res.body.users.map((user: { id: string }) => user.id);
+
+      expect(ids).toContain(otherAdminId);
+      expect(ids).not.toContain(memberId);
+      for (const user of res.body.users) expect(user.name).toMatch(/other admin/i);
+    });
+
+    it("returns 400 for a name filter that isn't a single string", async () => {
+      const res = await admin.get("/api/users?name=a&name=b");
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('"name" must be a string');
+    });
+
+    it("still refuses a non-admin, filter or not", async () => {
+      await member.get("/api/users?name=admin").expect(403);
+    });
   });
 
   describe("POST /api/users", () => {
