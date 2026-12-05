@@ -1,5 +1,9 @@
 name: Setup
 description: Install Node.js and project dependencies
+inputs:
+  install:
+    description: Run pnpm install. Set to "false" for jobs that only need pnpm and Node, such as pnpm audit.
+    default: "true"
 runs:
   using: composite
   steps:
@@ -8,6 +12,7 @@ runs:
     - uses: actions/setup-node@v4
       with:
         node-version-file: .nvmrc
-        cache: pnpm
-    - run: pnpm install --frozen-lockfile
+        cache: ${{ inputs.install == 'true' && 'pnpm' || '' }}
+    - if: inputs.install == 'true'
+      run: pnpm install --frozen-lockfile
       shell: bash
