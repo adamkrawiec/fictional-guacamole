@@ -1,9 +1,11 @@
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { ErrorAlert } from "../../alert/error-alert";
+import { UserSelect } from "../../users/user-picker/user-select";
 
 export type TodoFormValues = {
   title: string;
   deadline: string;
+  ownerId: string | null;
 };
 
 export type CreatedTodo = {
@@ -27,7 +29,7 @@ type State =
   | { status: "saved" }
   | { status: "error"; error: string };
 
-const blank: TodoFormValues = { title: "", deadline: "" };
+const blank: TodoFormValues = { title: "", deadline: "", ownerId: "" };
 
 const inputClass =
   "mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 ring-1 ring-slate-300 focus:ring-2 focus:ring-slate-900 dark:bg-slate-950 dark:ring-slate-700 dark:focus:ring-slate-100";
@@ -38,6 +40,9 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
 
   const setField = (field: keyof TodoFormValues) => (event: ChangeEvent<HTMLInputElement>) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
+  const setOwnerField = (ownerId: string | null) => {
+    setValues((current) => ({ ...current, ownerId }))
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,10 +84,19 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
           name="title"
           type="text"
           required
-          maxLength={200}
           value={values.title}
           onChange={setField("title")}
           className={inputClass}
+        />
+      </label>
+
+      <label className="block">
+        <span className="text-sm font-medium">Owner</span>
+        <UserSelect
+          name="owner"
+          label="owner"
+          value={values.ownerId}
+          onChange={setOwnerField}
         />
       </label>
 
