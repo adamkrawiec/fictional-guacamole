@@ -1,5 +1,6 @@
 import { DeleteMessageCommand, ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { describe, expect, it, vi } from "vitest";
+import { logger } from "../logger";
 import { processBatch } from "./sqs-worker";
 
 const queueUrl = "https://sqs.eu-central-1.amazonaws.com/123/emails";
@@ -50,11 +51,15 @@ describe("processBatch", () => {
     const handle = vi.fn(async (j: { to: string }) => {
       if (j.to === "fails@example.com") throw new Error("SES is down");
     });
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(logger, "error").mockImplementation(() => {});
 
     const handled = await processBatch(client, queueUrl, handle);
 
     expect(handled).toBe(1);
     expect(deleted).toEqual(["r3"]);
+    const failedIds = logged.mock.calls.map(
+      ([fields]) => (fields as { messageId: string }).messageId,
+    );
+    expect(failedIds).toEqual(["1", "2"]);
   });
 });

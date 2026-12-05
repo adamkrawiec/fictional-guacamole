@@ -1,5 +1,6 @@
 import { DeleteMessageCommand, ReceiveMessageCommand, type SQSClient } from "@aws-sdk/client-sqs";
 import { type EmailJob, parseEmailJob } from "../emails/email-job";
+import { logger } from "../logger";
 
 type Handle = (job: EmailJob) => Promise<void>;
 type SqsLike = Pick<SQSClient, "send">;
@@ -28,7 +29,10 @@ export async function processBatch(
       );
       handled++;
     } catch (err) {
-      console.error(`[worker] message ${message.MessageId} failed, SQS will retry it`, err);
+      logger.error(
+        { err, module: "worker", messageId: message.MessageId },
+        "message failed, SQS will retry it",
+      );
     }
   }
   return handled;
