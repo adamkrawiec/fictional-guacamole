@@ -25,6 +25,7 @@ type Props = {
   endpoint?: string;
   canAdd?: boolean;
   onTodosChanged?: () => void;
+  onSearch?: (title: string) => void;
 };
 
 type Query = { page: number; title: string };
@@ -35,7 +36,12 @@ const queryString = ({ page, title }: Query) => {
   return params.toString();
 };
 
-export function TodosList({ endpoint = "/api/todos", canAdd = true, onTodosChanged }: Props) {
+export function TodosList({
+  endpoint = "/api/todos",
+  canAdd = true,
+  onTodosChanged,
+  onSearch,
+}: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [query, setQuery] = useState<Query>({ page: 1, title: "" });
   const [pendingId, setPendingId] = useState<number | null>(null);
@@ -96,6 +102,7 @@ export function TodosList({ endpoint = "/api/todos", canAdd = true, onTodosChang
   function search(title: string) {
     setState({ status: "loading" });
     setQuery({ page: 1, title });
+    onSearch?.(title);
   }
 
   return (

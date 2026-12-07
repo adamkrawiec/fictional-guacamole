@@ -426,4 +426,27 @@ describe("TodosList", () => {
       expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=1", expect.anything());
     });
   });
+
+  it("emits the applied title when searching, and not when paging", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      const page = Number(new URL(url, "http://localhost").searchParams.get("page") ?? "1");
+      return Response.json(listBody(todos, page, 2));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onSearch = vi.fn();
+    const user = userEvent.setup();
+    render(<TodosList onSearch={onSearch} />);
+    await screen.findByRole("table");
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Page 2 of 2");
+    expect(onSearch).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText("Filter by title"), "  dog  ");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.clear(screen.getByLabelText("Filter by title"));
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(onSearch.mock.calls).toEqual([["dog"], [""]]);
+  });
 });
