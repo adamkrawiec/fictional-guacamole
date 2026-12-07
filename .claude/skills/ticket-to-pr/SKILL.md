@@ -73,7 +73,6 @@ Do a last time check:
 - If the repo has a PR template (`.github/pull_request_template.md` or `.github/PULL_REQUEST_TEMPLATE/`), use it. Otherwise the body has:
   - **Ticket** - link to the Linear issue.
   - **What changed** - a few bullets.
-  - **How it was verified** - the commands from step 5 and their result.
   - **Notes** - anything out of scope you noticed, open questions.
 - Use `gh pr create`, or the GitHub connector if `gh` is not available.
 - Once the PR is open, move the Linear ticket to `In Review`.
