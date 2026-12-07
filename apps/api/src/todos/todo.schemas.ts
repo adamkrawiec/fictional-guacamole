@@ -6,7 +6,7 @@ export type CreateTodoBody = {
   ownerId?: string | null;
 };
 
-const title = Joi.string().trim().min(1).max(200);
+const title = Joi.string().trim().min(1);
 const deadline = Joi.date().iso();
 const ownerId = Joi.string().trim().min(1).allow(null);
 
