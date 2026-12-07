@@ -19,6 +19,7 @@ const summaryUrl = (endpoint: string, title: string) =>
 export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }: Options = {}) {
   const [state, setState] = useState<TodosSummaryState>({ status: "loading" });
   const current = useRef<AbortController | null>(null);
+  const titleRef = useRef(title);
 
   const load = useCallback(async () => {
     current.current?.abort();
@@ -26,7 +27,9 @@ export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }:
     current.current = controller;
 
     try {
-      const res = await fetch(summaryUrl(endpoint, title), { signal: controller.signal });
+      const res = await fetch(summaryUrl(endpoint, titleRef.current), {
+        signal: controller.signal,
+      });
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
       const summary = toTodoSummary(await res.json());
       if (!controller.signal.aborted) setState({ status: "success", summary });
@@ -34,12 +37,13 @@ export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }:
       if (controller.signal.aborted) return;
       setState({ status: "error", error: err instanceof Error ? err.message : "Unknown error" });
     }
-  }, [endpoint, title]);
+  }, [endpoint]);
 
   useEffect(() => {
+    titleRef.current = title;
     load();
     return () => current.current?.abort();
-  }, [load]);
+  }, [title, load]);
 
   return { state, reload: load };
 }
