@@ -17,11 +17,12 @@ export const todoSummaryQuery = (filters: TodoFilters) => {
   return {
     where,
     summary: async (now = new Date()): Promise<TodoSummary> => {
+      const scoped = todoWhere(filters, now);
       const [total, completed, overdue] = await Promise.all([
-        prisma.todo.count({ where }),
-        prisma.todo.count({ where: { AND: [where, { completedAt: { not: null } }] } }),
+        prisma.todo.count({ where: scoped }),
+        prisma.todo.count({ where: { AND: [scoped, { completedAt: { not: null } }] } }),
         prisma.todo.count({
-          where: { AND: [where, { completedAt: null, deadline: { lt: now } }] },
+          where: { AND: [scoped, { completedAt: null, deadline: { lt: now } }] },
         }),
       ]);
       return { completed, overdue, total, percentage: completionPercentage(completed, total) };

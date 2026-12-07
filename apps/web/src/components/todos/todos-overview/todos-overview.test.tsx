@@ -255,4 +255,129 @@ describe("TodosOverview", () => {
       expect(summaryUrls().at(-1)).toBe("/api/todos/summary?title=dog");
     });
   });
+
+  describe("with slow requests", () => {
+    const dogTodo: TodoDto = {
+      ...openTodo,
+      id: 7,
+      title: "Walk the dog",
+      availableActions: { completePath: "/api/todos/7/complete" },
+    };
+    const totals: Record<string, number> = { "": 9, dog: 1, cat: 2 };
+    const summaryFor = (title: string) => ({
+      summary: { completed: 0, overdue: 0, total: totals[title], percentage: 0 },
+    });
+
+    type Held = { title: string; signal: AbortSignal; answer: () => void };
+
+    function mockSlowApi({ hold = [] as string[], holdComplete = false } = {}) {
+      const heldSummaries: Held[] = [];
+      let answerComplete: () => void = () => {};
+      const summaryUrls: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string, init?: RequestInit) => {
+          const { pathname, searchParams } = new URL(url, "http://localhost");
+          const title = searchParams.get("title") ?? "";
+          if (pathname === "/api/todos/summary") {
+            summaryUrls.push(url);
+            const response = () => Response.json(summaryFor(title));
+            if (!hold.includes(title)) return Promise.resolve(response());
+            return new Promise<Response>((resolve) => {
+              heldSummaries.push({
+                title,
+                signal: init?.signal as AbortSignal,
+                answer: () => resolve(response()),
+              });
+            });
+          }
+          if (pathname === "/api/todos/7/complete" && init?.method === "PUT") {
+            const response = () => Response.json({ todo: { ...dogTodo, status: "completed" } });
+            if (!holdComplete) return Promise.resolve(response());
+            return new Promise<Response>((resolve) => {
+              answerComplete = () => resolve(response());
+            });
+          }
+          if (pathname === "/api/todos" && init?.method === "POST") {
+            return Promise.resolve(Response.json({ todo: { ...dogTodo, id: 8 } }, { status: 201 }));
+          }
+          return Promise.resolve(Response.json(listBody(title ? [dogTodo] : [openTodo])));
+        }),
+      );
+      return { heldSummaries, summaryUrls, answerComplete: () => answerComplete() };
+    }
+
+    async function searchFor(user: ReturnType<typeof userEvent.setup>, phrase: string) {
+      const input = screen.getByLabelText("Filter by title");
+      await user.clear(input);
+      if (phrase) await user.type(input, phrase);
+      await user.click(screen.getByRole("button", { name: "Search" }));
+    }
+
+    it("refreshes for the latest search when a slow completion finishes after the search changed", async () => {
+      const api = mockSlowApi({ holdComplete: true });
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await searchFor(user, "dog");
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("1"));
+
+      await user.click(
+        await screen.findByRole("button", { name: /Mark "Walk the dog" as completed/ }),
+      );
+      await searchFor(user, "cat");
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("2"));
+      api.answerComplete();
+
+      await waitFor(() => expect(api.summaryUrls).toHaveLength(4));
+      expect(api.summaryUrls.at(-1)).toBe("/api/todos/summary?title=cat");
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("2"));
+    });
+
+    it("keeps the current tiles until the filtered summary arrives", async () => {
+      const api = mockSlowApi({ hold: ["dog"] });
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("9"));
+
+      await searchFor(user, "dog");
+      await waitFor(() => expect(api.heldSummaries).toHaveLength(1));
+
+      expect(tileValue("Total")).toHaveTextContent("9");
+      expect(screen.queryByText("Loading summary…")).not.toBeInTheDocument();
+      api.heldSummaries[0].answer();
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("1"));
+    });
+
+    it("cancels an older summary request when the search changes again, and ignores its late answer", async () => {
+      const api = mockSlowApi({ hold: ["dog"] });
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("9"));
+
+      await searchFor(user, "dog");
+      await waitFor(() => expect(api.heldSummaries).toHaveLength(1));
+      await searchFor(user, "cat");
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("2"));
+
+      expect(api.heldSummaries[0].signal.aborted).toBe(true);
+      api.heldSummaries[0].answer();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(tileValue("Total")).toHaveTextContent("2");
+    });
+
+    it("refreshes the tiles for the current filter after a todo is added", async () => {
+      const api = mockSlowApi();
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await searchFor(user, "dog");
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("1"));
+
+      await user.type(screen.getByLabelText("Title"), "Feed the dog");
+      fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: "2026-12-24" } });
+      await user.click(screen.getByRole("button", { name: "Add todo" }));
+
+      await waitFor(() => expect(api.summaryUrls).toHaveLength(3));
+      expect(api.summaryUrls.at(-1)).toBe("/api/todos/summary?title=dog");
+    });
+  });
 });

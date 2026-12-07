@@ -5,33 +5,53 @@ import type { Prisma } from "../generated/prisma/client";
 import { type PageParams, pageArgs } from "../http/pagination";
 import { todoDtoInclude } from "./todo.dto";
 
+export const TODO_STATUS_FILTERS = ["completed", "overdue"] as const;
+export type TodoStatusFilter = (typeof TODO_STATUS_FILTERS)[number];
+
 export type TodoFilters = {
   ownerId?: string;
   title?: string;
+  status?: TodoStatusFilter;
 };
 
-const filtersSchema = Joi.object<Pick<TodoFilters, "title">>({
+type QueryFilters = Pick<TodoFilters, "title" | "status">;
+
+const filtersSchema = Joi.object<QueryFilters>({
   title: Joi.string().trim().allow(""),
+  status: Joi.string()
+    .trim()
+    .valid(...TODO_STATUS_FILTERS)
+    .allow(""),
 }).unknown(true);
 
-export type ParsedTodoFilters =
-  | { ok: true; value: Pick<TodoFilters, "title"> }
-  | { ok: false; error: string };
+export type ParsedTodoFilters = { ok: true; value: QueryFilters } | { ok: false; error: string };
 
 export function parseTodoFilters(query: unknown): ParsedTodoFilters {
   const { value, error } = filtersSchema.validate(query ?? {});
   if (error) return { ok: false, error: error.message };
-  return { ok: true, value: { title: value.title || undefined } };
+  return {
+    ok: true,
+    value: { title: value.title || undefined, status: value.status || undefined },
+  };
 }
+
+const statusWhere = (status: TodoStatusFilter, now: Date): Prisma.TodoWhereInput =>
+  status === "completed"
+    ? { completedAt: { not: null } }
+    : { completedAt: null, deadline: { lt: now } };
 
 const oldestFirst = [
   { createdAt: "asc" },
   { id: "asc" },
 ] satisfies Prisma.TodoOrderByWithRelationInput[];
 
-export const todoWhere = ({ ownerId, title }: TodoFilters): Prisma.TodoWhereInput => ({
+export const todoWhere = (
+  { ownerId, title, status }: TodoFilters,
+  now = new Date(),
+): Prisma.TodoWhereInput => ({
   ...(ownerId ? { userId: ownerId } : {}),
   ...(title ? { title: { contains: escapeLikePattern(title), mode: "insensitive" } } : {}),
+  ...(status ? statusWhere(status, now) : {}),
 });
 
 export const todoQuery = (filters: TodoFilters) => {
