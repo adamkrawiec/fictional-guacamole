@@ -9,7 +9,7 @@ export type TodoSummary = {
 };
 
 export const completionPercentage = (completed: number, total: number) =>
-  total === 0 ? 0 : Math.round((completed / total) * 100);
+  total === 0 ? 0 : Math.floor((completed / total) * 100);
 
 export const todoSummaryQuery = (filters: TodoFilters) => {
   const where = todoWhere(filters);

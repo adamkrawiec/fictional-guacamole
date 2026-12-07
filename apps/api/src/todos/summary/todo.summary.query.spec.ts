@@ -7,11 +7,17 @@ import { completionPercentage, todoSummaryQuery } from "./todo.summary.query";
 const run = Date.now();
 
 describe("completionPercentage", () => {
-  it("rounds to a whole percent, and is 0 without todos", () => {
+  it("rounds down to a whole percent, and is 0 without todos", () => {
     expect(completionPercentage(2, 5)).toBe(40);
     expect(completionPercentage(1, 3)).toBe(33);
-    expect(completionPercentage(2, 3)).toBe(67);
+    expect(completionPercentage(2, 3)).toBe(66);
     expect(completionPercentage(0, 0)).toBe(0);
+  });
+
+  it("only shows 100% when every todo is completed", () => {
+    expect(completionPercentage(199, 200)).toBe(99);
+    expect(completionPercentage(200, 200)).toBe(100);
+    expect(completionPercentage(1, 201)).toBe(0);
   });
 });
 
