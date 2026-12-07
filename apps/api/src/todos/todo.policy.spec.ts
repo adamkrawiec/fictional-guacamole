@@ -41,6 +41,11 @@ describe("todoPolicy", () => {
     });
   });
 
+  it("only admins may see the todos summary", async () => {
+    expect(await todoPolicy.summary(member)).toBe(false);
+    expect(await todoPolicy.summary(admin)).toBe(true);
+  });
+
   describe("admins", () => {
     it("may see every todo and their own list", async () => {
       expect(await todoPolicy.index(admin)).toBe(true);

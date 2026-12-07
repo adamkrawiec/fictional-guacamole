@@ -8,6 +8,7 @@ import {
   myTodos,
   todoShow,
   todosIndex,
+  todosSummary,
   updateTodo,
 } from "./todo.controller";
 import { authorizeTodo, loadTodo, newTodo } from "./todo.middleware";
@@ -25,6 +26,7 @@ todosRouter.post(
   createTodo,
 );
 todosRouter.get("/my", requireAuth, authorizeTodo("myTodos"), myTodos);
+todosRouter.get("/summary", requireAuth, authorizeTodo("summary"), todosSummary);
 todosRouter.get("/:id", loadSession, loadTodo, todoShow);
 todosRouter.put("/:id/complete", requireAuth, loadTodo, authorizeTodo("complete"), completeTodo);
 todosRouter.put("/:id", requireAuth, loadTodo, authorizeTodo("update"), updateTodo);
