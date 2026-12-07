@@ -162,4 +162,97 @@ describe("TodosOverview", () => {
     expect(tileValue("Completed")).toHaveTextContent("0");
     expect(tileValue("Completion")).toHaveTextContent("0%");
   });
+
+  describe("with the title filter", () => {
+    const dogTodo: TodoDto = { ...openTodo, id: 7, title: "Walk the dog" };
+    const summaries: Record<string, unknown> = {
+      "": { summary: { completed: 1, overdue: 0, total: 9, percentage: 11 } },
+      dog: { summary: { completed: 0, overdue: 0, total: 1, percentage: 0 } },
+    };
+
+    function mockFilteredApi() {
+      const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+        const { pathname, searchParams } = new URL(url, "http://localhost");
+        const title = searchParams.get("title") ?? "";
+        if (pathname === "/api/todos/summary") return Response.json(summaries[title]);
+        if (pathname === "/api/todos/7/complete" && init?.method === "PUT") {
+          return Response.json({ todo: { ...dogTodo, status: "completed" } });
+        }
+        const page = Number(searchParams.get("page") ?? "1");
+        const todos = title
+          ? [{ ...dogTodo, availableActions: { completePath: "/api/todos/7/complete" } }]
+          : [openTodo];
+        return Response.json({
+          todos,
+          pagination: { page, pageSize: 10, totalCount: 11, pageCount: title ? 1 : 2 },
+        });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      return {
+        summaryUrls: () =>
+          fetchMock.mock.calls
+            .map(([url]) => url)
+            .filter((url) => url.startsWith("/api/todos/summary")),
+      };
+    }
+
+    async function searchFor(user: ReturnType<typeof userEvent.setup>, phrase: string) {
+      const input = screen.getByLabelText("Filter by title");
+      await user.clear(input);
+      if (phrase) await user.type(input, phrase);
+      await user.click(screen.getByRole("button", { name: "Search" }));
+    }
+
+    it("shows the summary of the matching todos after a search", async () => {
+      const { summaryUrls } = mockFilteredApi();
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("9"));
+
+      await searchFor(user, "dog");
+
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("1"));
+      expect(summaryUrls()).toEqual(["/api/todos/summary", "/api/todos/summary?title=dog"]);
+    });
+
+    it("shows the overall summary again when the search is cleared", async () => {
+      const { summaryUrls } = mockFilteredApi();
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await searchFor(user, "dog");
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("1"));
+
+      await searchFor(user, "");
+
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("9"));
+      expect(summaryUrls().at(-1)).toBe("/api/todos/summary");
+    });
+
+    it("doesn't refetch the summary when changing page", async () => {
+      const { summaryUrls } = mockFilteredApi();
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("9"));
+
+      await user.click(await screen.findByRole("button", { name: "Next" }));
+      await screen.findByText("Page 2 of 2");
+
+      expect(summaryUrls()).toEqual(["/api/todos/summary"]);
+    });
+
+    it("refreshes the tiles for the current filter after a todo is completed", async () => {
+      const { summaryUrls } = mockFilteredApi();
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await searchFor(user, "dog");
+      await waitFor(() => expect(tileValue("Total")).toHaveTextContent("1"));
+
+      await user.click(
+        await screen.findByRole("button", { name: /Mark "Walk the dog" as completed/ }),
+      );
+
+      await waitFor(() => expect(summaryUrls()).toHaveLength(3));
+      expect(summaryUrls().at(-1)).toBe("/api/todos/summary?title=dog");
+    });
+  });
 });

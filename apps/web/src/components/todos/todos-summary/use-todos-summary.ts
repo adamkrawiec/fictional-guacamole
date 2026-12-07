@@ -6,7 +6,17 @@ export type TodosSummaryState =
   | { status: "success"; summary: TodoSummary }
   | { status: "error"; error: string };
 
-export function useTodosSummary(endpoint = "/api/todos/summary") {
+type Options = {
+  endpoint?: string;
+  title?: string;
+};
+
+const summaryUrl = (endpoint: string, title: string) =>
+  title
+    ? `${endpoint}${endpoint.includes("?") ? "&" : "?"}${new URLSearchParams({ title })}`
+    : endpoint;
+
+export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }: Options = {}) {
   const [state, setState] = useState<TodosSummaryState>({ status: "loading" });
   const current = useRef<AbortController | null>(null);
 
@@ -16,7 +26,7 @@ export function useTodosSummary(endpoint = "/api/todos/summary") {
     current.current = controller;
 
     try {
-      const res = await fetch(endpoint, { signal: controller.signal });
+      const res = await fetch(summaryUrl(endpoint, title), { signal: controller.signal });
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
       const summary = toTodoSummary(await res.json());
       if (!controller.signal.aborted) setState({ status: "success", summary });
@@ -24,7 +34,7 @@ export function useTodosSummary(endpoint = "/api/todos/summary") {
       if (controller.signal.aborted) return;
       setState({ status: "error", error: err instanceof Error ? err.message : "Unknown error" });
     }
-  }, [endpoint]);
+  }, [endpoint, title]);
 
   useEffect(() => {
     load();
