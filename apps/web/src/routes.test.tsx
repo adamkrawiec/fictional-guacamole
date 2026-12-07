@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "./routes";
@@ -54,7 +54,9 @@ describe("routes", () => {
         const body =
           url === "/api/users/me"
             ? { user: ada, availableActions: { todosIndexPath: "/todos" } }
-            : { todos: [], pagination: { page: 1, pageSize: 10, totalCount: 0, pageCount: 0 } };
+            : url === "/api/todos/summary"
+              ? { summary: { completed: 3, overdue: 1, total: 8, percentage: 37 } }
+              : { todos: [], pagination: { page: 1, pageSize: 10, totalCount: 0, pageCount: 0 } };
         return Promise.resolve(Response.json(body));
       }),
     );
@@ -64,6 +66,11 @@ describe("routes", () => {
     expect(await screen.findByRole("heading", { name: "Todos" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
     expect(await screen.findByText("No todos yet.")).toBeInTheDocument();
+
+    const summary = await screen.findByRole("region", { name: "Todos summary" });
+    expect(await within(summary).findByText("37%")).toBeInTheDocument();
+    const list = screen.getByLabelText("Filter by title");
+    expect(summary.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("hides every todo from someone who may not list them, and the nav link too", async () => {
