@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ErrorAlert } from "../../alert/error-alert";
 import { Pagination } from "../../pagination/pagination";
-import type { TodoDto } from "../todo-dto";
+import type { TodoDto, TodoStatusFilter } from "../todo-dto";
 import { TodosFilter } from "../todos-filter/todos-filter";
 import { TodosForm } from "../todos-form/todos-form";
 import { TodoRow } from "./components/todo-row";
@@ -26,14 +26,22 @@ type Props = {
   canAdd?: boolean;
   onTodosChanged?: () => void;
   onSearch?: (title: string) => void;
+  status?: TodoStatusFilter;
 };
 
-type Query = { page: number; title: string };
+type Query = { page: number; title: string; status?: TodoStatusFilter };
 
-const queryString = ({ page, title }: Query) => {
+const queryString = ({ page, title, status }: Query) => {
   const params = new URLSearchParams({ page: String(page) });
   if (title) params.set("title", title);
+  if (status) params.set("status", status);
   return params.toString();
+};
+
+const emptyMessage = (title: string, status?: TodoStatusFilter) => {
+  const todos = status ? `${status} todos` : "todos";
+  if (title) return `No ${todos} match "${title}".`;
+  return status ? `No ${todos}.` : "No todos yet.";
 };
 
 export function TodosList({
@@ -41,9 +49,10 @@ export function TodosList({
   canAdd = true,
   onTodosChanged,
   onSearch,
+  status,
 }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
-  const [query, setQuery] = useState<Query>({ page: 1, title: "" });
+  const [query, setQuery] = useState<Query>({ page: 1, title: "", status });
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -99,9 +108,13 @@ export function TodosList({
     return () => controller.abort();
   }, [query, loadTodos]);
 
+  useEffect(() => {
+    setQuery((current) => (current.status === status ? current : { ...current, page: 1, status }));
+  }, [status]);
+
   function search(title: string) {
     setState({ status: "loading" });
-    setQuery({ page: 1, title });
+    setQuery((current) => ({ ...current, page: 1, title }));
     onSearch?.(title);
   }
 
@@ -111,6 +124,7 @@ export function TodosList({
       <TodosResults
         state={state}
         title={query.title}
+        statusFilter={query.status}
         actionError={actionError}
         pendingId={pendingId}
         onStatusClick={completeTodo}
@@ -144,12 +158,20 @@ export function TodosList({
 type TodosResultsProps = {
   state: State;
   title: string;
+  statusFilter?: TodoStatusFilter;
   actionError: string | null;
   pendingId: number | null;
   onStatusClick: (todo: TodoDto) => void;
 };
 
-function TodosResults({ state, title, actionError, pendingId, onStatusClick }: TodosResultsProps) {
+function TodosResults({
+  state,
+  title,
+  statusFilter,
+  actionError,
+  pendingId,
+  onStatusClick,
+}: TodosResultsProps) {
   if (state.status === "loading") {
     return <p className="animate-pulse text-slate-500 dark:text-slate-400">Loading todos…</p>;
   }
@@ -163,9 +185,7 @@ function TodosResults({ state, title, actionError, pendingId, onStatusClick }: T
       {actionError && <ErrorAlert className="mb-4">{actionError}</ErrorAlert>}
 
       {state.todos.length === 0 ? (
-        <p className="text-slate-500 dark:text-slate-400">
-          {title ? `No todos match "${title}".` : "No todos yet."}
-        </p>
+        <p className="text-slate-500 dark:text-slate-400">{emptyMessage(title, statusFilter)}</p>
       ) : (
         <TodosTable todos={state.todos} onStatusClick={onStatusClick} pendingId={pendingId} />
       )}

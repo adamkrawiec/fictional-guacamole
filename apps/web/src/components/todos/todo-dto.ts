@@ -1,6 +1,8 @@
 // A todo as the API returns it (apps/api/src/todos/todo.dto.ts)
 export type TodoStatus = "todo" | "overdue" | "completed";
 
+export type TodoStatusFilter = "completed" | "overdue";
+
 export type TodoPersonDto = {
   id: string;
   name: string;

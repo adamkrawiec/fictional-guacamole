@@ -1,12 +1,15 @@
 import { ErrorAlert } from "../../alert/error-alert";
+import type { TodoStatusFilter } from "../todo-dto";
 import { SummaryTiles } from "./summary-tiles";
 import type { TodosSummaryState } from "./use-todos-summary";
 
 type Props = {
   state: TodosSummaryState;
+  selectedStatus?: TodoStatusFilter;
+  onSelect?: (status: TodoStatusFilter | undefined) => void;
 };
 
-export function TodosSummary({ state }: Props) {
+export function TodosSummary({ state, selectedStatus, onSelect }: Props) {
   return (
     <section aria-label="Todos summary" className="mb-6">
       {state.status === "loading" && (
@@ -15,7 +18,9 @@ export function TodosSummary({ state }: Props) {
       {state.status === "error" && (
         <ErrorAlert>Could not load the summary: {state.error}</ErrorAlert>
       )}
-      {state.status === "success" && <SummaryTiles summary={state.summary} />}
+      {state.status === "success" && (
+        <SummaryTiles summary={state.summary} selectedStatus={selectedStatus} onSelect={onSelect} />
+      )}
     </section>
   );
 }
