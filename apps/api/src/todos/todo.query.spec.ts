@@ -22,6 +22,31 @@ describe("parseTodoFilters", () => {
     expect(parseTodoFilters({ title: ["a", "b"] })).toMatchObject({ ok: false });
   });
 
+  it("accepts completed or overdue as the status, and leaves out an empty one", () => {
+    expect(parseTodoFilters({ status: "completed" })).toEqual({
+      ok: true,
+      value: { title: undefined, status: "completed" },
+    });
+    expect(parseTodoFilters({ status: " overdue " })).toEqual({
+      ok: true,
+      value: { title: undefined, status: "overdue" },
+    });
+    expect(parseTodoFilters({ status: "" })).toEqual({
+      ok: true,
+      value: { title: undefined, status: undefined },
+    });
+  });
+
+  it.each([["todo"], ["COMPLETED"], [["completed", "overdue"]]])(
+    "rejects %j as the status",
+    (status) => {
+      const parsed = parseTodoFilters({ status });
+
+      expect(parsed.ok).toBe(false);
+      expect(parsed.ok === false && parsed.error).toMatch(/"status"/);
+    },
+  );
+
   it("ignores other query params, such as pagination", () => {
     expect(parseTodoFilters({ page: "2", title: "a" })).toEqual({
       ok: true,
@@ -114,5 +139,60 @@ describe("todoQuery", () => {
     const { totalCount } = await todoQuery({ ownerId: other.id }).page({ page: 1, pageSize: 10 });
 
     expect(totalCount).toBe(1);
+  });
+});
+
+describe("todoQuery status filter", () => {
+  const statusMarker = `status${run}`;
+  let statusOwner: User;
+
+  beforeAll(async () => {
+    statusOwner = await prisma.user.create({
+      data: { id: `status-owner-${run}`, name: "Owner", email: `status-owner-${run}@example.com` },
+    });
+    const past = new Date("2020-01-01T00:00:00.000Z");
+    const future = new Date("2099-12-24T00:00:00.000Z");
+    await prisma.todo.createMany({
+      data: [
+        {
+          title: `${statusMarker} done on time`,
+          deadline: future,
+          completedAt: past,
+          userId: statusOwner.id,
+        },
+        {
+          title: `${statusMarker} done late`,
+          deadline: past,
+          completedAt: future,
+          userId: statusOwner.id,
+        },
+        { title: `${statusMarker} overdue`, deadline: past, userId: statusOwner.id },
+        { title: `${statusMarker} open`, deadline: future, userId: statusOwner.id },
+      ],
+    });
+  });
+
+  afterAll(async () => {
+    await prisma.user.deleteMany({ where: { id: statusOwner.id } });
+  });
+
+  const titlesFor = async (status?: "completed" | "overdue") => {
+    const { todos } = await todoQuery({ title: statusMarker, status }).page({
+      page: 1,
+      pageSize: 10,
+    });
+    return todos.map(({ title }) => title.replace(`${statusMarker} `, ""));
+  };
+
+  it("returns only completed todos, late ones included", async () => {
+    expect(await titlesFor("completed")).toEqual(["done on time", "done late"]);
+  });
+
+  it("returns only overdue todos: not completed and past the deadline", async () => {
+    expect(await titlesFor("overdue")).toEqual(["overdue"]);
+  });
+
+  it("returns every todo without a status", async () => {
+    expect(await titlesFor()).toEqual(["done on time", "done late", "overdue", "open"]);
   });
 });

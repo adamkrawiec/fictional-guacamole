@@ -153,6 +153,26 @@ describe("todo.router", () => {
       );
     });
 
+    it("filters by status together with the title", async () => {
+      const marker = `status-index-${Date.now()}`;
+      const past = new Date("2020-01-01T00:00:00.000Z");
+      await prisma.todo.createMany({
+        data: [
+          { title: `${marker} done`, deadline: past, completedAt: past, userId: owner.id },
+          { title: `${marker} overdue`, deadline: past, userId: owner.id },
+          { title: `${marker} open`, deadline: new Date("2099-12-24"), userId: owner.id },
+        ],
+      });
+
+      const res = await admin.get(`/api/todos?title=${marker}&status=overdue`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.todos.map((todo: { title: string }) => todo.title)).toEqual([
+        `${marker} overdue`,
+      ]);
+      expect(res.body.todos[0].status).toBe("overdue");
+    });
+
     it("returns 400 for a title filter that isn't a single string", async () => {
       const res = await admin.get("/api/todos?title=a&title=b");
 
@@ -348,6 +368,37 @@ describe("todo.router", () => {
       const res = await request(app).get("/api/todos/my");
 
       expect(res.status).toBe(401);
+    });
+
+    it("filters the user's own todos by status", async () => {
+      const past = new Date("2020-01-01T00:00:00.000Z");
+      const created = await prisma.todo.createManyAndReturn({
+        data: [
+          { title: "Mine, done", deadline: past, completedAt: past, userId: meId },
+          { title: "Mine, overdue", deadline: past, userId: meId },
+          { title: "Someone else's, overdue", deadline: past, userId: owner.id },
+        ],
+      });
+      const titles = (res: request.Response) =>
+        res.body.todos.map((todo: { title: string }) => todo.title);
+
+      try {
+        const completed = await agent.get("/api/todos/my?status=completed");
+        const overdue = await agent.get("/api/todos/my?status=overdue");
+
+        expect(titles(completed)).toEqual(["Mine, done"]);
+        expect(titles(overdue)).toEqual(["Mine, overdue"]);
+        expect(overdue.body.pagination).toMatchObject({ totalCount: 1 });
+      } finally {
+        await prisma.todo.deleteMany({ where: { id: { in: created.map(({ id }) => id) } } });
+      }
+    });
+
+    it("returns 400 for a status that isn't completed or overdue", async () => {
+      const res = await agent.get("/api/todos/my?status=open");
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/"status"/);
     });
 
     it("returns only the todos the signed-in user owns", async () => {
