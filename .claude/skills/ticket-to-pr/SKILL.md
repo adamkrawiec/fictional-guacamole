@@ -56,6 +56,11 @@ Run the same checks CI runs (`.github/workflows/test.yml`), only for the apps yo
 
 Fix failures and re-run. If something still fails after three attempts, or fails for a reason outside the ticket (environment, flaky test, pre-existing failure on main), stop and report instead of pushing.
 
+Do a last time check:
+- check if all inputs labels start with capitalized letter,
+- check for any typos
+- check if imgs have alt attribute
+
 ## 6. Commit and push
 
 - Commit message starts with the ticket identifier: `AKP-11: <short summary>`.

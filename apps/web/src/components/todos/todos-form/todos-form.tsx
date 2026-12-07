@@ -1,4 +1,4 @@
-import { Field, Label } from "@headlessui/react";
+import { Field, Input, Label } from "@headlessui/react";
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { ErrorAlert } from "../../alert/error-alert";
 import { UserSelect } from "../../users/user-picker/user-select";
@@ -29,7 +29,7 @@ type State =
   | { status: "saved" }
   | { status: "error"; error: string };
 
-const blank: TodoFormValues = { title: "", deadline: "", ownerId: "" };
+const blank: TodoFormValues = { title: "", deadline: "", ownerId: null };
 
 const inputClass =
   "mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 ring-1 ring-slate-300 focus:ring-2 focus:ring-slate-900 dark:bg-slate-950 dark:ring-slate-700 dark:focus:ring-slate-100";
@@ -80,7 +80,7 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <Field>
         <Label className="text-sm font-medium">Title</Label>
-        <input
+        <Input
           name="title"
           type="text"
           required
@@ -91,12 +91,12 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
       </Field>
 
       <Field className="block">
-        <UserSelect name="owner" label="owner" value={values.ownerId} onChange={setOwnerField} />
+        <UserSelect name="owner" label="Owner" value={values.ownerId} onChange={setOwnerField} />
       </Field>
 
       <Field className="block">
         <Label className="text-sm font-medium">Deadline</Label>
-        <input
+        <Input
           name="deadline"
           type="date"
           required
