@@ -10,6 +10,7 @@ const isOwner = (actor: Actor, target?: Target) =>
 
 export const todoPolicy = {
   index: (actor) => userCan(actor, { todo: ["list"] }),
+  summary: (actor) => userCan(actor, { todo: ["list"] }),
   myTodos: async (_actor) => true,
   create: async (actor, target) => isOwner(actor, target) || userCan(actor, { todo: ["create"] }),
   update: async (actor, target) => isOwner(actor, target) || userCan(actor, { todo: ["update"] }),

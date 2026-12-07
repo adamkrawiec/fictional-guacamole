@@ -29,11 +29,13 @@ const oldestFirst = [
   { id: "asc" },
 ] satisfies Prisma.TodoOrderByWithRelationInput[];
 
-export const todoQuery = ({ ownerId, title }: TodoFilters) => {
-  const where: Prisma.TodoWhereInput = {
-    ...(ownerId ? { userId: ownerId } : {}),
-    ...(title ? { title: { contains: escapeLikePattern(title), mode: "insensitive" } } : {}),
-  };
+export const todoWhere = ({ ownerId, title }: TodoFilters): Prisma.TodoWhereInput => ({
+  ...(ownerId ? { userId: ownerId } : {}),
+  ...(title ? { title: { contains: escapeLikePattern(title), mode: "insensitive" } } : {}),
+});
+
+export const todoQuery = (filters: TodoFilters) => {
+  const where = todoWhere(filters);
 
   return {
     where,
