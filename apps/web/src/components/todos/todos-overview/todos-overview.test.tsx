@@ -23,9 +23,7 @@ const listBody = (todos: TodoDto[]) => ({
 
 const summaryRegion = () => screen.getByRole("region", { name: "Todos summary" });
 const tileValue = (label: string) =>
-  within(within(summaryRegion()).getByText(label).parentElement as HTMLElement).getByRole(
-    "definition",
-  );
+  within(summaryRegion()).getByText(label).nextElementSibling as HTMLElement;
 
 type Api = {
   summaries: unknown[];
@@ -378,6 +376,134 @@ describe("TodosOverview", () => {
 
       await waitFor(() => expect(api.summaryUrls).toHaveLength(3));
       expect(api.summaryUrls.at(-1)).toBe("/api/todos/summary?title=dog");
+    });
+  });
+
+  describe("filtering by tile", () => {
+    const completedTodo: TodoDto = {
+      ...openTodo,
+      id: 2,
+      title: "Done thing",
+      status: "completed",
+      availableActions: {},
+    };
+    const overdueTodo: TodoDto = { ...openTodo, id: 3, title: "Late thing", status: "overdue" };
+
+    function mockStatusApi() {
+      const urls: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          urls.push(url);
+          const { pathname, searchParams } = new URL(url, "http://localhost");
+          if (pathname === "/api/todos/summary") {
+            return Response.json({
+              summary: { completed: 1, overdue: 1, total: 3, percentage: 33 },
+            });
+          }
+          const status = searchParams.get("status");
+          const page = Number(searchParams.get("page") ?? "1");
+          const todos =
+            status === "completed"
+              ? [completedTodo]
+              : status === "overdue"
+                ? [overdueTodo]
+                : [openTodo, completedTodo, overdueTodo];
+          return Response.json({
+            todos,
+            pagination: { page, pageSize: 10, totalCount: todos.length, pageCount: status ? 1 : 2 },
+          });
+        }),
+      );
+      return {
+        listUrls: () => urls.filter((url) => url.startsWith("/api/todos?")),
+        summaryUrls: () => urls.filter((url) => url.startsWith("/api/todos/summary")),
+      };
+    }
+
+    const tileButton = (label: RegExp) =>
+      within(screen.getByRole("group", { name: "Filter todos by state" })).getByRole("button", {
+        name: label,
+      });
+
+    it("shows only completed todos after clicking Completed, from page 1", async () => {
+      const api = mockStatusApi();
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await screen.findByRole("cell", { name: "Buy groceries" });
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      await waitFor(() => expect(api.listUrls().at(-1)).toBe("/api/todos?page=2"));
+
+      await user.click(tileButton(/Completed/));
+
+      expect(await screen.findByRole("cell", { name: "Done thing" })).toBeInTheDocument();
+      expect(screen.queryByRole("cell", { name: "Buy groceries" })).not.toBeInTheDocument();
+      expect(api.listUrls().at(-1)).toBe("/api/todos?page=1&status=completed");
+      expect(tileButton(/Completed/)).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("shows only overdue todos after clicking Overdue", async () => {
+      const api = mockStatusApi();
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await screen.findByRole("cell", { name: "Buy groceries" });
+
+      await user.click(tileButton(/Overdue/));
+
+      expect(await screen.findByRole("cell", { name: "Late thing" })).toBeInTheDocument();
+      expect(screen.queryByRole("cell", { name: "Done thing" })).not.toBeInTheDocument();
+      expect(api.listUrls().at(-1)).toBe("/api/todos?page=1&status=overdue");
+    });
+
+    it("shows every todo again after clicking Total", async () => {
+      const api = mockStatusApi();
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await screen.findByRole("cell", { name: "Buy groceries" });
+      await user.click(tileButton(/Overdue/));
+      await screen.findByRole("cell", { name: "Late thing" });
+
+      await user.click(tileButton(/Total/));
+
+      expect(await screen.findByRole("cell", { name: "Buy groceries" })).toBeInTheDocument();
+      expect(api.listUrls().at(-1)).toBe("/api/todos?page=1");
+      expect(tileButton(/Total/)).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("keeps the title filter when picking a state, and keeps the tiles' numbers", async () => {
+      const api = mockStatusApi();
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await screen.findByRole("cell", { name: "Buy groceries" });
+      await user.type(screen.getByLabelText("Filter by title"), "thing");
+      await user.click(screen.getByRole("button", { name: "Search" }));
+      await waitFor(() => expect(api.listUrls().at(-1)).toBe("/api/todos?page=1&title=thing"));
+
+      await user.click(tileButton(/Completed/));
+
+      await waitFor(() =>
+        expect(api.listUrls().at(-1)).toBe("/api/todos?page=1&title=thing&status=completed"),
+      );
+      expect(api.summaryUrls().every((url) => !url.includes("status="))).toBe(true);
+      expect(tileValue("Total")).toHaveTextContent("3");
+    });
+
+    it("says when no todos have the picked state", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) =>
+          url.startsWith("/api/todos/summary")
+            ? Response.json({ summary: { completed: 0, overdue: 0, total: 0, percentage: 0 } })
+            : Response.json(listBody([])),
+        ),
+      );
+      const user = userEvent.setup();
+      render(<TodosOverview />);
+      await screen.findByText("No todos yet.");
+
+      await user.click(tileButton(/Overdue/));
+
+      expect(await screen.findByText("No overdue todos.")).toBeInTheDocument();
     });
   });
 });

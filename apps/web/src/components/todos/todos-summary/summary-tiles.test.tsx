@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { SummaryTiles } from "./summary-tiles";
 
 const summary = { completed: 3, overdue: 1, total: 8, percentage: 37 };
@@ -26,11 +27,48 @@ describe("SummaryTiles", () => {
     }
   });
 
-  it("labels every value, as a definition list", () => {
-    const { container } = render(<SummaryTiles summary={summary} />);
+  it("groups the tiles as a filter, with Total, Completed and Overdue as toggle buttons", () => {
+    render(<SummaryTiles summary={summary} onSelect={() => {}} />);
 
-    expect(container.querySelector("dl")).not.toBeNull();
-    expect(container.querySelectorAll("dt")).toHaveLength(4);
-    expect(container.querySelectorAll("dd")).toHaveLength(4);
+    const group = screen.getByRole("group", { name: "Filter todos by state" });
+    expect(within(group).getByRole("button", { name: /Total/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(group).getByRole("button", { name: /Completed/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(within(group).getByRole("button", { name: /Overdue/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(within(group).queryByRole("button", { name: /Completion/ })).not.toBeInTheDocument();
+  });
+
+  it("marks the selected state's tile", () => {
+    render(<SummaryTiles summary={summary} selectedStatus="overdue" onSelect={() => {}} />);
+
+    expect(screen.getByRole("button", { name: /Overdue/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /Total/ })).toHaveAttribute("aria-pressed", "false");
+    expect(tile("Overdue")).toHaveClass("outline-sky-500");
+  });
+
+  it("emits the state of the clicked tile, and undefined for Total", async () => {
+    const onSelect = vi.fn();
+    const user = userEvent.setup();
+    render(<SummaryTiles summary={summary} selectedStatus="completed" onSelect={onSelect} />);
+
+    await user.click(screen.getByRole("button", { name: /Overdue/ }));
+    await user.click(screen.getByRole("button", { name: /Completed/ }));
+    await user.click(screen.getByRole("button", { name: /Total/ }));
+
+    expect(onSelect.mock.calls).toEqual([["overdue"], ["completed"], [undefined]]);
+  });
+
+  it("isn't clickable without onSelect", () => {
+    render(<SummaryTiles summary={summary} />);
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
