@@ -24,6 +24,7 @@ type State =
 type Props = {
   endpoint?: string;
   canAdd?: boolean;
+  onTodosChanged?: () => void;
 };
 
 type Query = { page: number; title: string };
@@ -34,7 +35,7 @@ const queryString = ({ page, title }: Query) => {
   return params.toString();
 };
 
-export function TodosList({ endpoint = "/api/todos", canAdd = true }: Props) {
+export function TodosList({ endpoint = "/api/todos", canAdd = true, onTodosChanged }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [query, setQuery] = useState<Query>({ page: 1, title: "" });
   const [pendingId, setPendingId] = useState<number | null>(null);
@@ -77,6 +78,7 @@ export function TodosList({ endpoint = "/api/todos", canAdd = true }: Props) {
         );
         return;
       }
+      onTodosChanged?.();
       await loadTodos(query);
     } catch {
       setActionError(`Could not complete "${todo.title}": the server can't be reached.`);
@@ -119,7 +121,12 @@ export function TodosList({ endpoint = "/api/todos", canAdd = true }: Props) {
         <section className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
           <h2 className="text-xl font-semibold tracking-tight">Add a todo</h2>
           <div className="mt-4">
-            <TodosForm onSaved={() => loadTodos(query)} />
+            <TodosForm
+              onSaved={() => {
+                onTodosChanged?.();
+                loadTodos(query);
+              }}
+            />
           </div>
         </section>
       )}

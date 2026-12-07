@@ -1,39 +1,12 @@
-import { useEffect, useState } from "react";
 import { ErrorAlert } from "../../alert/error-alert";
-import { type TodoSummary, toTodoSummary } from "../todo-summary-dto";
 import { SummaryTiles } from "./summary-tiles";
-
-type State =
-  | { status: "loading" }
-  | { status: "success"; summary: TodoSummary }
-  | { status: "error"; error: string };
+import type { TodosSummaryState } from "./use-todos-summary";
 
 type Props = {
-  endpoint?: string;
+  state: TodosSummaryState;
 };
 
-export function TodosSummary({ endpoint = "/api/todos/summary" }: Props) {
-  const [state, setState] = useState<State>({ status: "loading" });
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetch(endpoint, { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`API responded with ${res.status}`);
-        setState({ status: "success", summary: toTodoSummary(await res.json()) });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setState({
-          status: "error",
-          error: err instanceof Error ? err.message : "Unknown error",
-        });
-      });
-
-    return () => controller.abort();
-  }, [endpoint]);
-
+export function TodosSummary({ state }: Props) {
   return (
     <section aria-label="Todos summary" className="mb-6">
       {state.status === "loading" && (
