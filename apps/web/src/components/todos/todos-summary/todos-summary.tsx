@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ErrorAlert } from "../../alert/error-alert";
-import { SummaryTiles, type TodoSummary } from "./summary-tiles";
+import { type TodoSummary, toTodoSummary } from "../todo-summary-dto";
+import { SummaryTiles } from "./summary-tiles";
 
 type State =
   | { status: "loading" }
@@ -20,9 +21,7 @@ export function TodosSummary({ endpoint = "/api/todos/summary" }: Props) {
     fetch(endpoint, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(`API responded with ${res.status}`);
-        const data: { summary?: TodoSummary } | null = await res.json();
-        if (!data?.summary) throw new Error("unexpected response from the API");
-        setState({ status: "success", summary: data.summary });
+        setState({ status: "success", summary: toTodoSummary(await res.json()) });
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;

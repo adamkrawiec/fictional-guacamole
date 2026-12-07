@@ -33,14 +33,33 @@ describe("TodosSummary", () => {
     );
   });
 
-  it("shows an error, instead of crashing, on an unexpected response", async () => {
+  it.each([
+    ["an empty summary", { summary: {} }],
+    ["no summary at all", { todos: [] }],
+    ["an empty body", null],
+  ])("shows 0 for every count on %s", async (_case, body) => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({ todos: [] })),
+      vi.fn(async () => Response.json(body)),
     );
 
     render(<TodosSummary />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("unexpected response from the API");
+    expect(await screen.findByText("0%")).toBeInTheDocument();
+    expect(screen.getAllByText("0")).toHaveLength(3);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows 0 only for the counts that are missing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ summary: { total: 5 } })),
+    );
+
+    render(<TodosSummary />);
+
+    expect(await screen.findByText("5")).toBeInTheDocument();
+    expect(screen.getByText("0%")).toBeInTheDocument();
+    expect(screen.getAllByText("0")).toHaveLength(2);
   });
 });

@@ -1,11 +1,5 @@
+import type { TodoSummary } from "../todo-summary-dto";
 import { SummaryTile } from "./summary-tile";
-
-export type TodoSummary = {
-  completed: number;
-  overdue: number;
-  total: number;
-  percentage: number;
-};
 
 type Props = {
   summary: TodoSummary;
