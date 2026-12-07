@@ -29,21 +29,13 @@ const oldestFirst = [
   { id: "asc" },
 ] satisfies Prisma.TodoOrderByWithRelationInput[];
 
-export type TodoSummary = {
-  completed: number;
-  overdue: number;
-  total: number;
-  percentage: number;
-};
+export const todoWhere = ({ ownerId, title }: TodoFilters): Prisma.TodoWhereInput => ({
+  ...(ownerId ? { userId: ownerId } : {}),
+  ...(title ? { title: { contains: escapeLikePattern(title), mode: "insensitive" } } : {}),
+});
 
-export const completionPercentage = (completed: number, total: number) =>
-  total === 0 ? 0 : Math.round((completed / total) * 100);
-
-export const todoQuery = ({ ownerId, title }: TodoFilters) => {
-  const where: Prisma.TodoWhereInput = {
-    ...(ownerId ? { userId: ownerId } : {}),
-    ...(title ? { title: { contains: escapeLikePattern(title), mode: "insensitive" } } : {}),
-  };
+export const todoQuery = (filters: TodoFilters) => {
+  const where = todoWhere(filters);
 
   return {
     where,
@@ -58,16 +50,6 @@ export const todoQuery = ({ ownerId, title }: TodoFilters) => {
         prisma.todo.count({ where }),
       ]);
       return { todos, totalCount };
-    },
-    summary: async (now = new Date()): Promise<TodoSummary> => {
-      const [total, completed, overdue] = await Promise.all([
-        prisma.todo.count({ where }),
-        prisma.todo.count({ where: { AND: [where, { completedAt: { not: null } }] } }),
-        prisma.todo.count({
-          where: { AND: [where, { completedAt: null, deadline: { lt: now } }] },
-        }),
-      ]);
-      return { completed, overdue, total, percentage: completionPercentage(completed, total) };
     },
   };
 };

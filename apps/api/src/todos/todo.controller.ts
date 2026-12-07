@@ -23,13 +23,6 @@ const listTodos = async (req: Request, res: Response, ownerId?: string) => {
 
 export const todosIndex = (req: Request, res: Response) => listTodos(req, res);
 
-export const todosSummary = async (req: Request, res: Response) => {
-  const filters = parseTodoFilters(req.query);
-  if (!filters.ok) return badRequest(res, filters.error);
-
-  res.json({ summary: await todoQuery(filters.value).summary() });
-};
-
 export const myTodos = (req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
   return listTodos(req, res, user.id);
