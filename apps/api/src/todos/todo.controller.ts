@@ -10,10 +10,12 @@ import type { CreateTodoBody } from "./todo.schemas";
 const listTodos = async (req: Request, res: Response, ownerId?: string) => {
   const page = parsePageParams(req.query);
   if (!page.ok) return badRequest(res, page.error);
+
   const filters = parseTodoFilters(req.query);
+
   if (!filters.ok) return badRequest(res, filters.error);
 
-  const { todos, totalCount } = await todoQuery({ ...filters.value, ownerId }).page(page.value);
+  const { todos, totalCount } = await todoQuery({ ...filters.value }).page(page.value);
 
   res.json({
     todos: await toTodoDtos(todos, res.locals.user),

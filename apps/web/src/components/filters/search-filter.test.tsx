@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { SearchFilter } from "./search-filter";
+import { SearchForm } from "./search-form";
 
 const renderFilter = (props: { searching?: boolean; onSubmit?: (phrase: string) => void } = {}) =>
   render(
-    <SearchFilter
+    <SearchForm
       label="Filter by name"
       name="name"
       searching={props.searching ?? false}

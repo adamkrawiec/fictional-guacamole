@@ -39,6 +39,7 @@ export const index = async (req: Request, res: Response) => {
   if (!filters.ok) return badRequest(res, filters.error);
 
   const users: User[] = await userQuery(filters.value).all();
+
   res.json({ users: await toUserDtos(users, res.locals.user) });
 };
 

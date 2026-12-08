@@ -9,6 +9,7 @@ export type TodosSummaryState =
 type Options = {
   endpoint?: string;
   title?: string;
+  ownerId?: string | null; // do I need | null if attr has ?
 };
 
 const summaryUrl = (endpoint: string, title: string) =>

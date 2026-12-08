@@ -14,7 +14,7 @@ export type TodoFilters = {
   status?: TodoStatusFilter;
 };
 
-type QueryFilters = Pick<TodoFilters, "title" | "status">;
+type QueryFilters = Pick<TodoFilters, "title" | "status" | "ownerId">;
 
 const filtersSchema = Joi.object<QueryFilters>({
   title: Joi.string().trim().allow(""),
@@ -22,6 +22,7 @@ const filtersSchema = Joi.object<QueryFilters>({
     .trim()
     .valid(...TODO_STATUS_FILTERS)
     .allow(""),
+  ownerId: Joi.string().allow("")
 }).unknown(true);
 
 export type ParsedTodoFilters = { ok: true; value: QueryFilters } | { ok: false; error: string };
@@ -29,9 +30,13 @@ export type ParsedTodoFilters = { ok: true; value: QueryFilters } | { ok: false;
 export function parseTodoFilters(query: unknown): ParsedTodoFilters {
   const { value, error } = filtersSchema.validate(query ?? {});
   if (error) return { ok: false, error: error.message };
+
   return {
     ok: true,
-    value: { title: value.title || undefined, status: value.status || undefined },
+    value: { 
+      title: value.title || undefined,
+      status: value.status || undefined,
+      ownerId: value.ownerId },
   };
 }
 
