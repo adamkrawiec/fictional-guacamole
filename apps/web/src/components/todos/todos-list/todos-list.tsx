@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { withQuery } from "../../../api/with-query";
 import { ErrorAlert } from "../../alert/error-alert";
 import { Pagination } from "../../pagination/pagination";
 import type { TodoDto, TodoStatusFilter } from "../todo-dto";
@@ -29,15 +30,7 @@ type Props = {
   status?: TodoStatusFilter;
 };
 
-type Query = { page: number; title: string; status?: TodoStatusFilter, ownerId: string | null };
-
-const queryString = ({ page, title, status, ownerId }: Query) => {
-  const params = new URLSearchParams({ page: String(page) });
-  if (title) params.set("title", title);
-  if (status) params.set("status", status);
-  if (ownerId) params.set("ownerId", ownerId);
-  return params.toString();
-};
+type Query = { page: number; title: string; status?: TodoStatusFilter; ownerId: string | null };
 
 const emptyMessage = (title: string, status?: TodoStatusFilter) => {
   const todos = status ? `${status} todos` : "todos";
@@ -53,15 +46,14 @@ export function TodosList({
   status,
 }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
-  const [query, setQuery] = useState<Query>({ page: 1, title: "", status, ownerId: ""});
+  const [query, setQuery] = useState<Query>({ page: 1, title: "", status, ownerId: "" });
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const loadTodos = useCallback(
     async (queryToLoad: Query, signal?: AbortSignal) => {
       try {
-        console.log(queryString(queryToLoad))
-        const res = await fetch(`${endpoint}?${queryString(queryToLoad)}`, { signal });
+        const res = await fetch(withQuery(endpoint, queryToLoad), { signal });
         if (!res.ok) {
           throw new Error(`API responded with ${res.status}`);
         }
@@ -119,7 +111,7 @@ export function TodosList({
     setQuery((current) => ({ ...current, page: 1, title, ownerId }));
     const controller = new AbortController();
     loadTodos(query, controller.signal);
-    // onSearch?.(title, ownerId);
+    onSearch?.(title, ownerId);
   }
 
   return (

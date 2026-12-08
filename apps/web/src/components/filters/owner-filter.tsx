@@ -11,7 +11,7 @@ type Props = {
 export function OwnerFilter({ label, name, value, onChange }: Props) {
   return (
     <Field className="block">
-      <UserSelect name={name} label="Owner" value={value} onChange={onChange} />
+      <UserSelect name={name} label={label} value={value} onChange={onChange} />
     </Field>
   );
 }

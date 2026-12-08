@@ -3,13 +3,12 @@ import { TextFilter } from "../filters/text-filter";
 import { OwnerFilter } from '../filters/owner-filter'
 
 type Props = {
-  label: string;
-  name: string;
+
   searching: boolean;
   onSubmit: (phrase: string, ownerId: string | null) => void;
 };
 
-export function TodoSearchForm({ label, name, searching, onSubmit }: Props) {
+export function TodoSearchForm({ searching, onSubmit }: Props) {
   const [phrase, setPhrase] = useState("");
   const [ownerId, setOwnerId] = useState<string | null>("");
 
@@ -21,7 +20,7 @@ export function TodoSearchForm({ label, name, searching, onSubmit }: Props) {
   return (
     <search className="mb-6 block">
       <form onSubmit={handleSubmit} className="flex items-end gap-3">
-        <TextFilter label={label} name={name} value={phrase} onChange={setPhrase} />
+        <TextFilter label="title" name="title" value={phrase} onChange={setPhrase} />
         <OwnerFilter label="owner" name="owner" value={ownerId} onChange={setOwnerId} />
         <button
           type="submit"

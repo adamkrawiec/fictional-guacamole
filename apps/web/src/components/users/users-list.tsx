@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { withQuery } from "../../api/with-query";
 import avatarPlaceholder from "../../assets/avatar-placeholder.jpg";
 import { ErrorAlert } from "../alert/error-alert";
 import { DeleteUserButton } from "./delete-user-button";
@@ -18,8 +19,7 @@ type State =
 
 type Query = { name: string };
 
-const usersUrl = ({ name }: Query) =>
-  name ? `/api/users?${new URLSearchParams({ name })}` : "/api/users";
+const usersUrl = ({ name }: Query) => withQuery("/api/users", { name });
 
 export function UsersList() {
   const [state, setState] = useState<State>({ status: "loading" });

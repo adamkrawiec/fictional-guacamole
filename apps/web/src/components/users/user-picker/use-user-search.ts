@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { withQuery } from "../../../api/with-query";
 import type { PickerUser, UserSearchStatus } from "./user-picker";
 
 type Options = {
@@ -8,8 +9,7 @@ type Options = {
 
 type Search = { status: UserSearchStatus; users: PickerUser[] };
 
-const searchUrl = (endpoint: string, name: string) =>
-  `${endpoint}${endpoint.includes("?") ? "&" : "?"}${new URLSearchParams({ name })}`;
+const searchUrl = (endpoint: string, name: string) => withQuery(endpoint, { name });
 
 export function useUserSearch(
   endpoint: string,

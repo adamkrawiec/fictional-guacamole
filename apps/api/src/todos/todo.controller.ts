@@ -15,6 +15,7 @@ const listTodos = async (req: Request, res: Response, ownerId?: string) => {
 
   if (!filters.ok) return badRequest(res, filters.error);
 
+  console.log(filters)
   const { todos, totalCount } = await todoQuery({ ...filters.value }).page(page.value);
 
   res.json({

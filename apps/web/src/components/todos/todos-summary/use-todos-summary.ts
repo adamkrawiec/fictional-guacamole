@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { withQuery } from "../../../api/with-query";
 import { type TodoSummary, toTodoSummary } from "../todo-summary-dto";
 
 export type TodosSummaryState =
@@ -12,15 +13,11 @@ type Options = {
   ownerId?: string | null; // do I need | null if attr has ?
 };
 
-const summaryUrl = (endpoint: string, title: string) =>
-  title
-    ? `${endpoint}${endpoint.includes("?") ? "&" : "?"}${new URLSearchParams({ title })}`
-    : endpoint;
-
-export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }: Options = {}) {
+export function useTodosSummary({ endpoint = "/api/todos/summary", title = "", ownerId = "" }: Options = {}) {
   const [state, setState] = useState<TodosSummaryState>({ status: "loading" });
   const current = useRef<AbortController | null>(null);
   const titleRef = useRef(title);
+  const ownerRef = useRef(ownerId);
 
   const load = useCallback(async () => {
     current.current?.abort();
@@ -28,7 +25,7 @@ export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }:
     current.current = controller;
 
     try {
-      const res = await fetch(summaryUrl(endpoint, titleRef.current), {
+      const res = await fetch(withQuery(endpoint, { title: titleRef.current, ownerId: ownerRef.current }), {
         signal: controller.signal,
       });
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
@@ -42,9 +39,10 @@ export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }:
 
   useEffect(() => {
     titleRef.current = title;
+    ownerRef.current = ownerId
     load();
     return () => current.current?.abort();
-  }, [title, load]);
+  }, [title, ownerId, load]);
 
   return { state, reload: load };
 }
