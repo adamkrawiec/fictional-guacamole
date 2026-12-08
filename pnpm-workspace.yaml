@@ -3,6 +3,7 @@ packages:
 allowBuilds:
   "@prisma/engines": true
   esbuild: false
+  pnpm: false
   prisma: true
 minimumReleaseAgeExclude:
   - "@better-auth/core@1.7.26"
