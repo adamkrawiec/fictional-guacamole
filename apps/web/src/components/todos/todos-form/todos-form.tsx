@@ -77,7 +77,7 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
   const saving = state.status === "saving";
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} aria-label="Add a todo" className="space-y-4">
       <Field>
         <Label className="text-sm font-medium">Title</Label>
         <Input

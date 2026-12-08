@@ -8,19 +8,19 @@ describe("TodosFilter", () => {
     const onSubmit = vi.fn();
     render(<TodosFilter searching={false} onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText("Filter by title"), "  Milk  ");
+    await userEvent.type(screen.getByLabelText("Title"), "  Milk  ");
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(onSubmit).toHaveBeenCalledWith("Milk");
+    expect(onSubmit).toHaveBeenCalledWith("Milk", "");
   });
 
   it("submits with Enter", async () => {
     const onSubmit = vi.fn();
     render(<TodosFilter searching={false} onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText("Filter by title"), "milk{Enter}");
+    await userEvent.type(screen.getByLabelText("Title"), "milk{Enter}");
 
-    expect(onSubmit).toHaveBeenCalledWith("milk");
+    expect(onSubmit).toHaveBeenCalledWith("milk", "");
   });
 
   it("submits an empty phrase, which clears the filter", async () => {
@@ -29,7 +29,7 @@ describe("TodosFilter", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(onSubmit).toHaveBeenCalledWith("");
+    expect(onSubmit).toHaveBeenCalledWith("", "");
   });
 
   it("disables the button while searching", () => {

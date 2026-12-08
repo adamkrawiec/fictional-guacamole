@@ -18,9 +18,9 @@ export function TodoSearchForm({ searching, onSubmit }: Props) {
 
   return (
     <search className="mb-6 block">
-      <form onSubmit={handleSubmit} className="flex items-end gap-3">
-        <TextFilter label="title" name="title" value={phrase} onChange={setPhrase} />
-        <OwnerFilter label="owner" name="owner" value={ownerId} onChange={setOwnerId} />
+      <form onSubmit={handleSubmit} aria-label="Filter todos" className="flex items-end gap-3">
+        <TextFilter label="Title" name="title" value={phrase} onChange={setPhrase} />
+        <OwnerFilter label="Owner" name="owner" value={ownerId} onChange={setOwnerId} />
         <button
           type="submit"
           disabled={searching}

@@ -1,8 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TodoDto } from "../todo-dto";
 import { MyTodos } from "./my-todos";
+
+const titleFilter = () =>
+  within(screen.getByRole("form", { name: "Filter todos" })).getByLabelText("Title");
 
 const todo = (id: number, title: string): TodoDto => ({
   id,
@@ -88,7 +91,7 @@ describe("MyTodos", () => {
     render(<MyTodos />);
     await screen.findByRole("cell", { name: "Walk" });
 
-    await user.type(screen.getByLabelText("Filter by title"), "milk");
+    await user.type(titleFilter(), "milk");
     await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByRole("cell", { name: "Buy milk" })).toBeInTheDocument();

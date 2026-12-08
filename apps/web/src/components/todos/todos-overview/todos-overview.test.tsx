@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TodoDto } from "../todo-dto";
 import { TodosOverview } from "./todos-overview";
 
+const titleFilter = () =>
+  within(screen.getByRole("form", { name: "Filter todos" })).getByLabelText("Title");
+
 const openTodo: TodoDto = {
   id: 1,
   title: "Buy groceries",
@@ -32,13 +35,14 @@ type Api = {
 
 const todoCompleteMock = (completeStatus: number) => {
   return completeStatus === 200
-        ? Response.json({ todo: { ...openTodo, status: "completed" } })
-        : Response.json({ error: "Nope" }, { status: completeStatus });
-}
+    ? Response.json({ todo: { ...openTodo, status: "completed" } })
+    : Response.json({ error: "Nope" }, { status: completeStatus });
+};
 
 const todoSummaryMock = (summaryCalls: number, summaries: unknown[]) => {
   const body = summaries[Math.min(summaryCalls, summaries.length - 1)];
-}
+  return Response.json(body);
+};
 function mockApi({ summaries, completeStatus = 200 }: Api) {
   let summaryCalls = 0;
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -48,7 +52,7 @@ function mockApi({ summaries, completeStatus = 200 }: Api) {
       return response;
     }
     if (url === "/api/todos/1/complete" && init?.method === "PUT") {
-      return todoCompleteMock(completeStatus)
+      return todoCompleteMock(completeStatus);
     }
     if (url === "/api/todos" && init?.method === "POST") {
       return Response.json({ todo: { ...openTodo, id: 2 } }, { status: 201 });
@@ -105,7 +109,10 @@ describe("TodosOverview", () => {
     render(<TodosOverview />);
     await screen.findByRole("table");
 
-    await user.type(screen.getByLabelText("Title"), "Plan the trip");
+    await user.type(
+      within(screen.getByRole("form", { name: "Add a todo" })).getByLabelText("Title"),
+      "Plan the trip",
+    );
     fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: "2026-12-24" } });
     await user.click(screen.getByRole("button", { name: "Add todo" }));
 
@@ -202,7 +209,7 @@ describe("TodosOverview", () => {
     }
 
     async function searchFor(user: ReturnType<typeof userEvent.setup>, phrase: string) {
-      const input = screen.getByLabelText("Filter by title");
+      const input = titleFilter();
       await user.clear(input);
       if (phrase) await user.type(input, phrase);
       await user.click(screen.getByRole("button", { name: "Search" }));
@@ -313,7 +320,7 @@ describe("TodosOverview", () => {
     }
 
     async function searchFor(user: ReturnType<typeof userEvent.setup>, phrase: string) {
-      const input = screen.getByLabelText("Filter by title");
+      const input = titleFilter();
       await user.clear(input);
       if (phrase) await user.type(input, phrase);
       await user.click(screen.getByRole("button", { name: "Search" }));
@@ -377,7 +384,10 @@ describe("TodosOverview", () => {
       await searchFor(user, "dog");
       await waitFor(() => expect(tileValue("Total")).toHaveTextContent("1"));
 
-      await user.type(screen.getByLabelText("Title"), "Feed the dog");
+      await user.type(
+        within(screen.getByRole("form", { name: "Add a todo" })).getByLabelText("Title"),
+        "Feed the dog",
+      );
       fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: "2026-12-24" } });
       await user.click(screen.getByRole("button", { name: "Add todo" }));
 
@@ -482,7 +492,7 @@ describe("TodosOverview", () => {
       const user = userEvent.setup();
       render(<TodosOverview />);
       await screen.findByRole("cell", { name: "Buy groceries" });
-      await user.type(screen.getByLabelText("Filter by title"), "thing");
+      await user.type(titleFilter(), "thing");
       await user.click(screen.getByRole("button", { name: "Search" }));
       await waitFor(() => expect(api.listUrls().at(-1)).toBe("/api/todos?page=1&title=thing"));
 
