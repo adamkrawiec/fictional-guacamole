@@ -17,6 +17,7 @@ sketches
 .env
 .env.*
 !.env.example
+!.env.test
 .tf_output
 # Prisma client, rebuilt by `prisma generate`
 apps/api/src/generated/
