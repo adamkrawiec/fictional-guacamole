@@ -2,14 +2,16 @@
 //   pnpm --filter @guacamole/api db:migrate --name <what-changed>
 
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma" // git-ignored; compiled into dist/ with the rest of src/
-  moduleFormat = "cjs"                     // the API builds to CommonJS
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma" // git-ignored; compiled into dist/ with the rest of src/
+  moduleFormat    = "cjs" // the API builds to CommonJS
+  previewFeatures = ["postgresqlExtensions", "partialIndexes"]
 }
 
 // The connection URL comes from prisma.config.ts (Prisma 7)
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [pg_trgm]
 }
 
 model Todo {
@@ -25,8 +27,11 @@ model Todo {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  @@index([userId])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([userId, createdAt, id])
   @@index([assignerId])
+  @@index([createdAt, id])
+  @@index([deadline], where: raw("completed_at IS NULL"))
   @@map("todos")
 }
 
