@@ -7,15 +7,15 @@ import { todoDtoInclude, toTodoDto, toTodoDtos } from "./todo.dto";
 import { parseTodoFilters, todoQuery } from "./todo.query";
 import type { CreateTodoBody } from "./todo.schemas";
 
-const listTodos = async (req: Request, res: Response, ownerId?: string) => {
+const listTodos = async (req: Request, res: Response) => {
   const page = parsePageParams(req.query);
   if (!page.ok) return badRequest(res, page.error);
 
   const filters = parseTodoFilters(req.query);
 
+  console.log("FILTERS", filters)
   if (!filters.ok) return badRequest(res, filters.error);
 
-  console.log(filters)
   const { todos, totalCount } = await todoQuery({ ...filters.value }).page(page.value);
 
   res.json({
@@ -28,7 +28,9 @@ export const todosIndex = (req: Request, res: Response) => listTodos(req, res);
 
 export const myTodos = (req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
-  return listTodos(req, res, user.id);
+  req.query.ownerId = user.id;
+  console.log("QUERY", req.query)
+  return listTodos(req, res);
 };
 
 export const todoShow = async (_req: Request, res: Response) => {

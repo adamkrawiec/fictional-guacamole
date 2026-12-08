@@ -13,7 +13,11 @@ type Options = {
   ownerId?: string | null; // do I need | null if attr has ?
 };
 
-export function useTodosSummary({ endpoint = "/api/todos/summary", title = "", ownerId = "" }: Options = {}) {
+export function useTodosSummary({
+  endpoint = "/api/todos/summary",
+  title = "",
+  ownerId = "",
+}: Options = {}) {
   const [state, setState] = useState<TodosSummaryState>({ status: "loading" });
   const current = useRef<AbortController | null>(null);
   const titleRef = useRef(title);
@@ -25,9 +29,12 @@ export function useTodosSummary({ endpoint = "/api/todos/summary", title = "", o
     current.current = controller;
 
     try {
-      const res = await fetch(withQuery(endpoint, { title: titleRef.current, ownerId: ownerRef.current }), {
-        signal: controller.signal,
-      });
+      const res = await fetch(
+        withQuery(endpoint, { title: titleRef.current, ownerId: ownerRef.current }),
+        {
+          signal: controller.signal,
+        },
+      );
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
       const summary = toTodoSummary(await res.json());
       if (!controller.signal.aborted) setState({ status: "success", summary });
@@ -39,7 +46,7 @@ export function useTodosSummary({ endpoint = "/api/todos/summary", title = "", o
 
   useEffect(() => {
     titleRef.current = title;
-    ownerRef.current = ownerId
+    ownerRef.current = ownerId;
     load();
     return () => current.current?.abort();
   }, [title, ownerId, load]);

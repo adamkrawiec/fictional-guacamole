@@ -11,8 +11,8 @@ export function TodosOverview() {
   const { state, reload } = useTodosSummary({ title, ownerId });
 
   function onSearch(title: string, ownerId: null | string) {
-    setTitle(title)
-    setOwner(ownerId)
+    setTitle(title);
+    setOwner(ownerId);
   }
   return (
     <>

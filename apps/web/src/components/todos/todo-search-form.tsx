@@ -1,9 +1,8 @@
 import { type FormEvent, useState } from "react";
+import { OwnerFilter } from "../filters/owner-filter";
 import { TextFilter } from "../filters/text-filter";
-import { OwnerFilter } from '../filters/owner-filter'
 
 type Props = {
-
   searching: boolean;
   onSubmit: (phrase: string, ownerId: string | null) => void;
 };

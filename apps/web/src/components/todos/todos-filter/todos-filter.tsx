@@ -6,7 +6,5 @@ type Props = {
 };
 
 export function TodosFilter({ searching, onSubmit }: Props) {
-  return (
-    <TodoSearchForm searching={searching} onSubmit={onSubmit} />
-  );
+  return <TodoSearchForm searching={searching} onSubmit={onSubmit} />;
 }
