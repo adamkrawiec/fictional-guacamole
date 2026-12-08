@@ -13,7 +13,6 @@ const listTodos = async (req: Request, res: Response) => {
 
   const filters = parseTodoFilters(req.query);
 
-  console.log("FILTERS", filters)
   if (!filters.ok) return badRequest(res, filters.error);
 
   const { todos, totalCount } = await todoQuery({ ...filters.value }).page(page.value);
@@ -29,7 +28,6 @@ export const todosIndex = (req: Request, res: Response) => listTodos(req, res);
 export const myTodos = (req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
   req.query.ownerId = user.id;
-  console.log("QUERY", req.query)
   return listTodos(req, res);
 };
 

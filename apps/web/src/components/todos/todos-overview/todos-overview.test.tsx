@@ -30,18 +30,25 @@ type Api = {
   completeStatus?: number;
 };
 
+const todoCompleteMock = (completeStatus: number) => {
+  return completeStatus === 200
+        ? Response.json({ todo: { ...openTodo, status: "completed" } })
+        : Response.json({ error: "Nope" }, { status: completeStatus });
+}
+
+const todoSummaryMock = (summaryCalls: number, summaries: unknown[]) => {
+  const body = summaries[Math.min(summaryCalls, summaries.length - 1)];
+}
 function mockApi({ summaries, completeStatus = 200 }: Api) {
   let summaryCalls = 0;
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/todos/summary") {
-      const body = summaries[Math.min(summaryCalls, summaries.length - 1)];
+      const response = todoSummaryMock(summaryCalls, summaries);
       summaryCalls++;
-      return Response.json(body);
+      return response;
     }
     if (url === "/api/todos/1/complete" && init?.method === "PUT") {
-      return completeStatus === 200
-        ? Response.json({ todo: { ...openTodo, status: "completed" } })
-        : Response.json({ error: "Nope" }, { status: completeStatus });
+      return todoCompleteMock(completeStatus)
     }
     if (url === "/api/todos" && init?.method === "POST") {
       return Response.json({ todo: { ...openTodo, id: 2 } }, { status: 201 });
