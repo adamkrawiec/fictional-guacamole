@@ -21,7 +21,7 @@ export const saveUser = async (
   endpoint: string,
   method: "POST" | "PATCH",
   values: UserFormValues,
-) => (await request<{ user: SavedUser }>(endpoint, { method, body: values })).user;
+) => (await request<{ user: SavedUser }>(`/api${endpoint}`, { method, body: values })).user;
 
 export const deleteUser = async (deletePath: string) => {
   await request(deletePath, { method: "DELETE" });
