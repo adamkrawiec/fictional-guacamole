@@ -83,6 +83,7 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
         <Input
           name="title"
           type="text"
+          data-testid="form-title-input"
           required
           value={values.title}
           onChange={setField("title")}

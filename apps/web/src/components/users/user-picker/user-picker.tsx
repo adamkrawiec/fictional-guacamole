@@ -37,7 +37,7 @@ export function UserPicker({
   onChange,
 }: Props) {
   return (
-    <Field className="relative">
+    <Field className="relative" data-testid="user-select">
       <Label className="text-sm font-medium">{label}</Label>
       <Combobox
         value={selected?.id ?? null}

@@ -69,7 +69,7 @@ describe("routes", () => {
 
     const summary = await screen.findByRole("region", { name: "Todos summary" });
     expect(await within(summary).findByText("37%")).toBeInTheDocument();
-    const list = screen.getByLabelText("Filter by title");
+    const list = screen.getByTestId("text-search-input");
     expect(summary.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

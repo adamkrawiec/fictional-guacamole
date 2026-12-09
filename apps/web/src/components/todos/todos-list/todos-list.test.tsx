@@ -4,6 +4,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TodoDto } from "../todo-dto";
 import { TodosList } from "./todos-list";
 
+vi.mock("../../users/user-picker/user-select", () => ({
+  UserSelect: ({ label, onChange }: { label: string; onChange?: (id: string | null) => void }) => (
+    <label>
+      {label}
+      <select onChange={(event) => onChange?.(event.target.value || null)}>
+        <option value="">Anyone</option>
+        <option value="u1">Ada</option>
+        <option value="u2">Alan</option>
+      </select>
+    </label>
+  ),
+}));
+
 function mockFetch(result: Response | Error) {
   const fetchMock = vi.fn(() =>
     result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
@@ -176,7 +189,7 @@ describe("TodosList", () => {
     render(<TodosList />);
 
     await screen.findByRole("table");
-    await user.type(screen.getByLabelText("Title"), "Plan the trip");
+    await user.type(screen.getByTestId("form-title-input"), "Plan the trip");
     fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: "2026-12-24" } });
     await user.click(screen.getByRole("button", { name: "Add todo" }));
 
@@ -326,10 +339,10 @@ describe("TodosList", () => {
     it("shows the filter above the list", async () => {
       mockSearchableApi();
 
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
 
       expect(await screen.findByRole("table")).toBeInTheDocument();
-      expect(screen.getByLabelText("Filter by title")).toBeInTheDocument();
+      expect(screen.getByTestId("text-search-input")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
     });
 
@@ -344,10 +357,10 @@ describe("TodosList", () => {
       );
       vi.stubGlobal("fetch", fetchMock);
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
 
-      await user.type(screen.getByLabelText("Filter by title"), "DOG");
+      await user.type(screen.getByTestId("text-search-input"), "DOG");
       await user.click(screen.getByRole("button", { name: "Search" }));
 
       expect(screen.getByText("Loading todos…")).toBeInTheDocument();
@@ -365,14 +378,14 @@ describe("TodosList", () => {
     it("starts a new search from page 1", async () => {
       const fetchMock = mockSearchableApi();
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
       await user.click(screen.getByRole("button", { name: "Next" }));
       await waitFor(() =>
         expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=2", expect.anything()),
       );
 
-      await user.type(screen.getByLabelText("Filter by title"), "taxes");
+      await user.type(screen.getByTestId("text-search-input"), "taxes");
       await user.click(screen.getByRole("button", { name: "Search" }));
 
       await screen.findByRole("cell", { name: "File taxes" });
@@ -385,10 +398,10 @@ describe("TodosList", () => {
     it("says when nothing matches", async () => {
       mockSearchableApi();
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
 
-      await user.type(screen.getByLabelText("Filter by title"), "zebra");
+      await user.type(screen.getByTestId("text-search-input"), "zebra");
       await user.click(screen.getByRole("button", { name: "Search" }));
 
       expect(await screen.findByText('No todos match "zebra".')).toBeInTheDocument();
@@ -397,9 +410,9 @@ describe("TodosList", () => {
     it("searches again when the same phrase is submitted twice", async () => {
       const fetchMock = mockSearchableApi();
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
-      await user.type(screen.getByLabelText("Filter by title"), "dog");
+      await user.type(screen.getByTestId("text-search-input"), "dog");
 
       await user.click(screen.getByRole("button", { name: "Search" }));
       await screen.findByRole("cell", { name: "Walk the dog" });
@@ -413,17 +426,46 @@ describe("TodosList", () => {
     it("clears the filter with an empty search", async () => {
       const fetchMock = mockSearchableApi();
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
-      await user.type(screen.getByLabelText("Filter by title"), "dog");
+      await user.type(screen.getByTestId("text-search-input"), "dog");
       await user.click(screen.getByRole("button", { name: "Search" }));
       await screen.findByRole("cell", { name: "Walk the dog" });
 
-      await user.clear(screen.getByLabelText("Filter by title"));
+      await user.clear(screen.getByTestId("text-search-input"));
       await user.click(screen.getByRole("button", { name: "Search" }));
 
       expect(await screen.findByRole("cell", { name: "Buy groceries" })).toBeInTheDocument();
       expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=1", expect.anything());
+    });
+  });
+
+  describe("owner filter", () => {
+    it("shows the filter above the list", async () => {
+      render(<TodosList filters={["owner"]} />);
+
+      const filter = () => within(screen.getByTestId("todo-search-form"));
+
+      expect(filter().getByLabelText("Owner")).toBeInTheDocument();
+    });
+
+    it("filters todos by owner", async () => {
+      const user = userEvent.setup();
+      const fetchMock = mockFetch(Response.json(listBody(todos)));
+
+      render(<TodosList filters={["owner"]} />);
+      await screen.findByRole("table");
+
+      const filter = () => within(screen.getByTestId("todo-search-form"));
+      await user.selectOptions(filter().getByLabelText("Owner"), "u1");
+      await user.click(filter().getByRole("button", { name: "Search" }));
+
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          "/api/todos?page=1&ownerId=u1",
+          expect.anything(),
+        ),
+      );
     });
   });
 
@@ -435,18 +477,21 @@ describe("TodosList", () => {
     vi.stubGlobal("fetch", fetchMock);
     const onSearch = vi.fn();
     const user = userEvent.setup();
-    render(<TodosList onSearch={onSearch} />);
+    render(<TodosList filters={["title"]} onSearch={onSearch} />);
     await screen.findByRole("table");
 
     await user.click(screen.getByRole("button", { name: "Next" }));
     await screen.findByText("Page 2 of 2");
     expect(onSearch).not.toHaveBeenCalled();
 
-    await user.type(screen.getByLabelText("Filter by title"), "  dog  ");
+    await user.type(screen.getByTestId("text-search-input"), "  dog  ");
     await user.click(screen.getByRole("button", { name: "Search" }));
-    await user.clear(screen.getByLabelText("Filter by title"));
+    await user.clear(screen.getByTestId("text-search-input"));
     await user.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(onSearch.mock.calls).toEqual([["dog"], [""]]);
+    expect(onSearch.mock.calls).toEqual([
+      ["dog", ""],
+      ["", ""],
+    ]);
   });
 });

@@ -1,4 +1,4 @@
-import { SearchFilter } from "../../filters/search-filter";
+import { SearchForm } from "../../filters/search-form";
 
 type Props = {
   searching: boolean;
@@ -6,7 +6,5 @@ type Props = {
 };
 
 export function TodosFilter({ searching, onSubmit }: Props) {
-  return (
-    <SearchFilter label="Filter by title" name="title" searching={searching} onSubmit={onSubmit} />
-  );
+  return <SearchForm label="Title" name="title" searching={searching} onSubmit={onSubmit} />;
 }

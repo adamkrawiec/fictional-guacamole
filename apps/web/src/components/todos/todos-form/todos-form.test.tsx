@@ -23,7 +23,7 @@ function mockFetch(result: Response | Error) {
 
 async function fillIn(title: string, deadline = "2026-12-24") {
   const user = userEvent.setup();
-  if (title) await user.type(screen.getByLabelText("Title"), title);
+  if (title) await user.type(screen.getByTestId("form-title-input"), title);
   if (deadline)
     fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: deadline } });
   return user;
@@ -37,14 +37,14 @@ describe("TodosForm", () => {
   it("starts empty", () => {
     render(<TodosForm />);
 
-    expect(screen.getByLabelText("Title")).toHaveValue("");
+    expect(screen.getByTestId("form-title-input")).toHaveValue("");
     expect(screen.getByLabelText("Deadline")).toHaveValue("");
   });
 
   it("marks title and deadline as required", () => {
     render(<TodosForm />);
 
-    expect(screen.getByLabelText("Title")).toBeRequired();
+    expect(screen.getByTestId("form-title-input")).toBeRequired();
     expect(screen.getByLabelText("Deadline")).toBeRequired();
   });
 
@@ -63,7 +63,7 @@ describe("TodosForm", () => {
       body: JSON.stringify({ title: "Plan the trip", deadline: "2026-12-24", ownerId: null }),
     });
     expect(onSaved).toHaveBeenCalledWith(created);
-    expect(screen.getByLabelText("Title")).toHaveValue("");
+    expect(screen.getByTestId("form-title-input")).toHaveValue("");
     expect(screen.getByLabelText("Deadline")).toHaveValue("");
   });
 
@@ -97,7 +97,7 @@ describe("TodosForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       '"title" is not allowed to be empty',
     );
-    expect(screen.getByLabelText("Title")).toHaveValue("   x");
+    expect(screen.getByTestId("form-title-input")).toHaveValue("   x");
   });
 
   it("asks to sign in when the API responds with 401", async () => {

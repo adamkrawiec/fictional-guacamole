@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorAlert } from "../../alert/error-alert";
 import { Pagination } from "../../pagination/pagination";
 import type { TodoDto, TodoStatusFilter } from "../todo-dto";
-import { TodosFilter } from "../todos-filter/todos-filter";
+import { TodoSearchForm } from "../todos-filter/todo-search-form";
 import { TodosForm } from "../todos-form/todos-form";
 import { TodoRow } from "./components/todo-row";
 
@@ -25,16 +25,18 @@ type Props = {
   endpoint?: string;
   canAdd?: boolean;
   onTodosChanged?: () => void;
-  onSearch?: (title: string) => void;
+  onSearch?: (title: string, ownerId: string | null) => void;
   status?: TodoStatusFilter;
+  filters?: Array<string>;
 };
 
-type Query = { page: number; title: string; status?: TodoStatusFilter };
+type Query = { page: number; title: string; status?: TodoStatusFilter; ownerId?: string | null };
 
-const queryString = ({ page, title, status }: Query) => {
+const queryString = ({ page, title, status, ownerId }: Query) => {
   const params = new URLSearchParams({ page: String(page) });
   if (title) params.set("title", title);
   if (status) params.set("status", status);
+  if (ownerId) params.set("ownerId", ownerId);
   return params.toString();
 };
 
@@ -50,6 +52,7 @@ export function TodosList({
   onTodosChanged,
   onSearch,
   status,
+  filters = [],
 }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [query, setQuery] = useState<Query>({ page: 1, title: "", status });
@@ -112,15 +115,15 @@ export function TodosList({
     setQuery((current) => (current.status === status ? current : { ...current, page: 1, status }));
   }, [status]);
 
-  function search(title: string) {
+  function search(title: string, ownerId: string | null) {
     setState({ status: "loading" });
-    setQuery((current) => ({ ...current, page: 1, title }));
-    onSearch?.(title);
+    setQuery((current) => ({ ...current, page: 1, title, ownerId }));
+    onSearch?.(title, ownerId);
   }
 
   return (
     <>
-      <TodosFilter searching={state.status === "loading"} onSubmit={search} />
+      <TodoSearchForm searching={state.status === "loading"} onSubmit={search} filters={filters} />
       <TodosResults
         state={state}
         title={query.title}

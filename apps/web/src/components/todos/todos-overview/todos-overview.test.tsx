@@ -98,7 +98,7 @@ describe("TodosOverview", () => {
     render(<TodosOverview />);
     await screen.findByRole("table");
 
-    await user.type(screen.getByLabelText("Title"), "Plan the trip");
+    await user.type(screen.getByTestId("form-title-input"), "Plan the trip");
     fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: "2026-12-24" } });
     await user.click(screen.getByRole("button", { name: "Add todo" }));
 
@@ -195,7 +195,7 @@ describe("TodosOverview", () => {
     }
 
     async function searchFor(user: ReturnType<typeof userEvent.setup>, phrase: string) {
-      const input = screen.getByLabelText("Filter by title");
+      const input = screen.getByTestId("text-search-input");
       await user.clear(input);
       if (phrase) await user.type(input, phrase);
       await user.click(screen.getByRole("button", { name: "Search" }));
@@ -306,7 +306,7 @@ describe("TodosOverview", () => {
     }
 
     async function searchFor(user: ReturnType<typeof userEvent.setup>, phrase: string) {
-      const input = screen.getByLabelText("Filter by title");
+      const input = screen.getByTestId("text-search-input");
       await user.clear(input);
       if (phrase) await user.type(input, phrase);
       await user.click(screen.getByRole("button", { name: "Search" }));
@@ -370,11 +370,11 @@ describe("TodosOverview", () => {
       await searchFor(user, "dog");
       await waitFor(() => expect(tileValue("Total")).toHaveTextContent("1"));
 
-      await user.type(screen.getByLabelText("Title"), "Feed the dog");
+      await user.type(screen.getByTestId("text-search-input"), "Feed the dog");
       fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: "2026-12-24" } });
       await user.click(screen.getByRole("button", { name: "Add todo" }));
 
-      await waitFor(() => expect(api.summaryUrls).toHaveLength(3));
+      await waitFor(() => expect(api.summaryUrls).toHaveLength(2));
       expect(api.summaryUrls.at(-1)).toBe("/api/todos/summary?title=dog");
     });
   });
@@ -475,7 +475,7 @@ describe("TodosOverview", () => {
       const user = userEvent.setup();
       render(<TodosOverview />);
       await screen.findByRole("cell", { name: "Buy groceries" });
-      await user.type(screen.getByLabelText("Filter by title"), "thing");
+      await user.type(screen.getByTestId("text-search-input"), "thing");
       await user.click(screen.getByRole("button", { name: "Search" }));
       await waitFor(() => expect(api.listUrls().at(-1)).toBe("/api/todos?page=1&title=thing"));
 

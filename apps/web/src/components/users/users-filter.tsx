@@ -1,4 +1,4 @@
-import { SearchFilter } from "../filters/search-filter";
+import { SearchForm } from "../filters/search-form";
 
 type Props = {
   searching: boolean;
@@ -6,7 +6,5 @@ type Props = {
 };
 
 export function UsersFilter({ searching, onSubmit }: Props) {
-  return (
-    <SearchFilter label="Filter by name" name="name" searching={searching} onSubmit={onSubmit} />
-  );
+  return <SearchForm label="Name" name="name" searching={searching} onSubmit={onSubmit} />;
 }

@@ -8,9 +8,9 @@ describe("UsersFilter", () => {
     const onSubmit = vi.fn();
     render(<UsersFilter searching={false} onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText("Filter by name"), "ada{Enter}");
+    await userEvent.type(screen.getByTestId("text-search-input"), "ada{Enter}");
 
-    expect(screen.getByLabelText("Filter by name")).toHaveAttribute("name", "name");
+    expect(screen.getByTestId("text-search-input")).toHaveAttribute("name", "name");
     expect(onSubmit).toHaveBeenCalledWith("ada");
   });
 });

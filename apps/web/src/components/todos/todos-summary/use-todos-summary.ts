@@ -9,17 +9,29 @@ export type TodosSummaryState =
 type Options = {
   endpoint?: string;
   title?: string;
+  ownerId?: string | null;
 };
 
-const summaryUrl = (endpoint: string, title: string) =>
-  title
-    ? `${endpoint}${endpoint.includes("?") ? "&" : "?"}${new URLSearchParams({ title })}`
-    : endpoint;
+type Query = { title: string; ownerId?: string | null };
 
-export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }: Options = {}) {
+const queryString = ({ title, ownerId }: Query) => {
+  if (!title && !ownerId) return "";
+
+  const params = new URLSearchParams();
+  if (title) params.set("title", title);
+  if (ownerId) params.set("ownerId", ownerId);
+  return `?${params.toString()}`;
+};
+
+export function useTodosSummary({
+  endpoint = "/api/todos/summary",
+  title = "",
+  ownerId,
+}: Options = {}) {
   const [state, setState] = useState<TodosSummaryState>({ status: "loading" });
   const current = useRef<AbortController | null>(null);
   const titleRef = useRef(title);
+  const ownerIdRef = useRef(ownerId);
 
   const load = useCallback(async () => {
     current.current?.abort();
@@ -27,9 +39,12 @@ export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }:
     current.current = controller;
 
     try {
-      const res = await fetch(summaryUrl(endpoint, titleRef.current), {
-        signal: controller.signal,
-      });
+      const res = await fetch(
+        `${endpoint}${queryString({ title: titleRef.current, ownerId: ownerIdRef.current })}`,
+        {
+          signal: controller.signal,
+        },
+      );
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
       const summary = toTodoSummary(await res.json());
       if (!controller.signal.aborted) setState({ status: "success", summary });
@@ -41,9 +56,10 @@ export function useTodosSummary({ endpoint = "/api/todos/summary", title = "" }:
 
   useEffect(() => {
     titleRef.current = title;
+    ownerIdRef.current = ownerId;
     load();
     return () => current.current?.abort();
-  }, [title, load]);
+  }, [title, ownerId, load]);
 
   return { state, reload: load };
 }

@@ -8,7 +8,7 @@ type Props = {
   onSubmit: (phrase: string) => void;
 };
 
-export function SearchFilter({ label, name, searching, onSubmit }: Props) {
+export function SearchForm({ label, name, searching, onSubmit }: Props) {
   const [phrase, setPhrase] = useState("");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

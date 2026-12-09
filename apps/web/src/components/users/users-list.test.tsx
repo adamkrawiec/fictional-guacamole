@@ -254,7 +254,7 @@ describe("UsersList", () => {
       renderList();
 
       expect(await screen.findByRole("table")).toBeInTheDocument();
-      expect(screen.getByLabelText("Filter by name")).toBeInTheDocument();
+      expect(screen.getByTestId("text-search-input")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
     });
 
@@ -272,7 +272,7 @@ describe("UsersList", () => {
       renderList();
       await screen.findByRole("table");
 
-      await user.type(screen.getByLabelText("Filter by name"), "GRACE");
+      await user.type(screen.getByTestId("text-search-input"), "GRACE");
       await user.click(screen.getByRole("button", { name: "Search" }));
 
       expect(screen.getByText("Loading users…")).toBeInTheDocument();
@@ -291,7 +291,7 @@ describe("UsersList", () => {
       renderList();
       await screen.findByRole("table");
 
-      await user.type(screen.getByLabelText("Filter by name"), "zebra");
+      await user.type(screen.getByTestId("text-search-input"), "zebra");
       await user.click(screen.getByRole("button", { name: "Search" }));
 
       expect(await screen.findByText('No users match "zebra".')).toBeInTheDocument();
@@ -302,13 +302,13 @@ describe("UsersList", () => {
       const user = userEvent.setup();
       renderList();
       await screen.findByRole("table");
-      await user.type(screen.getByLabelText("Filter by name"), "ada");
+      await user.type(screen.getByTestId("text-search-input"), "ada");
 
       await user.click(screen.getByRole("button", { name: "Search" }));
       await screen.findByText("Ada Lovelace");
       await user.click(screen.getByRole("button", { name: "Search" }));
       await screen.findByText("Ada Lovelace");
-      await user.clear(screen.getByLabelText("Filter by name"));
+      await user.clear(screen.getByTestId("text-search-input"));
       await user.click(screen.getByRole("button", { name: "Search" }));
 
       expect(await screen.findByText("Alan Turing")).toBeInTheDocument();
