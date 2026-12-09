@@ -63,7 +63,7 @@ describe("UsersPage", () => {
     const user = userEvent.setup();
     renderUsersPage();
 
-    await user.type(await screen.findByLabelText("Name"), "Grace");
+    await user.type(await screen.getByTestId("user-form-name-input"), "Grace");
     await user.type(screen.getByLabelText("Email"), "grace@example.com");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -89,7 +89,7 @@ describe("UsersPage", () => {
     renderUsersPage();
     await screen.findByText("Alan");
 
-    await user.type(screen.getByLabelText("Filter by name"), "ala");
+    await user.type(screen.getByTestId("user-form-name-input"), "ala");
     await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByText("Alan")).toBeInTheDocument();

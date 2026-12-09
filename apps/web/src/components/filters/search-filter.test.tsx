@@ -1,26 +1,26 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { SearchFilter } from "./search-filter";
+import { SearchForm } from "./search-form";
 
 const renderFilter = (props: { searching?: boolean; onSubmit?: (phrase: string) => void } = {}) =>
   render(
-    <SearchFilter
-      label="Filter by name"
+    <SearchForm
+      label="Name"
       name="name"
       searching={props.searching ?? false}
       onSubmit={props.onSubmit ?? (() => {})}
     />,
   );
 
-describe("SearchFilter", () => {
+describe("SearchForm", () => {
   it("submits the trimmed phrase with the Search button or Enter", async () => {
     const onSubmit = vi.fn();
     renderFilter({ onSubmit });
 
-    await userEvent.type(screen.getByLabelText("Filter by name"), "  Ada  ");
+    await userEvent.type(screen.getByTestId("text-search-input"), "  Ada  ");
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
-    await userEvent.type(screen.getByLabelText("Filter by name"), "{Enter}");
+    await userEvent.type(screen.getByTestId("text-search-input"), "{Enter}");
 
     expect(onSubmit).toHaveBeenNthCalledWith(1, "Ada");
     expect(onSubmit).toHaveBeenNthCalledWith(2, "Ada");

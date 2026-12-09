@@ -83,6 +83,7 @@ export function UserForm({ endpoint, method = "POST", initialValues, onSaved }: 
           name="name"
           type="text"
           autoComplete="name"
+          data-testid="user-form-name-input"
           value={values.name}
           onChange={setField("name")}
           className={inputClass}

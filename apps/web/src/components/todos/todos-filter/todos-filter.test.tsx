@@ -8,7 +8,7 @@ describe("TodosFilter", () => {
     const onSubmit = vi.fn();
     render(<TodosFilter searching={false} onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText("Filter by title"), "  Milk  ");
+    await userEvent.type(screen.getByTestId("text-search-input"), "  Milk  ");
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
 
     expect(onSubmit).toHaveBeenCalledWith("Milk");
@@ -18,7 +18,7 @@ describe("TodosFilter", () => {
     const onSubmit = vi.fn();
     render(<TodosFilter searching={false} onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText("Filter by title"), "milk{Enter}");
+    await userEvent.type(screen.getByTestId("text-search-input"), "milk{Enter}");
 
     expect(onSubmit).toHaveBeenCalledWith("milk");
   });

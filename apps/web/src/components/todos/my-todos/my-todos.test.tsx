@@ -88,7 +88,7 @@ describe("MyTodos", () => {
     render(<MyTodos />);
     await screen.findByRole("cell", { name: "Walk" });
 
-    await user.type(screen.getByLabelText("Filter by title"), "milk");
+    await user.type(screen.getByTestId("text-search-input"), "milk");
     await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByRole("cell", { name: "Buy milk" })).toBeInTheDocument();
