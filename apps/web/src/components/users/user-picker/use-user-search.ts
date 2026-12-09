@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { searchUsers } from "../../../api/users";
 import type { PickerUser, UserSearchStatus } from "./user-picker";
 
 type Options = {
@@ -7,9 +8,6 @@ type Options = {
 };
 
 type Search = { status: UserSearchStatus; users: PickerUser[] };
-
-const searchUrl = (endpoint: string, name: string) =>
-  `${endpoint}${endpoint.includes("?") ? "&" : "?"}${new URLSearchParams({ name })}`;
 
 export function useUserSearch(
   endpoint: string,
@@ -30,11 +28,9 @@ export function useUserSearch(
     setSearch({ status: "loading", users: [] });
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(searchUrl(endpoint, name), { signal: controller.signal });
-        if (!res.ok) throw new Error(`API responded with ${res.status}`);
-        const data: { users: PickerUser[] } = await res.json();
+        const users = await searchUsers(endpoint, name, controller.signal);
         if (controller.signal.aborted) return;
-        setSearch({ status: "success", users: data.users });
+        setSearch({ status: "success", users });
       } catch {
         if (!controller.signal.aborted) setSearch({ status: "error", users: [] });
       }

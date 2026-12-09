@@ -1,5 +1,5 @@
+import type { TodoDto } from "../../../../api/todo-dto";
 import avatarPlaceholder from "../../../../assets/avatar-placeholder.jpg";
-import type { TodoDto } from "../../todo-dto";
 import { StatusBadge } from "./status-badge";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });

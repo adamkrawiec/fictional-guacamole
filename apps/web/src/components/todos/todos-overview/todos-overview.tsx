@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { TodoStatusFilter } from "../todo-dto";
+import type { TodoStatusFilter } from "../../../api/todo-dto";
 import { TodosList } from "../todos-list/todos-list";
 import { TodosSummary } from "../todos-summary/todos-summary";
 import { useTodosSummary } from "../todos-summary/use-todos-summary";
