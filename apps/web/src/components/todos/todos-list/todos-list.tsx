@@ -27,6 +27,7 @@ type Props = {
   onTodosChanged?: () => void;
   onSearch?: (title: string, ownerId: string | null) => void;
   status?: TodoStatusFilter;
+  filters?: Array<string>;
 };
 
 type Query = { page: number; title: string; status?: TodoStatusFilter; ownerId?: string | null };
@@ -51,6 +52,7 @@ export function TodosList({
   onTodosChanged,
   onSearch,
   status,
+  filters = [],
 }: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [query, setQuery] = useState<Query>({ page: 1, title: "", status });
@@ -121,7 +123,7 @@ export function TodosList({
 
   return (
     <>
-      <TodoSearchForm searching={state.status === "loading"} onSubmit={search} />
+      <TodoSearchForm searching={state.status === "loading"} onSubmit={search} filters={filters} />
       <TodosResults
         state={state}
         title={query.title}

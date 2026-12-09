@@ -339,7 +339,7 @@ describe("TodosList", () => {
     it("shows the filter above the list", async () => {
       mockSearchableApi();
 
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
 
       expect(await screen.findByRole("table")).toBeInTheDocument();
       expect(screen.getByTestId("text-search-input")).toBeInTheDocument();
@@ -357,7 +357,7 @@ describe("TodosList", () => {
       );
       vi.stubGlobal("fetch", fetchMock);
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
 
       await user.type(screen.getByTestId("text-search-input"), "DOG");
@@ -378,7 +378,7 @@ describe("TodosList", () => {
     it("starts a new search from page 1", async () => {
       const fetchMock = mockSearchableApi();
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
       await user.click(screen.getByRole("button", { name: "Next" }));
       await waitFor(() =>
@@ -398,7 +398,7 @@ describe("TodosList", () => {
     it("says when nothing matches", async () => {
       mockSearchableApi();
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
 
       await user.type(screen.getByTestId("text-search-input"), "zebra");
@@ -410,7 +410,7 @@ describe("TodosList", () => {
     it("searches again when the same phrase is submitted twice", async () => {
       const fetchMock = mockSearchableApi();
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
       await user.type(screen.getByTestId("text-search-input"), "dog");
 
@@ -426,7 +426,7 @@ describe("TodosList", () => {
     it("clears the filter with an empty search", async () => {
       const fetchMock = mockSearchableApi();
       const user = userEvent.setup();
-      render(<TodosList />);
+      render(<TodosList filters={["title"]} />);
       await screen.findByRole("table");
       await user.type(screen.getByTestId("text-search-input"), "dog");
       await user.click(screen.getByRole("button", { name: "Search" }));
@@ -441,33 +441,19 @@ describe("TodosList", () => {
   });
 
   describe("owner filter", () => {
-    function mockSearchableApi() {
-      const fetchMock = vi.fn(async (url: string) => {
-        const ownerId = new URL(url, "http://localhost").searchParams.get("ownerId");
-        const page = Number(new URL(url, "http://localhost").searchParams.get("page"));
-
-        const matches = todos.filter((todo) =>
-          todo.owner.id.toLowerCase() === ownerId,
-        );
-        return Response.json(listBody(matches));
-      });
-      vi.stubGlobal("fetch", fetchMock);
-      return fetchMock;
-    }; 
-
     it("shows the filter above the list", async () => {
-      render(<TodosList />);
+      render(<TodosList filters={["owner"]} />);
 
       const filter = () => within(screen.getByTestId("todo-search-form"));
-  
+
       expect(filter().getByLabelText("Owner")).toBeInTheDocument();
     });
-    
-    it("filters todos by owner", async() => {
+
+    it("filters todos by owner", async () => {
       const user = userEvent.setup();
       const fetchMock = mockFetch(Response.json(listBody(todos)));
-      
-      render(<TodosList />);
+
+      render(<TodosList filters={["owner"]} />);
       await screen.findByRole("table");
 
       const filter = () => within(screen.getByTestId("todo-search-form"));
@@ -475,10 +461,13 @@ describe("TodosList", () => {
       await user.click(filter().getByRole("button", { name: "Search" }));
 
       await waitFor(() =>
-        expect(fetchMock).toHaveBeenLastCalledWith("/api/todos?page=1&ownerId=u1", expect.anything())
-      )
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          "/api/todos?page=1&ownerId=u1",
+          expect.anything(),
+        ),
+      );
     });
-  })
+  });
 
   it("emits the applied title when searching, and not when paging", async () => {
     const fetchMock = vi.fn(async (url: string) => {
@@ -488,7 +477,7 @@ describe("TodosList", () => {
     vi.stubGlobal("fetch", fetchMock);
     const onSearch = vi.fn();
     const user = userEvent.setup();
-    render(<TodosList onSearch={onSearch} />);
+    render(<TodosList filters={["title"]} onSearch={onSearch} />);
     await screen.findByRole("table");
 
     await user.click(screen.getByRole("button", { name: "Next" }));

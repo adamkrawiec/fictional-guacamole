@@ -17,7 +17,13 @@ export function TodosOverview() {
   return (
     <>
       <TodosSummary state={state} selectedStatus={status} onSelect={setStatus} />
-      <TodosList canAdd status={status} onTodosChanged={reload} onSearch={onSearch} />
+      <TodosList
+        canAdd
+        status={status}
+        filters={["title", "owner"]}
+        onTodosChanged={reload}
+        onSearch={onSearch}
+      />
     </>
   );
 }

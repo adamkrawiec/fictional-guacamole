@@ -5,9 +5,10 @@ import { UserSelect } from "../../users/user-picker/user-select";
 type Props = {
   searching: boolean;
   onSubmit: (phrase: string, userId: string | null) => void;
+  filters: Array<string>;
 };
 
-export function TodoSearchForm({ searching, onSubmit }: Props) {
+export function TodoSearchForm({ searching, onSubmit, filters }: Props) {
   const [phrase, setPhrase] = useState("");
   const [user, setUser] = useState<string | null>("");
 
@@ -22,8 +23,12 @@ export function TodoSearchForm({ searching, onSubmit }: Props) {
   return (
     <search className="mb-6 block">
       <form onSubmit={handleSubmit} className="flex items-end gap-3" data-testid="todo-search-form">
-        <TextFilter label="Title" name="title" value={phrase} onChange={setPhrase} />
-        <UserSelect label="Owner" name="owner" value={user} onChange={setOwnerId} />
+        {filters.includes("title") && (
+          <TextFilter label="Title" name="title" value={phrase} onChange={setPhrase} />
+        )}
+        {filters.includes("owner") && (
+          <UserSelect label="Owner" name="owner" value={user} onChange={setOwnerId} />
+        )}
         <button
           type="submit"
           disabled={searching}
