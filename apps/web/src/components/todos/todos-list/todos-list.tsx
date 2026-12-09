@@ -29,13 +29,13 @@ type Props = {
   status?: TodoStatusFilter;
 };
 
-type Query = { page: number; title: string; status?: TodoStatusFilter, ownerId?: string | null };
+type Query = { page: number; title: string; status?: TodoStatusFilter; ownerId?: string | null };
 
 const queryString = ({ page, title, status, ownerId }: Query) => {
   const params = new URLSearchParams({ page: String(page) });
   if (title) params.set("title", title);
   if (status) params.set("status", status);
-  if (ownerId) params.set("ownerId", ownerId)
+  if (ownerId) params.set("ownerId", ownerId);
   return params.toString();
 };
 

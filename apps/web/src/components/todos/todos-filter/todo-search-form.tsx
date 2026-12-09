@@ -9,7 +9,7 @@ type Props = {
 
 export function TodoSearchForm({ searching, onSubmit }: Props) {
   const [phrase, setPhrase] = useState("");
-  const [user, setUser] = useState<string | null>("")
+  const [user, setUser] = useState<string | null>("");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -21,9 +21,9 @@ export function TodoSearchForm({ searching, onSubmit }: Props) {
   };
   return (
     <search className="mb-6 block">
-      <form onSubmit={handleSubmit} className="flex items-end gap-3">
+      <form onSubmit={handleSubmit} className="flex items-end gap-3" data-testid="todo-search-form">
         <TextFilter label="Title" name="title" value={phrase} onChange={setPhrase} />
-        <UserSelect label="Owner" name="owner"  value={user} onChange={setOwnerId} />
+        <UserSelect label="Owner" name="owner" value={user} onChange={setOwnerId} />
         <button
           type="submit"
           disabled={searching}

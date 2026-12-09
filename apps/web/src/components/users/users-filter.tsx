@@ -6,7 +6,5 @@ type Props = {
 };
 
 export function UsersFilter({ searching, onSubmit }: Props) {
-  return (
-    <SearchForm label="Name" name="name" searching={searching} onSubmit={onSubmit} />
-  );
+  return <SearchForm label="Name" name="name" searching={searching} onSubmit={onSubmit} />;
 }

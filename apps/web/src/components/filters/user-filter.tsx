@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { UserSelect } from "../users/user-picker/user-select";
 
 type Props = {
@@ -9,7 +8,5 @@ type Props = {
 };
 
 export function UserFilter({ label, name, value, onChange }: Props) {
-  return (
-    <UserSelect name={name} label={label} value={value} onChange={onChange} />
-  );
+  return <UserSelect name={name} label={label} value={value} onChange={onChange} />;
 }

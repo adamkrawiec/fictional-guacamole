@@ -14,14 +14,13 @@ export type TodoFilters = {
   status?: TodoStatusFilter;
 };
 
-
 const filtersSchema = Joi.object<TodoFilters>({
   title: Joi.string().trim().allow(""),
   status: Joi.string()
     .trim()
     .valid(...TODO_STATUS_FILTERS)
     .allow(""),
-  ownerId: Joi.string().allow("")
+  ownerId: Joi.string().allow(""),
 }).unknown(true);
 
 export type ParsedTodoFilters = { ok: true; value: TodoFilters } | { ok: false; error: string };
@@ -34,7 +33,8 @@ export function parseTodoFilters(query: unknown): ParsedTodoFilters {
     value: {
       title: value.title || undefined,
       status: value.status || undefined,
-      ownerId: value.ownerId || undefined },
+      ownerId: value.ownerId || undefined,
+    },
   };
 }
 

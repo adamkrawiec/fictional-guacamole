@@ -9,21 +9,25 @@ export type TodosSummaryState =
 type Options = {
   endpoint?: string;
   title?: string;
-  ownerId?: string | null
+  ownerId?: string | null;
 };
 
 type Query = { title: string; ownerId?: string | null };
 
 const queryString = ({ title, ownerId }: Query) => {
-  if(!title && ! ownerId) return ""
+  if (!title && !ownerId) return "";
 
   const params = new URLSearchParams();
   if (title) params.set("title", title);
-  if (ownerId) params.set("ownerId", ownerId)
+  if (ownerId) params.set("ownerId", ownerId);
   return `?${params.toString()}`;
 };
 
-export function useTodosSummary({ endpoint = "/api/todos/summary", title = "", ownerId }: Options = {}) {
+export function useTodosSummary({
+  endpoint = "/api/todos/summary",
+  title = "",
+  ownerId,
+}: Options = {}) {
   const [state, setState] = useState<TodosSummaryState>({ status: "loading" });
   const current = useRef<AbortController | null>(null);
   const titleRef = useRef(title);
@@ -35,9 +39,12 @@ export function useTodosSummary({ endpoint = "/api/todos/summary", title = "", o
     current.current = controller;
 
     try {
-      const res = await fetch(`${endpoint}${queryString({ title: titleRef.current, ownerId: ownerIdRef.current })}`, {
-        signal: controller.signal,
-      });
+      const res = await fetch(
+        `${endpoint}${queryString({ title: titleRef.current, ownerId: ownerIdRef.current })}`,
+        {
+          signal: controller.signal,
+        },
+      );
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
       const summary = toTodoSummary(await res.json());
       if (!controller.signal.aborted) setState({ status: "success", summary });
