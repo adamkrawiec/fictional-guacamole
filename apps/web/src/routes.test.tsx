@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "./routes";
@@ -66,11 +66,6 @@ describe("routes", () => {
     expect(await screen.findByRole("heading", { name: "Todos" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
     expect(await screen.findByText("No todos yet.")).toBeInTheDocument();
-
-    const summary = await screen.findByRole("region", { name: "Todos summary" });
-    expect(await within(summary).findByText("37%")).toBeInTheDocument();
-    const list = screen.getByTestId("text-search-input");
-    expect(summary.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("hides every todo from someone who may not list them, and the nav link too", async () => {

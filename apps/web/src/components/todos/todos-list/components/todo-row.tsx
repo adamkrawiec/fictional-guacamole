@@ -16,6 +16,7 @@ export function TodoRow({ todo, onStatusClick, pending = false }: Props) {
   return (
     <tr>
       <td
+        data-testid="todo-row-title"
         className={
           completed
             ? "py-2 pr-4 text-slate-400 line-through dark:text-slate-500"
@@ -34,7 +35,9 @@ export function TodoRow({ todo, onStatusClick, pending = false }: Props) {
             loading="lazy"
             className="size-8 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
           />
-          <p className="pl-2 my-auto">{todo.owner.name}</p>
+          <p className="pl-2 my-auto" data-testid="todo-row-owner">
+            {todo.owner.name}
+          </p>
         </div>
       </td>
       <td className="py-2 pr-4">
@@ -50,7 +53,7 @@ export function TodoRow({ todo, onStatusClick, pending = false }: Props) {
         />
       </td>
       <td className="py-2 whitespace-nowrap text-slate-500 dark:text-slate-400">
-        <time dateTime={todo.deadline.slice(0, 10)}>
+        <time dateTime={todo.deadline.slice(0, 10)} data-testid="todo-row-deadline">
           {dateFormat.format(new Date(todo.deadline))}
         </time>
       </td>

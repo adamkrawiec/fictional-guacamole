@@ -1,111 +1,98 @@
 import { render, screen } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { describe, expect, it, vi } from "vitest";
+import { lastProps } from "../../test/props";
+import { EditUserLink } from "./edit-user-link";
+import { useUser } from "./use-user";
+import { UserLoadStatus } from "./user-load-status";
 import { UserProfile } from "./user-profile";
 
-function mockFetch(handler: (url: string) => Response | Error) {
-  const fetchMock = vi.fn(async (url: string) => {
-    const result = handler(url);
-    if (result instanceof Error) throw result;
-    return result;
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
+vi.mock("./use-user", () => ({ useUser: vi.fn() }));
+vi.mock("./edit-user-link", () => ({ EditUserLink: vi.fn(() => null) }));
+vi.mock("./user-load-status", () => ({ UserLoadStatus: vi.fn(() => null) }));
 
-// The component reads :id from the URL, so it needs a router around it
+const ada = { id: "u1", name: "Ada Lovelace", email: "ada@example.com" };
+
 function renderAt(path: string) {
-  const router = createMemoryRouter([{ path: "/users/:id", element: <UserProfile /> }], {
-    initialEntries: [path],
-  });
-  render(<RouterProvider router={router} />);
-  return router;
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/users/:id" element={<UserProfile />} />
+      </Routes>
+    </MemoryRouter>,
+  );
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("UserProfile", () => {
-  it("fetches the user from the id in the URL and shows only name and email", async () => {
-    const fetchMock = mockFetch(() =>
-      Response.json({
-        user: { id: "u1", name: "Ada Lovelace", email: "ada@example.com", role: "admin" },
-      }),
-    );
+  it("loads the user from the id in the URL", () => {
+    vi.mocked(useUser).mockReturnValue({ status: "loading" });
 
     renderAt("/users/u1");
 
-    expect(screen.getByText("Loading user…")).toBeInTheDocument();
-    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
-    expect(screen.getByText("ada@example.com")).toBeInTheDocument();
-    expect(screen.queryByText("admin")).not.toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("/api/users/u1", expect.anything());
+    expect(useUser).toHaveBeenCalledWith("u1");
   });
 
-  it("loads the new user when the id in the URL changes", async () => {
-    const fetchMock = mockFetch((url) =>
-      Response.json({
-        user: url.endsWith("/u2")
-          ? { name: "Alan", email: "alan@example.com" }
-          : { name: "Ada", email: "ada@example.com" },
-      }),
-    );
-    const router = renderAt("/users/u1");
-    expect(await screen.findByText("Ada")).toBeInTheDocument();
+  it.each([{ status: "loading" as const }, { status: "error" as const, error: "User not found" }])(
+    "leaves the $status state to UserLoadStatus",
+    (state) => {
+      vi.mocked(useUser).mockReturnValue(state);
 
-    await router.navigate("/users/u2");
+      renderAt("/users/u1");
 
-    expect(await screen.findByText("Alan")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("/api/users/u2", expect.anything());
-  });
+      expect(lastProps(UserLoadStatus)).toEqual({ state });
+      expect(screen.queryByTestId("user-profile-name")).not.toBeInTheDocument();
+    },
+  );
 
-  it.each([
-    [404, "User not found"],
-    [401, "Sign in to see this user"],
-    [500, "API responded with 500"],
-  ])("shows a message when the API answers %i", async (status, message) => {
-    mockFetch(() => Response.json({ error: "x" }, { status }));
+  it("shows the name and the email", () => {
+    vi.mocked(useUser).mockReturnValue({ status: "success", user: ada });
 
     renderAt("/users/u1");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByTestId("user-profile-name")).toHaveTextContent("Ada Lovelace");
+    expect(screen.getByTestId("user-profile-email")).toHaveTextContent("ada@example.com");
+    expect(UserLoadStatus).not.toHaveBeenCalled();
   });
 
-  it("shows an error when the request fails", async () => {
-    mockFetch(() => new TypeError("Failed to fetch"));
+  it("shows a dash for an empty name", () => {
+    vi.mocked(useUser).mockReturnValue({ status: "success", user: { ...ada, name: "" } });
 
     renderAt("/users/u1");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to fetch");
+    expect(screen.getByTestId("user-profile-name")).toHaveTextContent("—");
   });
 
-  it("shows an edit link when the API sends editPath, and none otherwise", async () => {
-    mockFetch((url) =>
-      Response.json({
-        user: url.endsWith("/u1")
-          ? { name: "Ada", email: "ada@example.com", editPath: "/users/u1/edit" }
-          : { name: "Alan", email: "alan@example.com" },
-      }),
-    );
-    const router = renderAt("/users/u1");
-
-    expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute(
-      "href",
-      "/users/u1/edit",
-    );
-
-    await router.navigate("/users/u2");
-
-    expect(await screen.findByText("Alan")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
-  });
-
-  it("shows a dash for an empty name", async () => {
-    mockFetch(() => Response.json({ user: { name: "", email: "ada@example.com" } }));
+  it("shows an edit link with text when the API sends editPath", () => {
+    vi.mocked(useUser).mockReturnValue({
+      status: "success",
+      user: { ...ada, editPath: "/users/u1/edit" },
+    });
 
     renderAt("/users/u1");
 
-    expect(await screen.findByText("—")).toBeInTheDocument();
+    expect(lastProps(EditUserLink)).toEqual({
+      to: "/users/u1/edit",
+      userLabel: "Ada Lovelace",
+      withText: true,
+    });
+  });
+
+  it("labels the edit link with the email when there's no name", () => {
+    vi.mocked(useUser).mockReturnValue({
+      status: "success",
+      user: { ...ada, name: "", editPath: "/users/u1/edit" },
+    });
+
+    renderAt("/users/u1");
+
+    expect(lastProps(EditUserLink).userLabel).toBe("ada@example.com");
+  });
+
+  it("shows no edit link without editPath", () => {
+    vi.mocked(useUser).mockReturnValue({ status: "success", user: ada });
+
+    renderAt("/users/u1");
+
+    expect(EditUserLink).not.toHaveBeenCalled();
   });
 });

@@ -82,6 +82,7 @@ export function UserForm({ endpoint, method = "POST", initialValues, onSaved }: 
         <input
           name="email"
           type="email"
+          data-testid="user-form-email-input"
           required
           autoComplete="email"
           value={values.email}
@@ -110,6 +111,7 @@ export function UserForm({ endpoint, method = "POST", initialValues, onSaved }: 
 
       <button
         type="submit"
+        data-testid="user-form-submit"
         disabled={saving}
         className="w-full rounded-lg bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-300"
       >

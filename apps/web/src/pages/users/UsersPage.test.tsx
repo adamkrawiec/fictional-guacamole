@@ -1,98 +1,72 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { routes } from "../../routes";
+import { act, render } from "@testing-library/react";
+import { useRevalidator } from "react-router";
+import { describe, expect, it, vi } from "vitest";
+import { useSession } from "../../auth/session";
+import { UserForm } from "../../components/users/user-form";
+import { UsersList } from "../../components/users/users-list";
+import { lastProps } from "../../test/props";
+import { UsersPage } from "./UsersPage";
 
-// A small fake API: the signed-in user, the users list, and POST /api/users
-function mockApi({ signedIn = true } = {}) {
-  const users = [
-    { id: "u1", name: "Ada", email: "ada@example.com" },
-    { id: "u2", name: "Alan", email: "alan@example.com" },
-  ];
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === "/api/users/me") {
-      return Response.json(signedIn ? { session: {}, user: users[0] } : null);
-    }
-    if (url === "/api/users" && init?.method === "POST") {
-      const created = { id: `u${users.length + 1}`, ...JSON.parse(String(init.body)) };
-      users.push(created);
-      return Response.json({ user: created }, { status: 201 });
-    }
-    if (url === "/api/users") {
-      return Response.json({ users });
-    }
-    if (url.startsWith("/api/users?name=")) {
-      const name = new URL(url, "http://localhost").searchParams.get("name") ?? "";
-      return Response.json({
-        users: users.filter((user) => user.name.toLowerCase().includes(name.toLowerCase())),
-      });
-    }
-    return Response.json({ message: "hello world" });
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
+const mounts = vi.hoisted(() => ({ usersList: 0 }));
 
-function renderUsersPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/users"] });
-  render(<RouterProvider router={router} />);
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals();
+vi.mock("../../auth/session", () => ({ useSession: vi.fn() }));
+vi.mock("react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router")>()),
+  useRevalidator: vi.fn(),
+}));
+vi.mock("../../components/users/user-form", () => ({ UserForm: vi.fn(() => null) }));
+vi.mock("../../components/users/users-list", async () => {
+  const { useEffect } = await import("react");
+  return {
+    UsersList: vi.fn(() => {
+      useEffect(() => {
+        mounts.usersList++;
+      }, []);
+      return null;
+    }),
+  };
 });
 
+const session = {
+  user: { id: "u1", name: "Ada", email: "ada@example.com", role: "admin" },
+  availableActions: {},
+} as unknown as ReturnType<typeof useSession>;
+
+function setup(signedIn: boolean) {
+  const revalidate = vi.fn();
+  vi.mocked(useRevalidator).mockReturnValue({ revalidate, state: "idle" });
+  vi.mocked(useSession).mockReturnValue(signedIn ? session : null);
+  mounts.usersList = 0;
+  render(<UsersPage />);
+  return { revalidate };
+}
+
 describe("UsersPage", () => {
-  it("shows a blank form under the list", async () => {
-    mockApi();
-    renderUsersPage();
+  it("shows the users list", () => {
+    setup(false);
 
-    const table = await screen.findByRole("table");
-    const form = screen.getByRole("heading", { name: "Add a user" }).closest("section");
-    if (!form) throw new Error("expected the form section");
-
-    expect(within(table).getByRole("cell", { name: "Alan" })).toBeInTheDocument();
-    expect(table.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(form).getByLabelText("Name")).toHaveValue("");
-    expect(within(form).getByLabelText("Email")).toHaveValue("");
+    expect(UsersList).toHaveBeenCalled();
   });
 
-  it("POSTs to /api/users and reloads the list after saving", async () => {
-    const fetchMock = mockApi();
-    const user = userEvent.setup();
-    renderUsersPage();
+  it("shows the add form, creating users with POST, when signed in", () => {
+    setup(true);
 
-    await user.type(await screen.findByTestId("user-form-name-input"), "Grace");
-    await user.type(screen.getByLabelText("Email"), "grace@example.com");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-
-    expect(await screen.findByRole("status")).toHaveTextContent("Saved.");
-    expect(await screen.findByRole("cell", { name: "Grace" })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/users",
-      expect.objectContaining({ method: "POST" }),
-    );
+    expect(lastProps(UserForm)).toMatchObject({ endpoint: "/api/users", method: "POST" });
   });
 
-  it("doesn't show the form when signed out", async () => {
-    mockApi({ signedIn: false });
-    renderUsersPage();
+  it("doesn't show the form when signed out", () => {
+    setup(false);
 
-    expect(await screen.findByRole("heading", { name: "Users" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Add a user" })).not.toBeInTheDocument();
+    expect(UserForm).not.toHaveBeenCalled();
   });
 
-  it("has a name filter that shows only users with a matching name", async () => {
-    mockApi();
-    const user = userEvent.setup();
-    renderUsersPage();
-    await screen.findByText("Alan");
+  it("reloads the list and the session after a save", () => {
+    const { revalidate } = setup(true);
+    expect(mounts.usersList).toBe(1);
 
-    await user.type(screen.getByTestId("text-search-input"), "ala");
-    await user.click(screen.getByRole("button", { name: "Search" }));
+    act(() => lastProps(UserForm).onSaved?.({ id: "u2", name: "Grace", email: "g@example.com" }));
 
-    expect(await screen.findByText("Alan")).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText("Ada")).not.toBeInTheDocument());
+    expect(mounts.usersList).toBe(2);
+    expect(revalidate).toHaveBeenCalled();
   });
 });

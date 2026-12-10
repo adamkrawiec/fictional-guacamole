@@ -85,7 +85,14 @@ type UsersResultsProps = {
 
 function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: UsersResultsProps) {
   if (state.status === "loading") {
-    return <p className="animate-pulse text-slate-500 dark:text-slate-400">Loading users…</p>;
+    return (
+      <p
+        data-testid="users-list-loading"
+        className="animate-pulse text-slate-500 dark:text-slate-400"
+      >
+        Loading users…
+      </p>
+    );
   }
 
   if (state.status === "error") {
@@ -94,7 +101,7 @@ function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: Us
 
   if (state.users.length === 0) {
     return (
-      <p className="text-slate-500 dark:text-slate-400">
+      <p data-testid="users-list-empty" className="text-slate-500 dark:text-slate-400">
         {name ? `No users match "${name}".` : "No users yet."}
       </p>
     );
@@ -122,11 +129,12 @@ function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: Us
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
           {state.users.map((user) => (
-            <tr key={user.id}>
+            <tr key={user.id} data-testid="users-list-row">
               <td className="py-2 pr-3">
                 {/* Everyone gets the placeholder for now. alt="" because the name is right next to
                   it: screen readers would only repeat it. */}
                 <img
+                  data-testid="users-list-avatar"
                   src={avatarPlaceholder}
                   alt=""
                   width={32}
@@ -135,7 +143,7 @@ function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: Us
                   className="size-8 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
                 />
               </td>
-              <td className="py-2 pr-4">
+              <td className="py-2 pr-4" data-testid="users-list-name">
                 {/* A link only when the API says the profile may be opened (showPath) */}
                 {user.showPath ? (
                   <Link
@@ -148,7 +156,9 @@ function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: Us
                   user.name || "(no name)"
                 )}
               </td>
-              <td className="py-2 pr-4">{user.email}</td>
+              <td className="py-2 pr-4" data-testid="users-list-email">
+                {user.email}
+              </td>
               <td className="py-2 text-right whitespace-nowrap">
                 {user.editPath && (
                   <EditUserLink to={user.editPath} userLabel={user.name || user.email} />

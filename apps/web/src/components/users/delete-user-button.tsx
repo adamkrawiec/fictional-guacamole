@@ -41,6 +41,7 @@ export function DeleteUserButton({ endpoint, userLabel, onDeleted, onError }: Pr
   return (
     <button
       type="button"
+      data-testid="delete-user-button"
       onClick={handleClick}
       disabled={deleting}
       aria-label={label}

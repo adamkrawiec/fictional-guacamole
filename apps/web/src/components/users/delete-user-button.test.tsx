@@ -1,15 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../api/client";
+import { deleteUser } from "../../api/users";
 import { DeleteUserButton } from "./delete-user-button";
 
-function setup({ confirm = true, response }: { confirm?: boolean; response?: Response | Error }) {
+vi.mock("../../api/users", () => ({ deleteUser: vi.fn() }));
+
+function setup({ confirm = true }: { confirm?: boolean } = {}) {
   vi.spyOn(window, "confirm").mockReturnValue(confirm);
-  const fetchMock = vi.fn(async () => {
-    if (response instanceof Error) throw response;
-    return response ?? new Response(null, { status: 204 });
-  });
-  vi.stubGlobal("fetch", fetchMock);
   const onDeleted = vi.fn();
   const onError = vi.fn();
   render(
@@ -20,58 +19,62 @@ function setup({ confirm = true, response }: { confirm?: boolean; response?: Res
       onError={onError}
     />,
   );
-  return { fetchMock, onDeleted, onError, user: userEvent.setup() };
+  return { onDeleted, onError, button: screen.getByTestId("delete-user-button") };
 }
 
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe("DeleteUserButton", () => {
   it("is an icon button labelled for screen readers", () => {
-    setup({});
+    const { button } = setup();
 
-    const button = screen.getByRole("button", { name: "Delete Ada" });
-
+    expect(button).toHaveAttribute("aria-label", "Delete Ada");
     expect(button).toHaveAttribute("title", "Delete Ada");
   });
 
-  it("asks first, then sends DELETE to the endpoint", async () => {
-    const { fetchMock, onDeleted, user } = setup({});
+  it("asks first, then deletes through the endpoint it is given", async () => {
+    vi.mocked(deleteUser).mockResolvedValue();
+    const { button, onDeleted } = setup();
 
-    await user.click(screen.getByRole("button", { name: "Delete Ada" }));
+    await userEvent.click(button);
 
     expect(window.confirm).toHaveBeenCalledWith("Delete Ada? This can't be undone.");
-    expect(fetchMock).toHaveBeenCalledWith("/api/users/u1", { method: "DELETE" });
+    expect(deleteUser).toHaveBeenCalledWith("/api/users/u1");
     expect(onDeleted).toHaveBeenCalled();
   });
 
   it("does nothing when the confirmation is cancelled", async () => {
-    const { fetchMock, onDeleted, user } = setup({ confirm: false });
+    const { button, onDeleted } = setup({ confirm: false });
 
-    await user.click(screen.getByRole("button", { name: "Delete Ada" }));
+    await userEvent.click(button);
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
     expect(onDeleted).not.toHaveBeenCalled();
   });
 
-  it("reports the API's error message", async () => {
-    const { onDeleted, onError, user } = setup({
-      response: Response.json({ error: "You can't delete your own account" }, { status: 400 }),
-    });
+  it("is disabled while deleting", async () => {
+    vi.mocked(deleteUser).mockReturnValue(new Promise(() => {}));
+    const { button } = setup();
 
-    await user.click(screen.getByRole("button", { name: "Delete Ada" }));
+    await userEvent.click(button);
 
-    expect(onError).toHaveBeenCalledWith("You can't delete your own account");
-    expect(onDeleted).not.toHaveBeenCalled();
+    expect(button).toBeDisabled();
   });
 
-  it("reports a network failure", async () => {
-    const { onError, user } = setup({ response: new TypeError("Failed to fetch") });
+  it.each([
+    [new ApiError(403, "You can't delete your own account"), "You can't delete your own account"],
+    [new ApiError(500), "Deleting failed (500)"],
+    [new TypeError("Failed to fetch"), "Could not reach the server. Please try again."],
+  ])("reports why deleting failed (%s)", async (error, message) => {
+    vi.mocked(deleteUser).mockRejectedValue(error);
+    const { button, onDeleted, onError } = setup();
 
-    await user.click(screen.getByRole("button", { name: "Delete Ada" }));
+    await userEvent.click(button);
 
-    expect(onError).toHaveBeenCalledWith("Could not reach the server. Please try again.");
+    expect(onError).toHaveBeenCalledWith(message);
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(button).toBeEnabled();
   });
 });

@@ -78,6 +78,7 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
         <Input
           name="deadline"
           type="date"
+          data-testid="form-deadline-input"
           required
           value={values.deadline}
           onChange={setField("deadline")}
@@ -98,6 +99,7 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
 
       <button
         type="submit"
+        data-testid="form-submit"
         disabled={saving}
         className="w-full rounded-lg bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-300"
       >

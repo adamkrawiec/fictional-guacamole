@@ -1,125 +1,81 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { lastProps } from "../../../test/props";
+import { useUserSearch } from "./use-user-search";
+import { UserPicker } from "./user-picker";
 import { UserSelect } from "./user-select";
 
-const people = [
-  { id: "u1", name: "Ada Lovelace", email: "ada@example.com" },
-  { id: "u2", name: "Alan Turing", email: "alan@example.com" },
-  { id: "u3", name: "Grace Hopper", email: "grace@example.com" },
-];
+vi.mock("./user-picker", () => ({ UserPicker: vi.fn(() => null) }));
+vi.mock("./use-user-search", () => ({ useUserSearch: vi.fn() }));
 
-function mockUsersApi() {
-  const fetchMock = vi.fn(async (url: string) => {
-    const name = new URL(url, "http://localhost").searchParams.get("name") ?? "";
-    return Response.json({
-      users: people.filter((user) => user.name.toLowerCase().includes(name.toLowerCase())),
-    });
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+const alan = { id: "u2", name: "Alan Turing", email: "alan@example.com" };
 
 describe("UserSelect", () => {
-  it("waits for at least 2 characters before searching", async () => {
-    const fetchMock = mockUsersApi();
-    render(<UserSelect label="Owner" debounceMs={20} />);
+  it("searches the users endpoint by default, starting with an empty query", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "idle", users: [] });
 
-    await userEvent.type(screen.getByLabelText("Owner"), "a");
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    render(<UserSelect label="Owner" />);
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useUserSearch).toHaveBeenLastCalledWith("/api/users", "", {
+      minQueryLength: undefined,
+      debounceMs: undefined,
+    });
   });
 
-  it("debounces typing into one request to the endpoint with the name param", async () => {
-    const fetchMock = mockUsersApi();
-    render(<UserSelect label="Owner" debounceMs={50} />);
+  it("searches what is typed in the picker, at the endpoint and with the options it is given", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "idle", users: [] });
+    render(<UserSelect label="Owner" endpoint="/api/people" minQueryLength={3} debounceMs={0} />);
 
-    await userEvent.type(screen.getByLabelText("Owner"), "gra");
+    act(() => lastProps(UserPicker).onQueryChange("ala"));
 
-    expect(await screen.findByRole("option", { name: /Grace Hopper/ })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/api/users?name=gra", expect.anything());
+    expect(useUserSearch).toHaveBeenLastCalledWith("/api/people", "ala", {
+      minQueryLength: 3,
+      debounceMs: 0,
+    });
   });
 
-  it("uses the endpoint it is given, keeping that endpoint's own query params", async () => {
-    const fetchMock = mockUsersApi();
-    render(<UserSelect label="Owner" endpoint="/api/people?role=user" debounceMs={0} />);
+  it("passes the search results, label and name to the picker", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "success", users: [alan] });
 
-    await userEvent.type(screen.getByLabelText("Owner"), "ad");
+    render(<UserSelect label="Owner" name="ownerId" />);
 
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/people?role=user&name=ad", expect.anything()),
-    );
+    expect(lastProps(UserPicker)).toMatchObject({
+      label: "Owner",
+      name: "ownerId",
+      status: "success",
+      users: [alan],
+      selected: null,
+    });
   });
 
-  it("cancels the previous request, so a late answer can't replace newer results", async () => {
-    const pending: { url: string; signal: AbortSignal; answer: (res: Response) => void }[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        (url: string, init: RequestInit) =>
-          new Promise<Response>((resolve) => {
-            pending.push({ url, signal: init.signal as AbortSignal, answer: resolve });
-          }),
-      ),
-    );
-    render(<UserSelect label="Owner" debounceMs={0} />);
-    const input = screen.getByLabelText("Owner");
-
-    await userEvent.type(input, "al");
-    await waitFor(() => expect(pending).toHaveLength(1));
-    await userEvent.type(input, "a");
-    await waitFor(() => expect(pending).toHaveLength(2));
-
-    expect(pending[0].signal.aborted).toBe(true);
-    pending[1].answer(Response.json({ users: [people[1]] }));
-    expect(await screen.findByRole("option", { name: /Alan Turing/ })).toBeInTheDocument();
-    pending[0].answer(Response.json({ users: [people[0]] }));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.queryByRole("option", { name: /Ada Lovelace/ })).not.toBeInTheDocument();
-  });
-
-  it("shows an error when the request fails", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 500 })),
-    );
-    render(<UserSelect label="Owner" debounceMs={0} />);
-
-    await userEvent.type(screen.getByLabelText("Owner"), "ad");
-
-    expect(await screen.findByText("Could not load users")).toBeInTheDocument();
-  });
-
-  it("emits only the chosen user's ID and fills the hidden form field", async () => {
-    mockUsersApi();
+  it("emits only the chosen user's ID, and shows them as selected", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "success", users: [alan] });
     const onChange = vi.fn();
-    const { container } = render(
-      <UserSelect label="Owner" name="ownerId" onChange={onChange} debounceMs={0} />,
-    );
+    render(<UserSelect label="Owner" onChange={onChange} />);
 
-    await userEvent.type(screen.getByLabelText("Owner"), "alan");
-    await userEvent.click(await screen.findByRole("option", { name: /Alan Turing/ }));
+    act(() => lastProps(UserPicker).onChange(alan));
 
     expect(onChange).toHaveBeenCalledWith("u2");
-    expect(screen.getByLabelText("Owner")).toHaveValue("Alan Turing");
-    expect(container.querySelector('input[type="hidden"][name="ownerId"]')).toHaveValue("u2");
+    expect(lastProps(UserPicker).selected).toEqual(alan);
   });
 
-  it("clears the selection when the form resets value to null", async () => {
-    mockUsersApi();
-    const { rerender } = render(<UserSelect label="Owner" value={undefined} debounceMs={0} />);
-    await userEvent.type(screen.getByLabelText("Owner"), "alan");
-    await userEvent.click(await screen.findByRole("option", { name: /Alan Turing/ }));
-    expect(screen.getByLabelText("Owner")).toHaveValue("Alan Turing");
+  it("emits null when the selection is cleared", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "success", users: [alan] });
+    const onChange = vi.fn();
+    render(<UserSelect label="Owner" onChange={onChange} />);
 
-    rerender(<UserSelect label="Owner" value={null} debounceMs={0} />);
+    act(() => lastProps(UserPicker).onChange(null));
 
-    await waitFor(() => expect(screen.getByLabelText("Owner")).toHaveValue(""));
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it("clears the selection when the form resets value to null", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "success", users: [alan] });
+    const { rerender } = render(<UserSelect label="Owner" value={undefined} />);
+    act(() => lastProps(UserPicker).onChange(alan));
+
+    rerender(<UserSelect label="Owner" value={null} />);
+
+    expect(lastProps(UserPicker).selected).toBeNull();
   });
 });

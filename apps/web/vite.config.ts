@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom", // a simulated browser: document, window, etc.
       setupFiles: ["./src/test/setup.ts"],
+      clearMocks: true,
     },
   };
 });

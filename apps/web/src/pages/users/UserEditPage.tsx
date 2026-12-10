@@ -19,14 +19,18 @@ export function UserEditPage() {
             {state.user.showPath && (
               <UserForm
                 key={state.user.id}
-                endpoint={`api${state.user.showPath}`}
+                endpoint={`/api${state.user.showPath}`}
                 method="PATCH"
                 initialValues={{ name: state.user.name, email: state.user.email }}
               />
             )}
             {state.user.showPath && (
               <p className="mt-4 text-sm">
-                <Link to={state.user.showPath} className="underline">
+                <Link
+                  to={state.user.showPath}
+                  className="underline"
+                  data-testid="user-edit-back-link"
+                >
                   Back to profile
                 </Link>
               </p>

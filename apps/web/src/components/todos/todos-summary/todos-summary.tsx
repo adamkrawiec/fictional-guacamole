@@ -13,7 +13,12 @@ export function TodosSummary({ state, selectedStatus, onSelect }: Props) {
   return (
     <section aria-label="Todos summary" className="mb-6">
       {state.status === "loading" && (
-        <p className="animate-pulse text-slate-500 dark:text-slate-400">Loading summary…</p>
+        <p
+          data-testid="todos-summary-loading"
+          className="animate-pulse text-slate-500 dark:text-slate-400"
+        >
+          Loading summary…
+        </p>
       )}
       {state.status === "error" && (
         <ErrorAlert>Could not load the summary: {state.error}</ErrorAlert>
