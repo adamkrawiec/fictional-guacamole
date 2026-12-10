@@ -1,22 +1,9 @@
 import { Field, Input, Label } from "@headlessui/react";
 import { type ChangeEvent, type FormEvent, useState } from "react";
+import { ApiError } from "../../../api/client";
+import { type CreatedTodo, createTodo, type TodoFormValues } from "../../../api/todos";
 import { ErrorAlert } from "../../alert/error-alert";
 import { UserSelect } from "../../users/user-picker/user-select";
-export type TodoFormValues = {
-  title: string;
-  deadline: string;
-  ownerId: string | null;
-};
-
-export type CreatedTodo = {
-  id: number;
-  title: string;
-  deadline: string | null;
-  completedAt: string | null;
-  createdAt: string;
-  owner: { id: string; name: string };
-  assigner: { id: string; name: string } | null;
-};
 
 type Props = {
   endpoint?: string;
@@ -49,28 +36,19 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
     setState({ status: "saving" });
 
     try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      });
-
-      if (!res.ok) {
-        const body: { error?: string } = await res.json().catch(() => ({}));
-        const error =
-          res.status === 401
-            ? "Sign in to add a todo"
-            : (body.error ?? `Saving failed (${res.status})`);
-        setState({ status: "error", error });
-        return;
-      }
-
-      const data: { todo: CreatedTodo } = await res.json();
+      const todo = await createTodo(endpoint, values);
       setState({ status: "saved" });
       setValues(blank);
-      onSaved?.(data.todo);
-    } catch {
-      setState({ status: "error", error: "Could not reach the server. Please try again." });
+      onSaved?.(todo);
+    } catch (err: unknown) {
+      let error = "Could not reach the server. Please try again.";
+      if (err instanceof ApiError) {
+        error =
+          err.status === 401
+            ? "Sign in to add a todo"
+            : (err.serverMessage ?? `Saving failed (${err.status})`);
+      }
+      setState({ status: "error", error });
     }
   }
 

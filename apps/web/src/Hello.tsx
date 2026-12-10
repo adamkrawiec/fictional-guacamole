@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
-
-type HelloResponse = {
-  message: string;
-};
+import { getHello } from "./api/hello";
 
 type State =
   | { status: "loading" }
@@ -16,14 +13,8 @@ export function Hello() {
     // Cancels the request if the component unmounts (and on React StrictMode's dev double-run)
     const controller = new AbortController();
 
-    fetch("/api", { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`API responded with ${res.status}`);
-        }
-        const data: HelloResponse = await res.json();
-        setState({ status: "success", message: data.message });
-      })
+    getHello(controller.signal)
+      .then((message) => setState({ status: "success", message }))
       .catch((err: unknown) => {
         if (controller.signal.aborted) {
           return;

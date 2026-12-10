@@ -16,12 +16,14 @@ export function UserEditPage() {
         {state.status === "success" ? (
           <>
             {/* key: start over with fresh values if the URL switches to another user */}
-            <UserForm
-              key={state.user.id}
-              endpoint={`/api/users/${encodeURIComponent(state.user.id)}`}
-              method="PATCH"
-              initialValues={{ name: state.user.name, email: state.user.email }}
-            />
+            {state.user.showPath && (
+              <UserForm
+                key={state.user.id}
+                endpoint={`api${state.user.showPath}`}
+                method="PATCH"
+                initialValues={{ name: state.user.name, email: state.user.email }}
+              />
+            )}
             {state.user.showPath && (
               <p className="mt-4 text-sm">
                 <Link to={state.user.showPath} className="underline">

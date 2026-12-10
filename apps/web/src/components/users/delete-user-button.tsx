@@ -1,5 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
+import { ApiError } from "../../api/client";
+import { deleteUser } from "../../api/users";
 
 type Props = {
   // The user's deletePath from the API (its DELETE endpoint). Render this only when it was sent.
@@ -22,16 +24,15 @@ export function DeleteUserButton({ endpoint, userLabel, onDeleted, onError }: Pr
 
     setDeleting(true);
     try {
-      const res = await fetch(endpoint, { method: "DELETE" });
-      if (!res.ok) {
-        // The API answers { error: "..." }, e.g. "You can't delete your own account"
-        const body: { error?: string } = await res.json().catch(() => ({}));
-        onError(body.error ?? `Deleting failed (${res.status})`);
-        return;
-      }
+      await deleteUser(endpoint);
       onDeleted();
-    } catch {
-      onError("Could not reach the server. Please try again.");
+    } catch (err: unknown) {
+      // The API answers { error: "..." }, e.g. "You can't delete your own account"
+      onError(
+        err instanceof ApiError
+          ? (err.serverMessage ?? `Deleting failed (${err.status})`)
+          : "Could not reach the server. Please try again.",
+      );
     } finally {
       setDeleting(false);
     }

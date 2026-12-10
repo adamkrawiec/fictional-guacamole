@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import type { UserDto } from "./user-dto";
+import { ApiError } from "../../api/client";
+import type { UserDto } from "../../api/user-dto";
+import { getUser } from "../../api/users";
 
 export type UserState =
   | { status: "loading" }
@@ -23,21 +25,20 @@ export function useUser(id: string): UserState {
     const controller = new AbortController();
     setState({ status: "loading" });
 
-    fetch(`/api/users/${encodeURIComponent(id)}`, { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(errorMessages[res.status] ?? `API responded with ${res.status}`);
-        }
-        const data: { user: UserDto } = await res.json();
-        setState({ status: "success", user: data.user });
-      })
+    getUser(id, controller.signal)
+      .then((user) => setState({ status: "success", user }))
       .catch((err: unknown) => {
         if (controller.signal.aborted) {
           return;
         }
         setState({
           status: "error",
-          error: err instanceof Error ? err.message : "Unknown error",
+          error:
+            err instanceof ApiError
+              ? (errorMessages[err.status] ?? err.message)
+              : err instanceof Error
+                ? err.message
+                : "Unknown error",
         });
       });
 

@@ -1,4 +1,4 @@
-import type { TodoStatus } from "../../todo-dto";
+import type { TodoStatus } from "../../../../api/todo-dto";
 
 const badgeBase =
   "inline-flex w-24 items-center justify-center rounded-full px-3 py-1 text-sm font-medium ring-1";

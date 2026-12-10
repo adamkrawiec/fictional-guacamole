@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { ApiError } from "../../api/client";
+import type { UserDto } from "../../api/user-dto";
+import { listUsers } from "../../api/users";
 import avatarPlaceholder from "../../assets/avatar-placeholder.jpg";
 import { ErrorAlert } from "../alert/error-alert";
 import { DeleteUserButton } from "./delete-user-button";
 import { EditUserLink } from "./edit-user-link";
-import type { UserDto } from "./user-dto";
 import { UsersFilter } from "./users-filter";
-
-type UsersResponse = {
-  users: UserDto[];
-};
 
 type State =
   | { status: "loading" }
@@ -17,9 +15,6 @@ type State =
   | { status: "error"; error: string };
 
 type Query = { name: string };
-
-const usersUrl = ({ name }: Query) =>
-  name ? `/api/users?${new URLSearchParams({ name })}` : "/api/users";
 
 export function UsersList() {
   const [state, setState] = useState<State>({ status: "loading" });
@@ -41,24 +36,20 @@ export function UsersList() {
     const controller = new AbortController();
 
     // Same-origin request, so the browser sends the session cookie; the endpoint requires sign-in
-    fetch(usersUrl(query), { signal: controller.signal })
-      .then(async (res) => {
-        if (res.status === 401) {
-          throw new Error("Sign in to see the list of users");
-        }
-        if (!res.ok) {
-          throw new Error(`API responded with ${res.status}`);
-        }
-        const data: UsersResponse = await res.json();
-        setState({ status: "success", users: data.users });
-      })
+    listUsers(query, controller.signal)
+      .then((users) => setState({ status: "success", users }))
       .catch((err: unknown) => {
         if (controller.signal.aborted) {
           return;
         }
         setState({
           status: "error",
-          error: err instanceof Error ? err.message : "Unknown error",
+          error:
+            err instanceof ApiError && err.status === 401
+              ? "Sign in to see the list of users"
+              : err instanceof Error
+                ? err.message
+                : "Unknown error",
         });
       });
 

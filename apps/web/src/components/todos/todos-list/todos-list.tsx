@@ -1,20 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { ApiError } from "../../../api/client";
+import type { TodoDto, TodoStatusFilter } from "../../../api/todo-dto";
+import { listTodos, completeTodo as sendComplete } from "../../../api/todos";
 import { ErrorAlert } from "../../alert/error-alert";
 import { Pagination } from "../../pagination/pagination";
-import type { TodoDto, TodoStatusFilter } from "../todo-dto";
 import { TodoSearchForm } from "../todos-filter/todo-search-form";
 import { TodosForm } from "../todos-form/todos-form";
 import { TodoRow } from "./components/todo-row";
-
-type TodosResponse = {
-  todos: TodoDto[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    totalCount: number;
-    pageCount: number;
-  };
-};
 
 type State =
   | { status: "loading" }
@@ -31,14 +23,6 @@ type Props = {
 };
 
 type Query = { page: number; title: string; status?: TodoStatusFilter; ownerId?: string | null };
-
-const queryString = ({ page, title, status, ownerId }: Query) => {
-  const params = new URLSearchParams({ page: String(page) });
-  if (title) params.set("title", title);
-  if (status) params.set("status", status);
-  if (ownerId) params.set("ownerId", ownerId);
-  return params.toString();
-};
 
 const emptyMessage = (title: string, status?: TodoStatusFilter) => {
   const todos = status ? `${status} todos` : "todos";
@@ -62,11 +46,7 @@ export function TodosList({
   const loadTodos = useCallback(
     async (queryToLoad: Query, signal?: AbortSignal) => {
       try {
-        const res = await fetch(`${endpoint}?${queryString(queryToLoad)}`, { signal });
-        if (!res.ok) {
-          throw new Error(`API responded with ${res.status}`);
-        }
-        const data: TodosResponse = await res.json();
+        const data = await listTodos(endpoint, queryToLoad, signal);
         setState({ status: "success", todos: data.todos, pageCount: data.pagination.pageCount });
       } catch (err: unknown) {
         if (signal?.aborted) {
@@ -88,18 +68,15 @@ export function TodosList({
     setPendingId(todo.id);
     setActionError(null);
     try {
-      const res = await fetch(url, { method: "PUT" });
-      if (!res.ok) {
-        const body: { error?: string } = await res.json().catch(() => ({}));
-        setActionError(
-          `Could not complete "${todo.title}": ${body.error ?? `API responded with ${res.status}`}`,
-        );
-        return;
-      }
+      await sendComplete(url);
       onTodosChanged?.();
       await loadTodos(query);
-    } catch {
-      setActionError(`Could not complete "${todo.title}": the server can't be reached.`);
+    } catch (err: unknown) {
+      setActionError(
+        err instanceof ApiError
+          ? `Could not complete "${todo.title}": ${err.serverMessage ?? err.message}`
+          : `Could not complete "${todo.title}": the server can't be reached.`,
+      );
     } finally {
       setPendingId(null);
     }

@@ -1,5 +1,5 @@
+import type { TodoStatusFilter } from "../../../api/todo-dto";
 import { ErrorAlert } from "../../alert/error-alert";
-import type { TodoStatusFilter } from "../todo-dto";
 import { SummaryTiles } from "./summary-tiles";
 import type { TodosSummaryState } from "./use-todos-summary";
 

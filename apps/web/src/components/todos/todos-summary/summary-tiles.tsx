@@ -1,5 +1,5 @@
-import type { TodoStatusFilter } from "../todo-dto";
-import type { TodoSummary } from "../todo-summary-dto";
+import type { TodoStatusFilter } from "../../../api/todo-dto";
+import type { TodoSummary } from "../../../api/todo-summary-dto";
 import { SummaryTile } from "./summary-tile";
 
 type Props = {

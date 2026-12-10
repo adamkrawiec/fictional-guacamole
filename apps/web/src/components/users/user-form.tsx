@@ -1,13 +1,6 @@
 import { type ChangeEvent, type FormEvent, useState } from "react";
-
-// The fields of the API's User model this form sends
-export type UserFormValues = {
-  name: string;
-  email: string;
-};
-
-// What the API answers with ({ user }) after a create or update
-export type SavedUser = UserFormValues & { id: string };
+import { ApiError } from "../../api/client";
+import { type SavedUser, saveUser, type UserFormValues } from "../../api/users";
 
 type Props = {
   // Where the form sends its { name, email }, e.g. "/api/users" (create) or `/api/users/${id}` (edit)
@@ -45,31 +38,25 @@ export function UserForm({ endpoint, method = "POST", initialValues, onSaved }: 
     setState({ status: "saving" });
 
     try {
-      const res = await fetch(endpoint, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      });
-
-      if (!res.ok) {
-        // The API answers { error: "..." }, e.g. a validation message or "A user with this email
-        // already exists"
-        const body: { error?: string } = await res.json().catch(() => ({}));
-        setState({ status: "error", error: body.error ?? `Saving failed (${res.status})` });
-        return;
-      }
-
-      const data: { user: SavedUser } = await res.json();
-      const newEmail = data.user.email !== initialValues?.email;
+      const user = await saveUser(endpoint, method, values);
+      const newEmail = user.email !== initialValues?.email;
       setState({
         status: "saved",
-        message: newEmail ? `Saved. We sent a verification link to ${data.user.email}.` : "Saved.",
+        message: newEmail ? `Saved. We sent a verification link to ${user.email}.` : "Saved.",
       });
       // A form that started blank is for adding: empty it again for the next one
       if (!initialValues) setValues(blank);
-      onSaved?.(data.user);
-    } catch {
-      setState({ status: "error", error: "Could not reach the server. Please try again." });
+      onSaved?.(user);
+    } catch (err: unknown) {
+      // The API answers { error: "..." }, e.g. a validation message or "A user with this email
+      // already exists"
+      setState({
+        status: "error",
+        error:
+          err instanceof ApiError
+            ? (err.serverMessage ?? `Saving failed (${err.status})`)
+            : "Could not reach the server. Please try again.",
+      });
     }
   }
 

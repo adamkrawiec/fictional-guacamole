@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TodoDto } from "../todo-dto";
+import type { TodoDto } from "../../../api/todo-dto";
 import { MyTodos } from "./my-todos";
 
 const todo = (id: number, title: string): TodoDto => ({
