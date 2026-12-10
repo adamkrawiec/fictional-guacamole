@@ -1,5 +1,6 @@
-import "../env";
-import { prisma } from "../db/prisma";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../generated/prisma/client";
+import { perfSeedDatabaseUrl } from "./seed-perf-guard";
 
 const USERS = Number(process.env.SEED_USERS ?? 1000);
 const TODOS = Number(process.env.SEED_TODOS ?? 10000);
@@ -28,13 +29,7 @@ function random(seed: number) {
   };
 }
 
-async function main() {
-  if (process.env.NODE_ENV === "production") {
-    console.error("Refusing to seed performance data in production");
-    process.exitCode = 1;
-    return;
-  }
-
+async function seed(prisma: PrismaClient) {
   const next = random(42);
   const pick = <T>(items: T[]) => items[Math.floor(next() * items.length)];
   const run = Date.now();
@@ -70,9 +65,25 @@ async function main() {
   console.log(`Seeded ${USERS} users and ${TODOS} todos (run ${run})`);
 }
 
-main()
-  .catch((err) => {
-    console.error(err);
+async function main() {
+  let url: string;
+  try {
+    url = perfSeedDatabaseUrl(process.env);
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err);
     process.exitCode = 1;
-  })
-  .finally(() => prisma.$disconnect());
+    return;
+  }
+
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+  try {
+    await seed(prisma);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
