@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../api/client";
 import { type CreatedTodo, createTodo } from "../../../api/todos";
@@ -9,6 +10,11 @@ import { TodosForm } from "./todos-form";
 
 vi.mock("../../../api/todos", () => ({ createTodo: vi.fn() }));
 vi.mock("../../users/user-picker/user-select", () => ({ UserSelect: vi.fn(() => null) }));
+vi.mock("../../alert/error-alert", () => ({
+  ErrorAlert: vi.fn(({ children }: { children: ReactNode }) => (
+    <div data-testid="error-alert">{children}</div>
+  )),
+}));
 
 const created: CreatedTodo = {
   id: 1,
@@ -58,7 +64,7 @@ describe("TodosForm", () => {
 
     await submitFilledIn();
 
-    expect(await screen.findByRole("status")).toBeInTheDocument();
+    expect(await screen.findByTestId("todos-form-saved")).toBeInTheDocument();
     expect(createTodo).toHaveBeenCalledWith("/api/todos", {
       title: "Plan the trip",
       deadline: "2026-12-24",
@@ -121,7 +127,7 @@ describe("TodosForm", () => {
 
     await submitFilledIn("   x");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(await screen.findByTestId("error-alert")).toHaveTextContent(message);
     expect(screen.getByTestId("form-title-input")).toHaveValue("   x");
   });
 });

@@ -91,6 +91,7 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
       {state.status === "saved" && (
         <p
           role="status"
+          data-testid="todos-form-saved"
           className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-900"
         >
           Todo added.

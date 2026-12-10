@@ -94,6 +94,7 @@ export function UserForm({ endpoint, method = "POST", initialValues, onSaved }: 
       {state.status === "error" && (
         <p
           role="alert"
+          data-testid="user-form-error"
           className="rounded-lg bg-red-50 px-4 py-3 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-900"
         >
           {state.error}
@@ -103,6 +104,7 @@ export function UserForm({ endpoint, method = "POST", initialValues, onSaved }: 
       {state.status === "saved" && (
         <p
           role="status"
+          data-testid="user-form-saved"
           className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-900"
         >
           {state.message}

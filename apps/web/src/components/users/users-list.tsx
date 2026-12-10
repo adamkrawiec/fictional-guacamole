@@ -148,6 +148,7 @@ function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: Us
                 {user.showPath ? (
                   <Link
                     to={user.showPath}
+                    data-testid="users-list-name-link"
                     className="font-medium underline-offset-2 hover:underline"
                   >
                     {user.name || "(no name)"}

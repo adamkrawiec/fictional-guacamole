@@ -11,7 +11,7 @@ type Props = {
 
 export function TodosSummary({ state, selectedStatus, onSelect }: Props) {
   return (
-    <section aria-label="Todos summary" className="mb-6">
+    <section aria-label="Todos summary" className="mb-6" data-testid="todos-summary">
       {state.status === "loading" && (
         <p
           data-testid="todos-summary-loading"

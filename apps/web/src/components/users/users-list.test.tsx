@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
@@ -15,6 +16,11 @@ vi.mock("../../api/users", () => ({ listUsers: vi.fn() }));
 vi.mock("./users-filter", () => ({ UsersFilter: vi.fn(() => null) }));
 vi.mock("./delete-user-button", () => ({ DeleteUserButton: vi.fn(() => null) }));
 vi.mock("./edit-user-link", () => ({ EditUserLink: vi.fn(() => null) }));
+vi.mock("../alert/error-alert", () => ({
+  ErrorAlert: vi.fn(({ children }: { children: ReactNode }) => (
+    <div data-testid="error-alert">{children}</div>
+  )),
+}));
 
 const ada: UserDto = { id: "u1", name: "Ada", email: "ada@example.com" };
 const alan: UserDto = {
@@ -87,7 +93,7 @@ describe("UsersList", () => {
 
       await renderList();
 
-      expect(screen.getByRole("alert")).toHaveTextContent(message);
+      expect(screen.getByTestId("error-alert")).toHaveTextContent(message);
     });
 
     it("says when there are no users", async () => {
@@ -105,7 +111,10 @@ describe("UsersList", () => {
 
       await renderList();
 
-      expect(within(rowOf("Alan")).getByRole("link")).toHaveAttribute("href", "/users/u2");
+      expect(within(rowOf("Alan")).getByTestId("users-list-name-link")).toHaveAttribute(
+        "href",
+        "/users/u2",
+      );
     });
 
     it("shows the name as plain text without showPath, and (no name) for an empty name", async () => {
@@ -113,7 +122,7 @@ describe("UsersList", () => {
 
       await renderList();
 
-      expect(within(rowOf("Ada")).queryByRole("link")).not.toBeInTheDocument();
+      expect(within(rowOf("Ada")).queryByTestId("users-list-name-link")).not.toBeInTheDocument();
       expect(rowOf("(no name)")).toBeInTheDocument();
     });
   });
@@ -163,7 +172,9 @@ describe("UsersList", () => {
 
       act(() => deleteButtonFor(alan)?.onError("You can't delete your own account"));
 
-      expect(screen.getByRole("alert")).toHaveTextContent("You can't delete your own account");
+      expect(screen.getByTestId("error-alert")).toHaveTextContent(
+        "You can't delete your own account",
+      );
       expect(rows()).toHaveLength(2);
     });
 
@@ -174,7 +185,7 @@ describe("UsersList", () => {
 
       act(() => deleteButtonFor(alan)?.onDeleted());
 
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("error-alert")).not.toBeInTheDocument();
     });
   });
 

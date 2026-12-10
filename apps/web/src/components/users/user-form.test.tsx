@@ -38,7 +38,7 @@ describe("UserForm", () => {
 
       await fillInAndSave("Ada", "ada@example.com");
 
-      expect(await screen.findByRole("status")).toHaveTextContent(
+      expect(await screen.findByTestId("user-form-saved")).toHaveTextContent(
         "Saved. We sent a verification link to ada@example.com.",
       );
       expect(saveUser).toHaveBeenCalledWith("/api/users", "POST", {
@@ -74,7 +74,7 @@ describe("UserForm", () => {
 
       await fillInAndSave("Ada Lovelace", "ada@example.com");
 
-      expect(await screen.findByRole("status")).toHaveTextContent(/^Saved\.$/);
+      expect(await screen.findByTestId("user-form-saved")).toHaveTextContent(/^Saved\.$/);
       expect(saveUser).toHaveBeenCalledWith("/api/users/u1", "PATCH", {
         name: "Ada Lovelace",
         email: "ada@example.com",
@@ -88,7 +88,7 @@ describe("UserForm", () => {
 
       await fillInAndSave("Ada", "new@example.com");
 
-      expect(await screen.findByRole("status")).toHaveTextContent(
+      expect(await screen.findByTestId("user-form-saved")).toHaveTextContent(
         "We sent a verification link to new@example.com",
       );
     });
@@ -108,7 +108,7 @@ describe("UserForm", () => {
     expect(submit()).toBeDisabled();
     expect(submit()).toHaveTextContent("Saving…");
     respond(ada);
-    await screen.findByRole("status");
+    await screen.findByTestId("user-form-saved");
     expect(submit()).toBeEnabled();
   });
 
@@ -126,7 +126,7 @@ describe("UserForm", () => {
 
     await fillInAndSave("Ada", "ada@example.com");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(await screen.findByTestId("user-form-error")).toHaveTextContent(message);
     expect(emailInput()).toHaveValue("ada@example.com");
     expect(onSaved).not.toHaveBeenCalled();
   });

@@ -25,7 +25,7 @@ describe("Hello", () => {
 
     render(<Hello />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(await screen.findByTestId("hello-error")).toHaveTextContent(message);
   });
 
   it("cancels the request on unmount", () => {

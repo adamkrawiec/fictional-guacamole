@@ -40,6 +40,7 @@ export function Hello() {
     return (
       <p
         role="alert"
+        data-testid="hello-error"
         className="rounded-lg bg-red-50 px-4 py-3 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-900"
       >
         Could not reach the API: {state.error}

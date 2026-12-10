@@ -1,10 +1,16 @@
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { lastProps } from "../../../test/props";
 import { SummaryTiles } from "./summary-tiles";
 import { TodosSummary } from "./todos-summary";
 
 vi.mock("./summary-tiles", () => ({ SummaryTiles: vi.fn(() => null) }));
+vi.mock("../../alert/error-alert", () => ({
+  ErrorAlert: vi.fn(({ children }: { children: ReactNode }) => (
+    <div data-testid="error-alert">{children}</div>
+  )),
+}));
 
 const summary = { completed: 2, overdue: 0, total: 4, percentage: 50 };
 
@@ -19,7 +25,7 @@ describe("TodosSummary", () => {
   it("shows the error, without tiles", () => {
     render(<TodosSummary state={{ status: "error", error: "API responded with 403" }} />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(screen.getByTestId("error-alert")).toHaveTextContent(
       "Could not load the summary: API responded with 403",
     );
     expect(SummaryTiles).not.toHaveBeenCalled();
@@ -42,6 +48,6 @@ describe("TodosSummary", () => {
   it("is a region labelled Todos summary", () => {
     render(<TodosSummary state={{ status: "loading" }} />);
 
-    expect(screen.getByRole("region", { name: "Todos summary" })).toBeInTheDocument();
+    expect(screen.getByTestId("todos-summary")).toHaveAttribute("aria-label", "Todos summary");
   });
 });

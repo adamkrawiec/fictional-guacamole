@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../api/client";
 import type { TodoDto } from "../../../api/todo-dto";
@@ -19,6 +20,11 @@ vi.mock("./components/todo-row", () => ({
     <tr data-testid="todo-row">
       <td>{todo.title}</td>
     </tr>
+  )),
+}));
+vi.mock("../../alert/error-alert", () => ({
+  ErrorAlert: vi.fn(({ children }: { children: ReactNode }) => (
+    <div data-testid="error-alert">{children}</div>
   )),
 }));
 
@@ -89,7 +95,7 @@ describe("TodosList", () => {
 
       await renderLoaded();
 
-      expect(screen.getByRole("alert")).toHaveTextContent(message);
+      expect(screen.getByTestId("error-alert")).toHaveTextContent(message);
       expect(screen.queryByTestId("todos-list-add")).not.toBeInTheDocument();
       expect(Pagination).not.toHaveBeenCalled();
     });
@@ -291,7 +297,7 @@ describe("TodosList", () => {
         await rowFor(groceries)?.onStatusClick?.(groceries);
       });
 
-      expect(screen.getByRole("alert")).toHaveTextContent(message);
+      expect(screen.getByTestId("error-alert")).toHaveTextContent(message);
       expect(screen.getAllByTestId("todo-row")).toHaveLength(1);
       expect(onTodosChanged).not.toHaveBeenCalled();
     });

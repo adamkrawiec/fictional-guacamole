@@ -16,21 +16,25 @@ export function Navbar() {
         <Link to="/" className="text-base font-bold tracking-tight">
           Fictional Guacamole
         </Link>
-        <NavLink to="/" end className={navLinkClass}>
+        <NavLink to="/" end className={navLinkClass} data-testid="nav-home">
           Home
         </NavLink>
         {session?.availableActions.todosIndexPath && (
-          <NavLink to={session.availableActions.todosIndexPath} className={navLinkClass}>
+          <NavLink
+            to={session.availableActions.todosIndexPath}
+            className={navLinkClass}
+            data-testid="nav-todos"
+          >
             Todos
           </NavLink>
         )}
         {session && (
-          <NavLink to="/my-todos" className={navLinkClass}>
+          <NavLink to="/my-todos" className={navLinkClass} data-testid="nav-my-todos">
             My todos
           </NavLink>
         )}
         {session && (
-          <NavLink to="/users" className={navLinkClass}>
+          <NavLink to="/users" className={navLinkClass} data-testid="nav-users">
             Users
           </NavLink>
         )}

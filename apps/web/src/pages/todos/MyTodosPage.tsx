@@ -12,7 +12,7 @@ export function MyTodosPage() {
         {session ? (
           <MyTodos />
         ) : (
-          <p className="text-slate-500 dark:text-slate-400">
+          <p className="text-slate-500 dark:text-slate-400" data-testid="my-todos-log-in">
             <Link to="/login" className="font-medium underline">
               Log in
             </Link>{" "}
