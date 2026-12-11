@@ -13,7 +13,7 @@ Run `verify-changes` first if it hasn't run on the current changes.
 
 ## 2. Push
 
-- `git push -u origin <branch>`.
+- `git push -u origin <branch>`. In a worktree, commit and push as `cd <worktree> && git ...`, so the hooks check the worktree.
 - Never push to `main`.
 - Never force-push without the user's explicit go-ahead for that push. A branch the user rebased onto `main` needs one: ask first.
 - The pre-push hook (`.claude/hooks/audit-before-push.sh`) runs `pnpm audit` and blocks the push on failure. It matches the text "git push" anywhere in a command, heredocs included, so never put that text in a PR body or comment passed inline.

@@ -2,7 +2,7 @@
 
 name: pr-reviewer
 description: Reviews an open GitHub PR against its Linear ticket and posts a review with inline comments. Use after a PR is opened, given the PR number and ticket identifier.
-model: opus
+model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -1,20 +1,19 @@
 ---
 
 name: start-ticket
-description: Start work on a Linear ticket - read it and its comments, plan, create the branch from the latest main, move the ticket to In Progress. Use when asked to start or pick up a ticket, or as the first step of ticket-to-pr.
+description: Start a Linear ticket without implementing it - plan it, create the branch from the latest main, move it to In Progress. Use when asked only to start or plan a ticket, or as the first step of ticket-to-pr.
 ---
 
 Input: a Linear ticket identifier, e.g. `AKP-11`. If none is given, ask for one.
 
-## 1. Read the ticket
+## 1. Read the ticket and plan
 
-- Fetch the ticket from Linear: title, description, status, project, and `gitBranchName`.
-- Read its comments too; they often change the scope.
-- If the description is too thin to know what "done" means, ask before coding.
+Hand the ticket identifier to the `ticket-planner` subagent (it runs on Fable). It reads the ticket, its comments and the code, and returns a plan that answers the `planning-work` questions (terraform, CI/CD, new dependencies).
 
-## 2. Plan
+- Fetch the ticket's `gitBranchName` and status from Linear yourself for the next steps.
+- If the plan says the ticket is too thin to know what "done" means, ask before coding.
 
-Follow the `planning-work` skill. Answer its three questions (terraform, CI/CD, new dependencies) in a short plan.
+## 2. Decide on the plan
 
 - New dependency, infra change or CI change: stop, present the plan, wait for approval.
 - Terraform changes: follow `terraform-change-handoff`.
@@ -30,6 +29,7 @@ New work always starts from the latest `main`. Never stash, discard or switch aw
 - **Checkout dirty, or on another branch:** the user may be working there, so leave it alone. Work in a git worktree in the session scratchpad instead:
   - `git worktree add -b <gitBranchName> <scratchpad>/wt-<ticket> origin/main`
   - `pnpm install --frozen-lockfile` inside it before running anything.
+  - Run git commands for it as `cd <worktree> && git ...`, so the commit and push hooks check the worktree, not the main checkout.
   - Remove it as soon as the branch is pushed (`open-pr` says when). A leftover worktree blocks the user from switching to that branch.
 
 ## 4. Update Linear

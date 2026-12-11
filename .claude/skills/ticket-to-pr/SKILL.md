@@ -2,11 +2,14 @@
 
 name: ticket-to-pr
 description: Take a Linear ticket (e.g. AKP-11) all the way to an open, reviewed GitHub PR. Use when asked to work on, pick up, implement or "do" a ticket end to end.
+model: opus
 ---
 
 Input: a Linear ticket identifier, e.g. `AKP-11`. If none is given, ask for one.
 
 Run the steps in order. Each skill says when to stop and ask; stop there too. Do not skip verification.
+
+Models: planning runs in the `ticket-planner` subagent (Fable), coding in this session (Opus; `/ticket-to-pr` switches to it, otherwise use `/model opus`), the PR review in the `pr-reviewer` subagent (Sonnet).
 
 1. **Start** - follow `start-ticket`: read the ticket, plan, create the branch, move the ticket to `In Progress`.
 2. **Implement**

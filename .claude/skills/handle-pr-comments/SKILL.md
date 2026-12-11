@@ -6,29 +6,28 @@ description: Read the review and inline comments on a GitHub PR, give a view on 
 
 Input: a PR number or link. Without one, use the PR of the current branch, or ask.
 
-## 1. Read the comments
+## 1. Triage the comments
 
-- Reviews: `gh pr view <n> --json reviews,comments`.
-- Inline comments, with their ids, files and lines: `gh api repos/{owner}/{repo}/pulls/<n>/comments`.
-- Skip threads that already have a reply saying they were handled.
-- Read the code each comment points at before judging it.
+Hand the PR number to the `pr-comment-responder` subagent in `triage` mode (it runs on Fable). It reads the reviews and inline comments and returns, per comment: what it says, whether it agrees and why, and the fix it would make.
 
 ## 2. Decide with the user
 
-- For each comment: what it says in one line, whether you agree and why, and the fix you'd make.
+- Present each comment with that view and the proposed fix.
 - If the user asked only to look, stop here and wait for their answer.
 - If the user asked to fix the comments, fix the ones you agree with. Raise the ones you disagree with instead of fixing them.
 
 ## 3. Fix
 
-- Work on the PR's branch. If the main checkout is busy, use a worktree (see `start-ticket`).
+- Work on the PR's branch, never a new one:
+  - **The branch is checked out in the main checkout:** work there if it's clean; if it has uncommitted changes, stop and ask.
+  - **The main checkout is on another branch:** `git fetch origin`, then `git worktree add <scratchpad>/wt-<pr> <branch>` (if the branch only exists on origin: `git worktree add -b <branch> <scratchpad>/wt-<pr> origin/<branch>`). Run git commands as `cd <worktree> && git ...` and remove the worktree after the push.
 - Keep to what the comments ask; no unrelated changes.
 - Run `verify-changes`.
 - Commit (`AKP-11: <what the fix does>`) and push, following the push rules in `open-pr`. Remove the worktree after the push.
 
 ## 4. Reply
 
-- Reply in each thread with what changed and the commit: `gh api -X POST repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -F body=@<file>`. Write each reply to a file first (the pre-push hook note in `open-pr`).
+- Hand the PR number to `pr-comment-responder` in `reply` mode, with what changed per comment (or why it wasn't changed) and the commit. It posts the reply in each thread and returns the links.
 - Leave resolving the threads to the user.
 
 ## 5. Report
