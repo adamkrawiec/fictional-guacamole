@@ -20,7 +20,7 @@ description: Write a Linear ticket for this project - problem, scope, acceptance
   - **Acceptance criteria:** checkable statements, e.g. "the list request has `status=overdue`", "API tests pass".
   - Decisions the user still has to make, and risks (new dependencies, infra, CI) that the plan must raise.
 - Link related tickets (`relatedTo`), e.g. the ticket or PR the follow-up came from.
-- Status `Backlog`, unless the user asks to start it; then follow `start-ticket`.
+- Status `Backlog`, unless the user asks to start the work; then follow `ticket-to-pr`.
 
 ## Report
 

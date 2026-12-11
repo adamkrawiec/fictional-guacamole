@@ -21,6 +21,7 @@ Hand the PR number to the `pr-comment-responder` subagent in `triage` mode (it r
 - Work on the PR's branch, never a new one:
   - **The branch is checked out in the main checkout:** work there if it's clean; if it has uncommitted changes, stop and ask.
   - **The main checkout is on another branch:** `git fetch origin`, then `git worktree add <scratchpad>/wt-<pr> <branch>` (if the branch only exists on origin: `git worktree add -b <branch> <scratchpad>/wt-<pr> origin/<branch>`). Run git commands as `cd <worktree> && git ...` and remove the worktree after the push.
+- Bring the branch up to date with GitHub before changing anything: `git fetch origin`, then `git merge --ff-only origin/<branch>`. If it can't fast-forward (the branch was rebased or has diverged), stop and ask.
 - Keep to what the comments ask; no unrelated changes.
 - Run `verify-changes`.
 - Commit (`AKP-11: <what the fix does>`) and push, following the push rules in `open-pr`. Remove the worktree after the push.

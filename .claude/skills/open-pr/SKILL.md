@@ -10,6 +10,8 @@ Run `verify-changes` first if it hasn't run on the current changes.
 
 - Commit message starts with the ticket identifier: `AKP-11: <short summary>`.
 - Commit only the files the ticket changed.
+- The commit hook (`.claude/hooks/verify-before-commit.sh`) re-runs `pnpm lint:fix`, typecheck and all tests when the commit touches `apps/` or root config. The API tests need Postgres running (`docker compose up -d postgres`), also for a web-only change.
+- If the hook blocks the commit: fix what failed, or `git add` the files `lint:fix` changed, and commit again. Never bypass it (no `--no-verify`).
 
 ## 2. Push
 
@@ -26,7 +28,7 @@ Run `verify-changes` first if it hasn't run on the current changes.
   - **Ticket** - link to the Linear issue.
   - **What changed** - a few bullets.
   - **Notes** - anything out of scope you noticed, open questions, how it was checked.
-- Write the body to a file in the scratchpad and use `gh pr create --body-file <file>`, or the GitHub connector if `gh` is not available.
+- Write the body to a file in the scratchpad and run `gh pr create --base main --head <branch> --title "<title>" --body-file <file>`, or use the GitHub connector if `gh` is not available. Always pass `--head`: after a worktree is removed, or when the main checkout is on another branch, `gh` would otherwise use the checkout's current branch.
 - If `gh` fails with "must be a collaborator", see the GitHub CLI note in CLAUDE.md.
 
 ## 4. Update Linear

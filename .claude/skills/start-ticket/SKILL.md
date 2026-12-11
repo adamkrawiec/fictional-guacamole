@@ -1,16 +1,15 @@
 ---
 
 name: start-ticket
-description: Start a Linear ticket without implementing it - plan it, create the branch from the latest main, move it to In Progress. Use when asked only to start or plan a ticket, or as the first step of ticket-to-pr.
+description: Plan a Linear ticket and set up its branch without implementing it - plan, branch from the latest main, move to In Progress. Use only when asked to plan a ticket or set up its branch without doing the work, or as the first step of ticket-to-pr.
 ---
 
 Input: a Linear ticket identifier, e.g. `AKP-11`. If none is given, ask for one.
 
 ## 1. Read the ticket and plan
 
-Hand the ticket identifier to the `ticket-planner` subagent (it runs on Fable). It reads the ticket, its comments and the code, and returns a plan that answers the `planning-work` questions (terraform, CI/CD, new dependencies).
-
-- Fetch the ticket's `gitBranchName` and status from Linear yourself for the next steps.
+- Fetch the ticket's status and `gitBranchName` from Linear. If it is `Done` or `Canceled`, ask before going on.
+- Hand the ticket identifier to the `ticket-planner` subagent (it runs on Fable). It reads the ticket, its comments and the code, and returns a plan that answers the `planning-work` questions (terraform, CI/CD, new dependencies).
 - If the plan says the ticket is too thin to know what "done" means, ask before coding.
 
 ## 2. Decide on the plan
@@ -34,4 +33,4 @@ New work always starts from the latest `main`. Never stash, discard or switch aw
 
 ## 4. Update Linear
 
-Move the ticket to `In Progress` once the branch is ready. Leave it alone if it is already `In Progress` or `In Review`; if it is `Done` or `Canceled`, ask before touching it.
+Move the ticket to `In Progress` once the branch is ready. Leave it alone if it is already `In Progress` or `In Review`.
