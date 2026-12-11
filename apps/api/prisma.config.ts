@@ -8,6 +8,7 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
+    seed: "node dist/scripts/seed-perf-todos.js",
   },
   datasource: {
     // `prisma generate` (CI, Docker build) needs no database, so an unset URL is allowed here;
