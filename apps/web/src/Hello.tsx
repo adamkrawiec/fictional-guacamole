@@ -29,13 +29,18 @@ export function Hello() {
   }, []);
 
   if (state.status === "loading") {
-    return <p className="animate-pulse text-slate-500 dark:text-slate-400">Loading…</p>;
+    return (
+      <p data-testid="hello-loading" className="animate-pulse text-slate-500 dark:text-slate-400">
+        Loading…
+      </p>
+    );
   }
 
   if (state.status === "error") {
     return (
       <p
         role="alert"
+        data-testid="hello-error"
         className="rounded-lg bg-red-50 px-4 py-3 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-200 dark:ring-red-900"
       >
         Could not reach the API: {state.error}
@@ -44,7 +49,10 @@ export function Hello() {
   }
 
   return (
-    <p className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-900">
+    <p
+      data-testid="hello-message"
+      className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-900"
+    >
       API says: {state.message}
     </p>
   );

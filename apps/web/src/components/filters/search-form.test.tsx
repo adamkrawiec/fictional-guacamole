@@ -1,43 +1,47 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { lastProps } from "../../test/props";
 import { SearchForm } from "./search-form";
+import { TextFilter } from "./text-filter";
 
-const renderFilter = (props: { searching?: boolean; onSubmit?: (phrase: string) => void } = {}) =>
-  render(
-    <SearchForm
-      label="Name"
-      name="name"
-      searching={props.searching ?? false}
-      onSubmit={props.onSubmit ?? (() => {})}
-    />,
-  );
+vi.mock("./text-filter", () => ({ TextFilter: vi.fn(() => null) }));
+
+const renderForm = (props: Partial<Parameters<typeof SearchForm>[0]> = {}) =>
+  render(<SearchForm label="Name" name="name" searching={false} onSubmit={vi.fn()} {...props} />);
 
 describe("SearchForm", () => {
-  it("submits the trimmed phrase with the Search button or Enter", async () => {
+  it("passes its label, name and the current phrase to the text filter", () => {
+    renderForm();
+
+    act(() => lastProps(TextFilter).onChange("ada"));
+
+    expect(lastProps(TextFilter)).toMatchObject({ label: "Name", name: "name", value: "ada" });
+  });
+
+  it("submits the trimmed phrase", async () => {
     const onSubmit = vi.fn();
-    renderFilter({ onSubmit });
+    renderForm({ onSubmit });
 
-    await userEvent.type(screen.getByTestId("text-search-input"), "  Ada  ");
-    await userEvent.click(screen.getByRole("button", { name: "Search" }));
-    await userEvent.type(screen.getByTestId("text-search-input"), "{Enter}");
+    act(() => lastProps(TextFilter).onChange("  Ada  "));
+    await userEvent.click(screen.getByTestId("search-form-submit"));
 
-    expect(onSubmit).toHaveBeenNthCalledWith(1, "Ada");
-    expect(onSubmit).toHaveBeenNthCalledWith(2, "Ada");
+    expect(onSubmit).toHaveBeenCalledWith("Ada");
   });
 
   it("submits an empty phrase, which clears the filter", async () => {
     const onSubmit = vi.fn();
-    renderFilter({ onSubmit });
+    renderForm({ onSubmit });
 
-    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    await userEvent.click(screen.getByTestId("search-form-submit"));
 
     expect(onSubmit).toHaveBeenCalledWith("");
   });
 
   it("disables the button while searching", () => {
-    renderFilter({ searching: true });
+    renderForm({ searching: true });
 
-    expect(screen.getByRole("button", { name: "Searching…" })).toBeDisabled();
+    expect(screen.getByTestId("search-form-submit")).toBeDisabled();
+    expect(screen.getByTestId("search-form-submit")).toHaveTextContent("Searching…");
   });
 });

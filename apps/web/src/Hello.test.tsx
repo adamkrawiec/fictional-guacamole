@@ -1,48 +1,39 @@
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "./api/client";
+import { getHello } from "./api/hello";
 import { Hello } from "./Hello";
 
-// Replaces the browser's fetch for one test. Hello.tsx itself stays unmocked.
-function mockFetch(result: Response | Error) {
-  const fetchMock = vi.fn(() =>
-    result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
-  );
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+vi.mock("./api/hello", () => ({ getHello: vi.fn() }));
 
 describe("Hello", () => {
   it("shows a loading state, then the message from the API", async () => {
-    const fetchMock = mockFetch(Response.json({ message: "hello world" }));
+    vi.mocked(getHello).mockResolvedValue("hello world");
 
     render(<Hello />);
 
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
-    expect(await screen.findByText("API says: hello world")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("/api", expect.anything());
+    expect(screen.getByTestId("hello-loading")).toBeInTheDocument();
+    expect(await screen.findByTestId("hello-message")).toHaveTextContent("API says: hello world");
+    expect(getHello).toHaveBeenCalledWith(expect.any(AbortSignal));
   });
 
-  it("shows an error when the API responds with an error status", async () => {
-    mockFetch(new Response(null, { status: 500 }));
+  it.each([
+    [new ApiError(500), "Could not reach the API: API responded with 500"],
+    [new TypeError("Failed to fetch"), "Could not reach the API: Failed to fetch"],
+  ])("shows an error when loading fails (%s)", async (error, message) => {
+    vi.mocked(getHello).mockRejectedValue(error);
 
     render(<Hello />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not reach the API: API responded with 500",
-    );
+    expect(await screen.findByTestId("hello-error")).toHaveTextContent(message);
   });
 
-  it("shows an error when the request fails", async () => {
-    mockFetch(new TypeError("Failed to fetch"));
+  it("cancels the request on unmount", () => {
+    vi.mocked(getHello).mockReturnValue(new Promise(() => {}));
+    const { unmount } = render(<Hello />);
 
-    render(<Hello />);
+    unmount();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not reach the API: Failed to fetch",
-    );
+    expect(vi.mocked(getHello).mock.calls[0][0]?.aborted).toBe(true);
   });
 });

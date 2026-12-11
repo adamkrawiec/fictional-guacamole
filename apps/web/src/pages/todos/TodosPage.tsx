@@ -12,9 +12,13 @@ export function TodosPage() {
         {session?.availableActions.todosIndexPath ? (
           <TodosOverview />
         ) : (
-          <p className="text-slate-500 dark:text-slate-400">
+          <p className="text-slate-500 dark:text-slate-400" data-testid="todos-no-access">
             You don't have access to every todo. See{" "}
-            <Link to="/my-todos" className="font-medium underline">
+            <Link
+              to="/my-todos"
+              className="font-medium underline"
+              data-testid="todos-my-todos-link"
+            >
               your todos
             </Link>{" "}
             instead.

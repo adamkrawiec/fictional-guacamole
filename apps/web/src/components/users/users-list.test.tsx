@@ -1,320 +1,239 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../api/client";
+import type { UserDto } from "../../api/user-dto";
+import { listUsers } from "../../api/users";
+import avatarPlaceholder from "../../assets/avatar-placeholder.jpg";
+import { lastProps } from "../../test/props";
+import { DeleteUserButton } from "./delete-user-button";
+import { EditUserLink } from "./edit-user-link";
+import { UsersFilter } from "./users-filter";
 import { UsersList } from "./users-list";
 
-function mockFetch(result: Response | Error) {
-  const fetchMock = vi.fn(() =>
-    result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
-  );
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
+vi.mock("../../api/users", () => ({ listUsers: vi.fn() }));
+vi.mock("./users-filter", () => ({ UsersFilter: vi.fn(() => null) }));
+vi.mock("./delete-user-button", () => ({ DeleteUserButton: vi.fn(() => null) }));
+vi.mock("./edit-user-link", () => ({ EditUserLink: vi.fn(() => null) }));
+vi.mock("../alert/error-alert", () => ({
+  ErrorAlert: vi.fn(({ children }: { children: ReactNode }) => (
+    <div data-testid="error-alert">{children}</div>
+  )),
+}));
 
-// The names are router links, so the list needs a router around it
-function renderList() {
+const ada: UserDto = { id: "u1", name: "Ada", email: "ada@example.com" };
+const alan: UserDto = {
+  id: "u2",
+  name: "Alan",
+  email: "alan@example.com",
+  showPath: "/users/u2",
+  editPath: "/users/u2/edit",
+  deletePath: "/api/users/u2",
+};
+
+async function renderList() {
   render(
     <MemoryRouter>
       <UsersList />
     </MemoryRouter>,
   );
+  await waitFor(() => expect(screen.queryByTestId("users-list-loading")).not.toBeInTheDocument());
 }
 
-afterEach(() => {
-  vi.restoreAllMocks(); // window.confirm
-  vi.unstubAllGlobals();
-});
+const rows = () => screen.queryAllByTestId("users-list-row");
+const rowOf = (name: string) => {
+  const row = rows().find((r) => within(r).getByTestId("users-list-name").textContent === name);
+  if (!row) throw new Error(`No row for ${name}`);
+  return row;
+};
+const deleteButtonFor = (user: UserDto) =>
+  [...vi.mocked(DeleteUserButton).mock.calls]
+    .reverse()
+    .find(([props]) => props.endpoint === user.deletePath)?.[0];
 
 describe("UsersList", () => {
-  it("links a name to the showPath the API sends", async () => {
-    mockFetch(
-      Response.json({
-        users: [
-          { id: "1", name: "Ada Lovelace", email: "ada@example.com", showPath: "/users/1" },
-          { id: "2", name: "", email: "noname@example.com", showPath: "/somewhere/else" },
-        ],
-      }),
-    );
+  describe("loading", () => {
+    it("shows the loading state, then a row per user with name and email", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada, alan]);
 
-    renderList();
+      render(
+        <MemoryRouter>
+          <UsersList />
+        </MemoryRouter>,
+      );
 
-    expect(await screen.findByRole("link", { name: "Ada Lovelace" })).toHaveAttribute(
-      "href",
-      "/users/1",
-    );
-    expect(screen.getByRole("link", { name: "(no name)" })).toHaveAttribute(
-      "href",
-      "/somewhere/else",
-    );
-    expect(screen.queryByRole("link", { name: "ada@example.com" })).not.toBeInTheDocument();
-  });
-
-  it("deletes a user with the trash button and removes their row", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
-      if (init?.method === "DELETE") return new Response(null, { status: 204 });
-      return Response.json({
-        users: [
-          { id: "1", name: "Ada", email: "ada@example.com" },
-          { id: "2", name: "Alan", email: "alan@example.com", deletePath: "/api/users/2" },
-        ],
-      });
+      expect(screen.getByTestId("users-list-loading")).toBeInTheDocument();
+      await waitFor(() => expect(rows()).toHaveLength(2));
+      expect(within(rowOf("Ada")).getByTestId("users-list-email")).toHaveTextContent(
+        "ada@example.com",
+      );
+      expect(listUsers).toHaveBeenCalledWith({ name: "" }, expect.any(AbortSignal));
     });
-    vi.stubGlobal("fetch", fetchMock);
-    const user = userEvent.setup();
-    renderList();
 
-    // Only users the API sends a deletePath for get a trash button
-    expect(await screen.findByRole("button", { name: "Delete Alan" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete Ada" })).not.toBeInTheDocument();
+    it("shows the avatar placeholder, without alt text, in every row", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada, alan]);
 
-    await user.click(screen.getByRole("button", { name: "Delete Alan" }));
+      await renderList();
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/users/2", { method: "DELETE" });
-    expect(screen.queryByRole("cell", { name: "Alan" })).not.toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "Ada" })).toBeInTheDocument();
+      const avatars = screen.getAllByTestId("users-list-avatar");
+      expect(avatars).toHaveLength(2);
+      for (const avatar of avatars) {
+        expect(avatar).toHaveAttribute("src", avatarPlaceholder);
+        expect(avatar).toHaveAttribute("alt", "");
+      }
+    });
+
+    it.each([
+      [new ApiError(401), "Could not load users: Sign in to see the list of users"],
+      [new ApiError(500), "Could not load users: API responded with 500"],
+      [new TypeError("Failed to fetch"), "Could not load users: Failed to fetch"],
+    ])("shows an error when loading fails (%s)", async (error, message) => {
+      vi.mocked(listUsers).mockRejectedValue(error);
+
+      await renderList();
+
+      expect(screen.getByTestId("error-alert")).toHaveTextContent(message);
+    });
+
+    it("says when there are no users", async () => {
+      vi.mocked(listUsers).mockResolvedValue([]);
+
+      await renderList();
+
+      expect(screen.getByTestId("users-list-empty")).toHaveTextContent("No users yet.");
+    });
   });
 
-  it("keeps the row and shows the error when deleting fails", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url: string, init?: RequestInit) =>
-        init?.method === "DELETE"
-          ? Response.json({ error: "Forbidden" }, { status: 403 })
-          : Response.json({
-              users: [
-                { id: "2", name: "Alan", email: "a@example.com", deletePath: "/api/users/2" },
-              ],
-            }),
-      ),
-    );
-    const user = userEvent.setup();
-    renderList();
+  describe("names", () => {
+    it("links a name to the showPath the API sends", async () => {
+      vi.mocked(listUsers).mockResolvedValue([alan]);
 
-    await user.click(await screen.findByRole("button", { name: "Delete Alan" }));
+      await renderList();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Forbidden");
-    expect(screen.getByRole("cell", { name: "Alan" })).toBeInTheDocument();
+      expect(within(rowOf("Alan")).getByTestId("users-list-name-link")).toHaveAttribute(
+        "href",
+        "/users/u2",
+      );
+    });
+
+    it("shows the name as plain text without showPath, and (no name) for an empty name", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada, { ...ada, id: "u3", name: "" }]);
+
+      await renderList();
+
+      expect(within(rowOf("Ada")).queryByTestId("users-list-name-link")).not.toBeInTheDocument();
+      expect(rowOf("(no name)")).toBeInTheDocument();
+    });
   });
 
-  it("shows the avatar placeholder in the first column of every row", async () => {
-    mockFetch(
-      Response.json({
-        users: [
-          { id: "1", name: "Ada", email: "ada@example.com" },
-          { id: "2", name: "Alan", email: "alan@example.com" },
-        ],
-      }),
-    );
+  describe("actions", () => {
+    it("shows an edit link only for users the API sends editPath for", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada, alan]);
 
-    renderList();
+      await renderList();
 
-    const table = await screen.findByRole("table");
-    const [, ...userRows] = within(table).getAllByRole("row");
-    for (const row of userRows) {
-      const firstCell = within(row).getAllByRole("cell")[0];
-      const img = firstCell.querySelector("img");
-      expect(img).toHaveAttribute("src", expect.stringContaining("avatar-placeholder"));
-      expect(img).toHaveAttribute("alt", "");
-    }
-    expect(userRows).toHaveLength(2);
-  });
+      expect(EditUserLink).toHaveBeenCalledTimes(1);
+      expect(lastProps(EditUserLink)).toEqual({ to: "/users/u2/edit", userLabel: "Alan" });
+    });
 
-  it("shows a pencil link to editPath, only for users the API sends one for", async () => {
-    mockFetch(
-      Response.json({
-        users: [
-          { id: "1", name: "Ada", email: "ada@example.com", editPath: "/users/1/edit" },
-          { id: "2", name: "", email: "noname@example.com", editPath: "/users/2/edit" },
-          { id: "3", name: "Alan", email: "alan@example.com" },
-        ],
-      }),
-    );
+    it("shows a delete button only for users the API sends deletePath for", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada, alan]);
 
-    renderList();
+      await renderList();
 
-    expect(await screen.findByRole("link", { name: "Edit Ada" })).toHaveAttribute(
-      "href",
-      "/users/1/edit",
-    );
-    // No name: labelled with the email instead
-    expect(screen.getByRole("link", { name: "Edit noname@example.com" })).toHaveAttribute(
-      "href",
-      "/users/2/edit",
-    );
-    expect(screen.queryByRole("link", { name: "Edit Alan" })).not.toBeInTheDocument();
-  });
+      expect(DeleteUserButton).toHaveBeenCalledTimes(1);
+      expect(deleteButtonFor(alan)).toMatchObject({ endpoint: "/api/users/u2", userLabel: "Alan" });
+    });
 
-  it("shows the name as plain text when there's no showPath", async () => {
-    mockFetch(
-      Response.json({
-        users: [
-          { id: "1", name: "Ada Lovelace", email: "ada@example.com", showPath: "/users/1" },
-          { id: "2", name: "Alan Turing", email: "alan@example.com" },
-          { id: "3", name: "", email: "noname@example.com" },
-        ],
-      }),
-    );
+    it("labels the actions with the email when there's no name", async () => {
+      vi.mocked(listUsers).mockResolvedValue([{ ...alan, name: "" }]);
 
-    renderList();
+      await renderList();
 
-    expect(await screen.findByRole("cell", { name: "Alan Turing" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Alan Turing" })).not.toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "(no name)" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(1);
-  });
+      expect(lastProps(EditUserLink).userLabel).toBe("alan@example.com");
+      expect(lastProps(DeleteUserButton).userLabel).toBe("alan@example.com");
+    });
 
-  it("shows a loading state, then a row per user with name and email", async () => {
-    const fetchMock = mockFetch(
-      Response.json({
-        users: [
-          { id: "1", name: "Ada Lovelace", email: "ada@example.com" },
-          { id: "2", name: "Alan Turing", email: "alan@example.com" },
-        ],
-      }),
-    );
+    it("removes the row of a deleted user, without loading the list again", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada, alan]);
+      await renderList();
 
-    renderList();
+      act(() => deleteButtonFor(alan)?.onDeleted());
 
-    expect(screen.getByText("Loading users…")).toBeInTheDocument();
-    const table = await screen.findByRole("table");
-    const rows = within(table).getAllByRole("row");
+      expect(rows()).toHaveLength(1);
+      expect(rowOf("Ada")).toBeInTheDocument();
+      expect(listUsers).toHaveBeenCalledTimes(1);
+    });
 
-    expect(rows).toHaveLength(3); // header + 2 users
-    expect(
-      within(rows[0])
-        .getAllByRole("columnheader")
-        .map((th) => th.textContent),
-    ).toEqual(["Avatar", "Name", "Email", "Actions"]); // "Avatar", "Actions": screen-reader-only
-    expect(
-      within(rows[1])
-        .getAllByRole("cell")
-        .map((td) => td.textContent),
-    ).toEqual(["", "Ada Lovelace", "ada@example.com", ""]);
-    expect(
-      within(rows[2])
-        .getAllByRole("cell")
-        .map((td) => td.textContent),
-    ).toEqual(["", "Alan Turing", "alan@example.com", ""]);
-    expect(fetchMock).toHaveBeenCalledWith("/api/users", expect.anything());
-  });
+    it("keeps the row and shows the error when deleting fails", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada, alan]);
+      await renderList();
 
-  it("shows a message when there are no users", async () => {
-    mockFetch(Response.json({ users: [] }));
+      act(() => deleteButtonFor(alan)?.onError("You can't delete your own account"));
 
-    renderList();
+      expect(screen.getByTestId("error-alert")).toHaveTextContent(
+        "You can't delete your own account",
+      );
+      expect(rows()).toHaveLength(2);
+    });
 
-    expect(await screen.findByText("No users yet.")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-  });
+    it("clears the delete error after a successful delete", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada, alan]);
+      await renderList();
+      act(() => deleteButtonFor(alan)?.onError("Nope"));
 
-  it("asks the user to sign in when the API responds with 401", async () => {
-    mockFetch(Response.json({ error: "Unauthorized" }, { status: 401 }));
+      act(() => deleteButtonFor(alan)?.onDeleted());
 
-    renderList();
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not load users: Sign in to see the list of users",
-    );
-  });
-
-  it("shows an error when the request fails", async () => {
-    mockFetch(new TypeError("Failed to fetch"));
-
-    renderList();
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not load users: Failed to fetch",
-    );
+      expect(screen.queryByTestId("error-alert")).not.toBeInTheDocument();
+    });
   });
 
   describe("name filter", () => {
-    const people = [
-      { id: "1", name: "Ada Lovelace", email: "ada@example.com" },
-      { id: "2", name: "Alan Turing", email: "alan@example.com" },
-      { id: "3", name: "Grace Hopper", email: "grace@example.com" },
-    ];
+    it("tells the filter when the list is loading", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada]);
+      render(
+        <MemoryRouter>
+          <UsersList />
+        </MemoryRouter>,
+      );
 
-    function mockSearchableApi() {
-      const fetchMock = vi.fn(async (url: string) => {
-        const name = new URL(url, "http://localhost").searchParams.get("name");
-        const users = name
-          ? people.filter((user) => user.name.toLowerCase().includes(name.toLowerCase()))
-          : people;
-        return Response.json({ users });
-      });
-      vi.stubGlobal("fetch", fetchMock);
-      return fetchMock;
-    }
-
-    it("shows the filter above the list", async () => {
-      mockSearchableApi();
-      renderList();
-
-      expect(await screen.findByRole("table")).toBeInTheDocument();
-      expect(screen.getByTestId("text-search-input")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
+      expect(lastProps(UsersFilter).searching).toBe(true);
+      await waitFor(() => expect(lastProps(UsersFilter).searching).toBe(false));
     });
 
-    it("shows the loading state while searching, then only the matching users", async () => {
-      let answerSearch: (response: Response) => void = () => {};
-      const fetchMock = vi.fn((url: string) =>
-        url.includes("name=")
-          ? new Promise<Response>((resolve) => {
-              answerSearch = resolve;
-            })
-          : Promise.resolve(Response.json({ users: people })),
+    it("loads the users matching the submitted name", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada]);
+      await renderList();
+
+      act(() => lastProps(UsersFilter).onSubmit("gra"));
+
+      expect(screen.getByTestId("users-list-loading")).toBeInTheDocument();
+      await waitFor(() =>
+        expect(listUsers).toHaveBeenLastCalledWith({ name: "gra" }, expect.any(AbortSignal)),
       );
-      vi.stubGlobal("fetch", fetchMock);
-      const user = userEvent.setup();
-      renderList();
-      await screen.findByRole("table");
-
-      await user.type(screen.getByTestId("text-search-input"), "GRACE");
-      await user.click(screen.getByRole("button", { name: "Search" }));
-
-      expect(screen.getByText("Loading users…")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Searching…" })).toBeDisabled();
-
-      answerSearch(Response.json({ users: [people[2]] }));
-
-      expect(await screen.findByText("Grace Hopper")).toBeInTheDocument();
-      expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
-      expect(fetchMock).toHaveBeenLastCalledWith("/api/users?name=GRACE", expect.anything());
     });
 
     it("says when nobody matches", async () => {
-      mockSearchableApi();
-      const user = userEvent.setup();
-      renderList();
-      await screen.findByRole("table");
+      vi.mocked(listUsers).mockResolvedValue([]);
+      await renderList();
 
-      await user.type(screen.getByTestId("text-search-input"), "zebra");
-      await user.click(screen.getByRole("button", { name: "Search" }));
+      act(() => lastProps(UsersFilter).onSubmit("zed"));
 
-      expect(await screen.findByText('No users match "zebra".')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByTestId("users-list-empty")).toHaveTextContent('No users match "zed".'),
+      );
     });
 
-    it("searches again with the same phrase, and an empty search clears the filter", async () => {
-      const fetchMock = mockSearchableApi();
-      const user = userEvent.setup();
-      renderList();
-      await screen.findByRole("table");
-      await user.type(screen.getByTestId("text-search-input"), "ada");
+    it("searches again when the same name is submitted twice", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada]);
+      await renderList();
 
-      await user.click(screen.getByRole("button", { name: "Search" }));
-      await screen.findByText("Ada Lovelace");
-      await user.click(screen.getByRole("button", { name: "Search" }));
-      await screen.findByText("Ada Lovelace");
-      await user.clear(screen.getByTestId("text-search-input"));
-      await user.click(screen.getByRole("button", { name: "Search" }));
+      act(() => lastProps(UsersFilter).onSubmit("ada"));
+      await waitFor(() => expect(listUsers).toHaveBeenCalledTimes(2));
+      act(() => lastProps(UsersFilter).onSubmit("ada"));
 
-      expect(await screen.findByText("Alan Turing")).toBeInTheDocument();
-      const urls = fetchMock.mock.calls.map(([url]) => url);
-      expect(urls.filter((url) => url === "/api/users?name=ada")).toHaveLength(2);
-      expect(urls.at(-1)).toBe("/api/users");
+      await waitFor(() => expect(listUsers).toHaveBeenCalledTimes(3));
     });
   });
 });

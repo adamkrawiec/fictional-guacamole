@@ -1,9 +1,22 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../../api/client";
+import { type CreatedTodo, createTodo } from "../../../api/todos";
+import { lastProps } from "../../../test/props";
+import { UserSelect } from "../../users/user-picker/user-select";
 import { TodosForm } from "./todos-form";
 
-const created = {
+vi.mock("../../../api/todos", () => ({ createTodo: vi.fn() }));
+vi.mock("../../users/user-picker/user-select", () => ({ UserSelect: vi.fn(() => null) }));
+vi.mock("../../alert/error-alert", () => ({
+  ErrorAlert: vi.fn(({ children }: { children: ReactNode }) => (
+    <div data-testid="error-alert">{children}</div>
+  )),
+}));
+
+const created: CreatedTodo = {
   id: 1,
   title: "Plan the trip",
   deadline: "2026-12-24T00:00:00.000Z",
@@ -13,112 +26,108 @@ const created = {
   assigner: { id: "u1", name: "Ada" },
 };
 
-function mockFetch(result: Response | Error) {
-  const fetchMock = vi.fn(() =>
-    result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
-  );
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
-
 async function fillIn(title: string, deadline = "2026-12-24") {
   const user = userEvent.setup();
   if (title) await user.type(screen.getByTestId("form-title-input"), title);
-  if (deadline)
-    fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: deadline } });
+  if (deadline) {
+    fireEvent.change(screen.getByTestId("form-deadline-input"), { target: { value: deadline } });
+  }
   return user;
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+async function submitFilledIn(title = "Plan the trip") {
+  const user = await fillIn(title);
+  await user.click(screen.getByTestId("form-submit"));
+}
 
 describe("TodosForm", () => {
-  it("starts empty", () => {
+  it("starts empty, with no owner picked", () => {
     render(<TodosForm />);
 
     expect(screen.getByTestId("form-title-input")).toHaveValue("");
-    expect(screen.getByLabelText("Deadline")).toHaveValue("");
+    expect(screen.getByTestId("form-deadline-input")).toHaveValue("");
+    expect(lastProps(UserSelect)).toMatchObject({ label: "Owner", name: "owner", value: null });
   });
 
   it("marks title and deadline as required", () => {
     render(<TodosForm />);
 
     expect(screen.getByTestId("form-title-input")).toBeRequired();
-    expect(screen.getByLabelText("Deadline")).toBeRequired();
+    expect(screen.getByTestId("form-deadline-input")).toBeRequired();
   });
 
-  it("POSTs the title and the deadline as an ISO date, then empties the form", async () => {
-    const fetchMock = mockFetch(Response.json({ todo: created }, { status: 201 }));
+  it("creates the todo with the title, the deadline and the picked owner, then empties the form", async () => {
+    vi.mocked(createTodo).mockResolvedValue(created);
     const onSaved = vi.fn();
     render(<TodosForm onSaved={onSaved} />);
+    act(() => lastProps(UserSelect).onChange?.("u2"));
 
-    const user = await fillIn("Plan the trip");
-    await user.click(screen.getByRole("button", { name: "Add todo" }));
+    await submitFilledIn();
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Todo added.");
-    expect(fetchMock).toHaveBeenCalledWith("/api/todos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Plan the trip", deadline: "2026-12-24", ownerId: null }),
+    expect(await screen.findByTestId("todos-form-saved")).toBeInTheDocument();
+    expect(createTodo).toHaveBeenCalledWith("/api/todos", {
+      title: "Plan the trip",
+      deadline: "2026-12-24",
+      ownerId: "u2",
     });
     expect(onSaved).toHaveBeenCalledWith(created);
     expect(screen.getByTestId("form-title-input")).toHaveValue("");
-    expect(screen.getByLabelText("Deadline")).toHaveValue("");
+    expect(screen.getByTestId("form-deadline-input")).toHaveValue("");
+    expect(lastProps(UserSelect).value).toBeNull();
+  });
+
+  it("sends no owner when none was picked, to the endpoint it is given", async () => {
+    vi.mocked(createTodo).mockResolvedValue(created);
+    render(<TodosForm endpoint="/api/teams/1/todos" />);
+
+    await submitFilledIn();
+
+    expect(createTodo).toHaveBeenCalledWith("/api/teams/1/todos", {
+      title: "Plan the trip",
+      deadline: "2026-12-24",
+      ownerId: null,
+    });
   });
 
   it("doesn't send anything without a deadline", async () => {
-    const fetchMock = mockFetch(Response.json({ todo: created }, { status: 201 }));
     render(<TodosForm />);
 
     const user = await fillIn("Plan the trip", "");
-    await user.click(screen.getByRole("button", { name: "Add todo" }));
+    await user.click(screen.getByTestId("form-submit"));
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(createTodo).not.toHaveBeenCalled();
   });
 
   it("doesn't send anything without a title", async () => {
-    const fetchMock = mockFetch(Response.json({ todo: created }, { status: 201 }));
     render(<TodosForm />);
 
     const user = await fillIn("");
-    await user.click(screen.getByRole("button", { name: "Add todo" }));
+    await user.click(screen.getByTestId("form-submit"));
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(createTodo).not.toHaveBeenCalled();
   });
 
-  it("shows the API's error and keeps what was typed", async () => {
-    mockFetch(Response.json({ error: '"title" is not allowed to be empty' }, { status: 400 }));
+  it("disables the button while saving", async () => {
+    vi.mocked(createTodo).mockReturnValue(new Promise(() => {}));
     render(<TodosForm />);
 
-    const user = await fillIn("   x");
-    await user.click(screen.getByRole("button", { name: "Add todo" }));
+    await submitFilledIn();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      '"title" is not allowed to be empty',
-    );
+    expect(screen.getByTestId("form-submit")).toBeDisabled();
+  });
+
+  it.each([
+    [new ApiError(400, '"title" is not allowed to be empty'), '"title" is not allowed to be empty'],
+    [new ApiError(401, "Unauthorized"), "Sign in to add a todo"],
+    [new ApiError(500), "Saving failed (500)"],
+    [new TypeError("Failed to fetch"), "Could not reach the server. Please try again."],
+  ])("shows an error and keeps what was typed when saving fails (%s)", async (error, message) => {
+    vi.mocked(createTodo).mockRejectedValue(error);
+    render(<TodosForm />);
+
+    await submitFilledIn("   x");
+
+    expect(await screen.findByTestId("error-alert")).toHaveTextContent(message);
     expect(screen.getByTestId("form-title-input")).toHaveValue("   x");
-  });
-
-  it("asks to sign in when the API responds with 401", async () => {
-    mockFetch(Response.json({ error: "Unauthorized" }, { status: 401 }));
-    render(<TodosForm />);
-
-    const user = await fillIn("Plan the trip");
-    await user.click(screen.getByRole("button", { name: "Add todo" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Sign in to add a todo");
-  });
-
-  it("shows an error when the server can't be reached", async () => {
-    mockFetch(new TypeError("Failed to fetch"));
-    render(<TodosForm />);
-
-    const user = await fillIn("Plan the trip");
-    await user.click(screen.getByRole("button", { name: "Add todo" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not reach the server. Please try again.",
-    );
   });
 });

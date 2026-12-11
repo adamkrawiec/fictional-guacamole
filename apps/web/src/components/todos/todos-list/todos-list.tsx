@@ -119,7 +119,10 @@ export function TodosList({
       )}
 
       {canAdd && state.status !== "error" && (
-        <section className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
+        <section
+          data-testid="todos-list-add"
+          className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800"
+        >
           <h2 className="text-xl font-semibold tracking-tight">Add a todo</h2>
           <div className="mt-4">
             <TodosForm
@@ -153,7 +156,14 @@ function TodosResults({
   onStatusClick,
 }: TodosResultsProps) {
   if (state.status === "loading") {
-    return <p className="animate-pulse text-slate-500 dark:text-slate-400">Loading todos…</p>;
+    return (
+      <p
+        data-testid="todos-list-loading"
+        className="animate-pulse text-slate-500 dark:text-slate-400"
+      >
+        Loading todos…
+      </p>
+    );
   }
 
   if (state.status === "error") {
@@ -165,7 +175,9 @@ function TodosResults({
       {actionError && <ErrorAlert className="mb-4">{actionError}</ErrorAlert>}
 
       {state.todos.length === 0 ? (
-        <p className="text-slate-500 dark:text-slate-400">{emptyMessage(title, statusFilter)}</p>
+        <p data-testid="todos-list-empty" className="text-slate-500 dark:text-slate-400">
+          {emptyMessage(title, statusFilter)}
+        </p>
       ) : (
         <TodosTable todos={state.todos} onStatusClick={onStatusClick} pendingId={pendingId} />
       )}

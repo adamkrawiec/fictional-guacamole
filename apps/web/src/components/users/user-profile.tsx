@@ -20,11 +20,15 @@ export function UserProfile() {
       <dl className="space-y-3">
         <div>
           <dt className="text-sm text-slate-500 dark:text-slate-400">Name</dt>
-          <dd className="font-medium">{user.name || "—"}</dd>
+          <dd className="font-medium" data-testid="user-profile-name">
+            {user.name || "—"}
+          </dd>
         </div>
         <div>
           <dt className="text-sm text-slate-500 dark:text-slate-400">Email</dt>
-          <dd className="font-medium">{user.email}</dd>
+          <dd className="font-medium" data-testid="user-profile-email">
+            {user.email}
+          </dd>
         </div>
       </dl>
       {user.editPath && (
