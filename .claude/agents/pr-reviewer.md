@@ -22,6 +22,7 @@ Input: a PR number and a Linear ticket identifier (e.g. `#12`, `AKP-11`).
 - `gh pr diff <n>`
 - The ticket: use the Linear tools if available, otherwise the ticket link in the PR body.
 - Read the changed files in full, not only the hunks, plus the code they call and the tests that cover them.
+- Follow the "Local environment" notes in CLAUDE.md when you run anything (Node, pnpm, `gh` account).
 - Read CLAUDE.md and the skills in `.claude/skills/` that apply (`backend-work`, `frontend-work`, `github-workflow`, `terraform-change-handoff`).
 
 ## 2. Review
