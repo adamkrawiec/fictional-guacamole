@@ -35,12 +35,22 @@ export function StatusBadge({ status, onClick, disabled, "aria-label": ariaLabel
   const { label, className } = statusBadges[status];
 
   if (!onClick) {
-    return <span className={`${badgeBase} ${className}`}>{label}</span>;
+    return (
+      <span
+        data-testid="todo-status-badge"
+        data-status={status}
+        className={`${badgeBase} ${className}`}
+      >
+        {label}
+      </span>
+    );
   }
 
   return (
     <button
       type="button"
+      data-testid="todo-status-badge"
+      data-status={status}
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}

@@ -65,4 +65,15 @@ describe("StatusBadge", () => {
 
     expect(onClick).not.toHaveBeenCalled();
   });
+
+  it.each(["todo", "overdue", "completed"] as const)(
+    "exposes the %s status as data-status, as plain text and as a button",
+    (status) => {
+      const { rerender } = render(<StatusBadge status={status} />);
+      expect(screen.getByTestId("todo-status-badge")).toHaveAttribute("data-status", status);
+
+      rerender(<StatusBadge status={status} onClick={() => {}} />);
+      expect(screen.getByTestId("todo-status-badge")).toHaveAttribute("data-status", status);
+    },
+  );
 });
