@@ -34,6 +34,8 @@ describe("TodoRow", () => {
   it("shows the title, the owner and the deadline as a date", () => {
     renderRow();
 
+    expect(screen.getByTestId("todo-row").tagName).toBe("TR");
+
     expect(screen.getByTestId("todo-row-title")).toHaveTextContent("Buy groceries");
     expect(screen.getByTestId("todo-row-owner")).toHaveTextContent("Ada");
     expect(screen.getByTestId("todo-row-deadline")).toHaveAttribute("datetime", "2026-12-01");

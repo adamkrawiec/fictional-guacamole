@@ -27,6 +27,7 @@ jobs:
     outputs:
       api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
+      e2e: ${{ steps.filter.outputs.e2e }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -48,6 +49,11 @@ jobs:
             web:
               - *shared
               - "apps/web/**"
+            e2e:
+              - *shared
+              - "apps/api/**"
+              - "apps/web/**"
+              - "apps/e2e/**"
 
   test-api:
     needs: changes
@@ -90,3 +96,55 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm --filter @guacamole/web test
       - run: pnpm --filter @guacamole/web build # type-checks src (tests included), then bundles
+
+  # The browser scenarios in apps/e2e, against the built API, the web app and a real Postgres
+  e2e:
+    needs: changes
+    if: inputs.run-all || needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine # same major version as docker-compose.yml
+        env:
+          POSTGRES_USER: guac
+          POSTGRES_PASSWORD: guac
+          POSTGRES_DB: guacamole_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U guac -d guacamole_e2e"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Throwaway CI-only credentials for the service above; not a secret
+      DATABASE_URL: postgresql://guac:guac@localhost:5432/guacamole_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Build the API (Prisma client and dist/)
+        run: pnpm --filter @guacamole/api build
+      - name: Playwright version, for the browser cache key
+        id: playwright
+        run: echo "version=$(pnpm --filter @guacamole/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @guacamole/e2e exec playwright install --with-deps chromium
+      - name: Install Chromium's system packages
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @guacamole/e2e exec playwright install-deps chromium
+      - run: pnpm --filter @guacamole/e2e e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/e2e/playwright-report
+            apps/e2e/test-results
+          retention-days: 7

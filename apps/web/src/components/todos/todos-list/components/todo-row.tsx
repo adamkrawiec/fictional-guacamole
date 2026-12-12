@@ -14,7 +14,7 @@ export function TodoRow({ todo, onStatusClick, pending = false }: Props) {
   const completed = todo.status === "completed";
 
   return (
-    <tr>
+    <tr data-testid="todo-row">
       <td
         data-testid="todo-row-title"
         className={
