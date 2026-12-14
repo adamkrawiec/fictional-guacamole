@@ -16,4 +16,5 @@ When you analyse code added and see a bit of code that could be a component (f.e
 
 Test for a component should only test what is in the component: its state, api calls, props, functions. Child components should be mocked. Don't add test in parent component for child components logic or display.
 Use data-test-id to retrive proper element in the dom if needed (not text nor label).
-Before you added a test case, make sure it is not tested elsewhere
+Before you added a test case, make sure behavior is not tested elsewhere.
+test should not have too many expecttions, like 2-3 per test case.

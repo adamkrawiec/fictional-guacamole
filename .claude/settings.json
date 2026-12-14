@@ -21,7 +21,17 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/audit-before-push.sh",
             "timeout": 120,
-            "statusMessage": "Running pnpm audit before push…"
+            "statusMessage": "Running pnpm audit before push\u2026"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/gh-account.sh"
           }
         ]
       }
