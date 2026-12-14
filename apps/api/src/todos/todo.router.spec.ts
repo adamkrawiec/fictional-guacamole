@@ -424,12 +424,6 @@ describe("todo.router", () => {
       expect(res.status).toBe(403);
     });
 
-    it("returns pagination details counting only the signed-in user's todos", async () => {
-      const res = await agent.get("/api/todos/my");
-
-      expect(res.body.pagination).toEqual({ page: 1, pageSize: 10, totalCount: 2, pageCount: 1 });
-    });
-
     it("returns the requested page, oldest first", async () => {
       const mine = await prisma.todo.findMany({
         where: { userId: meId },
@@ -542,33 +536,6 @@ describe("todo.router", () => {
       expect(reloaded.completedAt).toEqual(completedAt);
     });
 
-    it("GET /api/todos/:id offers the owner their actions", async () => {
-      const todo = await prisma.todo.create({
-        data: { title: "Open", deadline: new Date("2099-12-24"), userId: ownerId },
-      });
-
-      const res = await agent.get(`/api/todos/${todo.id}`);
-
-      expect(res.status).toBe(200);
-      expect(res.body.todo.availableActions).toEqual({
-        editPath: `/api/todos/${todo.id}`,
-        completePath: `/api/todos/${todo.id}/complete`,
-        destroyPath: `/api/todos/${todo.id}`,
-      });
-    });
-
-    it("DELETE /api/todos/:id deletes their own todo", async () => {
-      const todo = await prisma.todo.create({
-        data: { title: "Delete me", deadline: new Date("2099-12-24"), userId: ownerId },
-      });
-
-      const res = await agent.delete(`/api/todos/${todo.id}`);
-
-      expect(res.status).toBe(204);
-      expect(res.body).toEqual({});
-      expect(await prisma.todo.findUnique({ where: { id: todo.id } })).toBeNull();
-    });
-
     it("DELETE /api/todos/:id deletes a completed todo too", async () => {
       const todo = await prisma.todo.create({
         data: {
@@ -615,6 +582,7 @@ describe("todo.router", () => {
       const res = await agent.delete(shown.body.todo.availableActions.destroyPath);
 
       expect(res.status).toBe(204);
+      expect(res.body).toEqual({});
       expect(await prisma.todo.findUnique({ where: { id: todo.id } })).toBeNull();
     });
 

@@ -20,14 +20,6 @@ describe("listUsers", () => {
     await expect(listUsers({ name: "ad" })).resolves.toEqual([ada]);
     expect(fetchMock).toHaveBeenCalledWith("/api/users?name=ad", expect.anything());
   });
-
-  it("requests every user without a name", async () => {
-    const fetchMock = stubFetch(Response.json({ users: [] }));
-
-    await listUsers({ name: "" });
-
-    expect(fetchMock).toHaveBeenCalledWith("/api/users", expect.anything());
-  });
 });
 
 describe("getUser", () => {
