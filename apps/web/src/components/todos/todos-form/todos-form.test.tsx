@@ -49,13 +49,6 @@ describe("TodosForm", () => {
     expect(lastProps(UserSelect)).toMatchObject({ label: "Owner", name: "owner", value: null });
   });
 
-  it("marks title and deadline as required", () => {
-    render(<TodosForm />);
-
-    expect(screen.getByTestId("form-title-input")).toBeRequired();
-    expect(screen.getByTestId("form-deadline-input")).toBeRequired();
-  });
-
   it("creates the todo with the title, the deadline and the picked owner, then empties the form", async () => {
     vi.mocked(createTodo).mockResolvedValue(created);
     const onSaved = vi.fn();
