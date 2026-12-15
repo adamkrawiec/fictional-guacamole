@@ -1,16 +1,17 @@
 import type { EmailJob } from "../email-job";
 import type { RenderedEmail } from "./rendered-email";
-import { TodoCompletedAssignerEmail } from "./todo-completed-assigner-email";
-import { TodoCompletedEmail } from "./todo-completed-email";
-import { VerifyAccountEmail } from "./verify-account-email";
+import { TodoCompletedAssignerEmail } from "./todos/completed-assigner-email";
+import { TodoCompletedEmail } from "./todos/completed-email";
+import { VerifyAccountEmail } from "./users/verify-account-email";
 
 export type { RenderedEmail } from "./rendered-email";
-export { TodoCompletedAssignerEmail } from "./todo-completed-assigner-email";
-export { TodoCompletedEmail } from "./todo-completed-email";
-export { VerifyAccountEmail } from "./verify-account-email";
+export { TodoCompletedAssignerEmail } from "./todos/completed-assigner-email";
+export { TodoCompletedEmail } from "./todos/completed-email";
+export { VerifyAccountEmail } from "./users/verify-account-email";
 
-// Picks the template for a queued job. Adding an email: create templates/<name>-email.ts, add its
-// job type to EmailJob (email-job.ts) and a case here; TypeScript flags a missing case.
+// Picks the template for a queued job. Adding an email: create templates/<folder>/<name>-email.ts
+// with its .html and .txt, add its job type to EmailJob (email-job.ts) and a case here;
+// TypeScript flags a missing case.
 export function renderEmail(job: EmailJob): RenderedEmail {
   switch (job.type) {
     case "verify-email":

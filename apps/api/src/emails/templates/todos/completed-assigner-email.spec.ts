@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TodoCompletedAssignerEmail } from "./todo-completed-assigner-email";
+import { TodoCompletedAssignerEmail } from "./completed-assigner-email";
 
 const props = {
   ownerName: "Ada",

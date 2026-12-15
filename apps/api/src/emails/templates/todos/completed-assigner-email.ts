@@ -1,5 +1,5 @@
-import { loadEmailTemplate } from "./load-email-template";
-import { formatEmailDate, type RenderedEmail } from "./rendered-email";
+import { loadEmailTemplate } from "../load-email-template";
+import { formatEmailDate, type RenderedEmail } from "../rendered-email";
 
 type TodoCompletedAssignerEmailProps = {
   ownerName: string;
@@ -9,7 +9,7 @@ type TodoCompletedAssignerEmailProps = {
 };
 
 const renderBody = loadEmailTemplate<"ownerName" | "title" | "date">(
-  "todo-completed-assigner-email",
+  "todos/completed-assigner-email",
 );
 
 export function TodoCompletedAssignerEmail({
