@@ -274,7 +274,7 @@ describe("todo.router", () => {
       expect(res.body.todo).toEqual({
         id: expect.any(Number),
         title: "Plan the trip",
-        status: "todo",
+        status: "scheduled",
         startsAt: "2099-12-20T00:00:00.000Z",
         deadline: "2099-12-24T18:00:00.000Z",
         completedAt: null,

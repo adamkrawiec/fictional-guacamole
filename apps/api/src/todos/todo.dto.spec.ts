@@ -66,6 +66,15 @@ describe("toTodoDto", () => {
       (await toTodoDto(todo({ completedAt: null, deadline: new Date("2026-11-30") }), owner, now))
         .status,
     ).toBe("overdue");
+    expect(
+      (
+        await toTodoDto(
+          todo({ completedAt: null, startsAt: new Date("2026-12-01T06:00:00.000Z") }),
+          owner,
+          now,
+        )
+      ).status,
+    ).toBe("scheduled");
   });
 
   it("offers the owner edit, complete and destroy while the todo isn't completed", async () => {
@@ -106,15 +115,39 @@ describe("todoStatus", () => {
   const after = new Date("2026-12-01T12:00:00.001Z");
 
   it("is completed when completedAt is set, even past the deadline", () => {
-    expect(todoStatus({ completedAt: before, deadline: before }, now)).toBe("completed");
+    expect(todoStatus({ startsAt: null, completedAt: before, deadline: before }, now)).toBe(
+      "completed",
+    );
   });
 
   it("is overdue when not completed and the deadline has passed", () => {
-    expect(todoStatus({ completedAt: null, deadline: before }, now)).toBe("overdue");
+    expect(todoStatus({ startsAt: null, completedAt: null, deadline: before }, now)).toBe(
+      "overdue",
+    );
   });
 
   it("is todo when the deadline is still ahead or exactly now", () => {
-    expect(todoStatus({ completedAt: null, deadline: after }, now)).toBe("todo");
-    expect(todoStatus({ completedAt: null, deadline: now }, now)).toBe("todo");
+    expect(todoStatus({ startsAt: null, completedAt: null, deadline: after }, now)).toBe("todo");
+    expect(todoStatus({ startsAt: null, completedAt: null, deadline: now }, now)).toBe("todo");
+  });
+
+  describe("with a startsAt", () => {
+    const deadline = new Date("2026-12-24T00:00:00.000Z");
+
+    it("is scheduled while startsAt is still ahead", () => {
+      expect(todoStatus({ startsAt: after, completedAt: null, deadline }, now)).toBe("scheduled");
+    });
+
+    it("is todo from startsAt on", () => {
+      expect(todoStatus({ startsAt: now, completedAt: null, deadline }, now)).toBe("todo");
+      expect(todoStatus({ startsAt: before, completedAt: null, deadline }, now)).toBe("todo");
+    });
+
+    it("is completed or overdue rather than scheduled", () => {
+      expect(todoStatus({ startsAt: after, completedAt: before, deadline }, now)).toBe("completed");
+      expect(todoStatus({ startsAt: after, completedAt: null, deadline: before }, now)).toBe(
+        "overdue",
+      );
+    });
   });
 });

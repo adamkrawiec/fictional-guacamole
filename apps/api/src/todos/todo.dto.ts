@@ -7,7 +7,7 @@ export type TodoPersonDto = {
   name: string;
 };
 
-export type TodoStatus = "todo" | "overdue" | "completed";
+export type TodoStatus = "todo" | "scheduled" | "overdue" | "completed";
 
 export type TodoAvailableActions = {
   editPath?: string;
@@ -50,11 +50,12 @@ export const todoDtoInclude = {
 const toPersonDto = (person: Person): TodoPersonDto => ({ id: person.id, name: person.name });
 
 export const todoStatus = (
-  todo: Pick<Todo, "deadline" | "completedAt">,
+  todo: Pick<Todo, "startsAt" | "deadline" | "completedAt">,
   now = new Date(),
 ): TodoStatus => {
   if (todo.completedAt) return "completed";
   if (todo.deadline < now) return "overdue";
+  if (todo.startsAt && todo.startsAt > now) return "scheduled";
   return "todo";
 };
 
