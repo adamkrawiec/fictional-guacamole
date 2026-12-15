@@ -1,0 +1,1 @@
+Todo assigned to {{ownerName}} - {{title}} was completed on {{date}}
