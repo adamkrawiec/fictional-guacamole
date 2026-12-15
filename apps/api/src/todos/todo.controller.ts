@@ -36,7 +36,7 @@ export const todoShow = async (_req: Request, res: Response) => {
 
 export const createTodo = async (req: Request<unknown, unknown, CreateTodoBody>, res: Response) => {
   const assigner: AuthSession["user"] = res.locals.user;
-  const { title, deadline, ownerId } = req.body;
+  const { title, startsAt, deadline, ownerId } = req.body;
 
   if (ownerId && !(await prisma.user.findUnique({ where: { id: ownerId } }))) {
     return badRequest(res, "Owner not found");
@@ -45,6 +45,7 @@ export const createTodo = async (req: Request<unknown, unknown, CreateTodoBody>,
   const todo = await prisma.todo.create({
     data: {
       title,
+      startsAt: startsAt ?? null,
       deadline,
       userId: ownerId || assigner.id,
       assignerId: assigner.id,

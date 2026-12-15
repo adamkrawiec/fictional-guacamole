@@ -205,6 +205,9 @@ function TodosTable({ todos, onStatusClick, pendingId }: TodosTableProps) {
           <th scope="col" className="py-2 pr-4 font-medium">
             Status
           </th>
+          <th scope="col" className="py-2 pr-4 font-medium">
+            Starts
+          </th>
           <th scope="col" className="py-2 font-medium">
             Deadline
           </th>

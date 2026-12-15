@@ -4,6 +4,20 @@ import { StatusBadge } from "./status-badge";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
 
+function DateCell({ value, testId }: { value: string | null; testId: string }) {
+  return (
+    <td className="py-2 pr-4 whitespace-nowrap text-slate-500 dark:text-slate-400">
+      {value ? (
+        <time dateTime={value.slice(0, 10)} data-testid={testId}>
+          {dateFormat.format(new Date(value))}
+        </time>
+      ) : (
+        <span data-testid={testId}>—</span>
+      )}
+    </td>
+  );
+}
+
 type Props = {
   todo: TodoDto;
   onStatusClick?: (todo: TodoDto) => void;
@@ -52,11 +66,8 @@ export function TodoRow({ todo, onStatusClick, pending = false }: Props) {
           aria-label={`Mark "${todo.title}" as completed`}
         />
       </td>
-      <td className="py-2 whitespace-nowrap text-slate-500 dark:text-slate-400">
-        <time dateTime={todo.deadline.slice(0, 10)} data-testid="todo-row-deadline">
-          {dateFormat.format(new Date(todo.deadline))}
-        </time>
-      </td>
+      <DateCell value={todo.startsAt} testId="todo-row-starts-at" />
+      <DateCell value={todo.deadline} testId="todo-row-deadline" />
     </tr>
   );
 }

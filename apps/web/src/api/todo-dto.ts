@@ -18,6 +18,7 @@ export type TodoDto = {
   id: number;
   title: string;
   status: TodoStatus;
+  startsAt: string | null;
   deadline: string;
   completedAt: string | null;
   createdAt: string;
