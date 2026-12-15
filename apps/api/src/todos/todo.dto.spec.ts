@@ -14,6 +14,7 @@ const todo = (overrides: Partial<Parameters<typeof toTodoDto>[0]> = {}) => ({
   assignerId: "u2",
   createdAt: new Date("2026-11-01T10:00:00.000Z"),
   updatedAt: new Date("2026-11-01T10:00:00.000Z"),
+  startsAt: new Date("2026-11-25T00:00:00.000Z"),
   deadline: new Date("2026-12-01T12:00:00.000Z"),
   completedAt: new Date("2026-11-20T08:00:00.000Z"),
   user: { id: "u1", name: "Ada", email: "ada@example.com" },
@@ -27,6 +28,7 @@ describe("toTodoDto", () => {
       id: 1,
       title: "Buy groceries",
       status: "completed",
+      startsAt: "2026-11-25T00:00:00.000Z",
       deadline: "2026-12-01T12:00:00.000Z",
       completedAt: "2026-11-20T08:00:00.000Z",
       createdAt: "2026-11-01T10:00:00.000Z",
@@ -46,8 +48,11 @@ describe("toTodoDto", () => {
     expect(dto.assigner).not.toHaveProperty("email");
   });
 
-  it("uses null for a missing completedAt and assigner", async () => {
-    expect(await toTodoDto(todo({ completedAt: null, assigner: null }), owner)).toMatchObject({
+  it("uses null for a missing startsAt, completedAt and assigner", async () => {
+    const dto = await toTodoDto(todo({ startsAt: null, completedAt: null, assigner: null }), owner);
+
+    expect(dto).toMatchObject({
+      startsAt: null,
       completedAt: null,
       assigner: null,
     });

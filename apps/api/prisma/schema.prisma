@@ -18,6 +18,7 @@ model Todo {
   id          Int       @id @default(autoincrement())
   title       String
   done        Boolean   @default(false)
+  startsAt    DateTime? @map("starts_at")
   deadline    DateTime
   completedAt DateTime? @map("completed_at")
   userId      String    @map("user_id")
