@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TodoCompletedEmail } from "./todo-completed-email";
+import { TodoCompletedEmail } from "./completed-email";
 
 const completedAt = "2026-12-15T14:03:00.000Z";
 

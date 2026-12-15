@@ -1,4 +1,5 @@
-import { escapeHtml, formatEmailDate, type RenderedEmail } from "./rendered-email";
+import { loadEmailTemplate } from "../load-email-template";
+import { formatEmailDate, type RenderedEmail } from "../rendered-email";
 
 type TodoCompletedAssignerEmailProps = {
   ownerName: string;
@@ -7,19 +8,20 @@ type TodoCompletedAssignerEmailProps = {
   completedByOwner: boolean;
 };
 
+const renderBody = loadEmailTemplate<"ownerName" | "title" | "date">(
+  "todos/completed-assigner-email",
+);
+
 export function TodoCompletedAssignerEmail({
   ownerName,
   title,
   completedAt,
   completedByOwner,
 }: TodoCompletedAssignerEmailProps): RenderedEmail {
-  const date = formatEmailDate(completedAt);
-
   return {
     subject: completedByOwner
       ? `${ownerName} completed todo`
       : `Todo assigned to ${ownerName} was completed`,
-    text: `Todo assigned to ${ownerName} - ${title} was completed on ${date}`,
-    html: `<p>Todo assigned to ${escapeHtml(ownerName)} - ${escapeHtml(title)} was completed on ${date}</p>`,
+    ...renderBody({ ownerName, title, date: formatEmailDate(completedAt) }),
   };
 }
