@@ -14,7 +14,16 @@ export type TodoCompletedEmailJob = {
   completedAt: string;
 };
 
-export type EmailJob = VerifyEmailJob | TodoCompletedEmailJob;
+export type TodoCompletedAssignerEmailJob = {
+  type: "todo-completed-assigner";
+  to: string;
+  ownerName: string;
+  title: string;
+  completedAt: string;
+  completedByOwner: boolean;
+};
+
+export type EmailJob = VerifyEmailJob | TodoCompletedEmailJob | TodoCompletedAssignerEmailJob;
 
 const isString = (value: unknown): value is string => typeof value === "string";
 
@@ -31,6 +40,17 @@ export function parseEmailJob(body: string | undefined): EmailJob {
     isString(job.completedAt)
   ) {
     return { type: job.type, to: job.to, title: job.title, completedAt: job.completedAt };
+  }
+  if (
+    job?.type === "todo-completed-assigner" &&
+    isString(job.to) &&
+    isString(job.ownerName) &&
+    isString(job.title) &&
+    isString(job.completedAt) &&
+    typeof job.completedByOwner === "boolean"
+  ) {
+    const { type, to, ownerName, title, completedAt, completedByOwner } = job;
+    return { type, to, ownerName, title, completedAt, completedByOwner };
   }
   throw new Error(`Not an email job: ${body}`);
 }

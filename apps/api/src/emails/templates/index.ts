@@ -1,9 +1,11 @@
 import type { EmailJob } from "../email-job";
 import type { RenderedEmail } from "./rendered-email";
+import { TodoCompletedAssignerEmail } from "./todo-completed-assigner-email";
 import { TodoCompletedEmail } from "./todo-completed-email";
 import { VerifyAccountEmail } from "./verify-account-email";
 
 export type { RenderedEmail } from "./rendered-email";
+export { TodoCompletedAssignerEmail } from "./todo-completed-assigner-email";
 export { TodoCompletedEmail } from "./todo-completed-email";
 export { VerifyAccountEmail } from "./verify-account-email";
 
@@ -15,6 +17,8 @@ export function renderEmail(job: EmailJob): RenderedEmail {
       return VerifyAccountEmail({ name: job.name, url: job.url });
     case "todo-completed":
       return TodoCompletedEmail({ title: job.title, completedAt: job.completedAt });
+    case "todo-completed-assigner":
+      return TodoCompletedAssignerEmail(job);
     default: {
       const unhandled: never = job;
       throw new Error(`No template for email job: ${JSON.stringify(unhandled)}`);
