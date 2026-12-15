@@ -47,11 +47,11 @@ export const getTodoSummary = async (
 ): Promise<TodoSummary> =>
   toTodoSummary(await request<unknown>(endpoint, { params: { title, ownerId }, signal }));
 
-export const createTodo = async (endpoint: string, values: TodoFormValues) =>
+export const createTodo = async (endpoint: string, { startsAt, ...values }: TodoFormValues) =>
   (
     await request<{ todo: CreatedTodo }>(endpoint, {
       method: "POST",
-      body: { ...values, startsAt: values.startsAt || null },
+      body: startsAt ? { ...values, startsAt } : values,
     })
   ).todo;
 
