@@ -27,7 +27,7 @@ test("a signed-in user adds a todo, sees it in their list and completes it", asy
   await expect(row.getByTestId("todo-row-deadline")).toHaveAttribute("datetime", "2099-12-31");
 
   const badge = row.getByTestId("todo-status-badge");
-  await expect(badge).toHaveAttribute("data-status", "todo");
+  await expect(badge).toHaveAttribute("data-status", "scheduled");
   await badge.click();
   await expect(row.getByTestId("todo-status-badge")).toHaveAttribute("data-status", "completed");
 });
