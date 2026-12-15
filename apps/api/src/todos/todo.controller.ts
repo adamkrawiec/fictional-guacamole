@@ -3,6 +3,7 @@ import type { AuthSession } from "../auth/auth.middleware";
 import { prisma } from "../db/prisma";
 import { paginationMeta, parsePageParams } from "../http/pagination";
 import { badRequest } from "../http/responses";
+import { TodoCompleteService } from "./services/todo-complete.service";
 import { todoDtoInclude, toTodoDto, toTodoDtos } from "./todo.dto";
 import { parseTodoFilters, todoQuery } from "./todo.query";
 import type { CreateTodoBody } from "./todo.schemas";
@@ -57,11 +58,7 @@ export const createTodo = async (req: Request<unknown, unknown, CreateTodoBody>,
 };
 
 export const completeTodo = async (_req: Request, res: Response) => {
-  const todo = await prisma.todo.update({
-    where: { id: res.locals.todo.id },
-    data: { completedAt: new Date() },
-    include: todoDtoInclude,
-  });
+  const todo = await new TodoCompleteService(res.locals.todo, res.locals.user).call();
 
   res.json({ todo: await toTodoDto(todo, res.locals.user) });
 };

@@ -1,8 +1,10 @@
 import type { EmailJob } from "../email-job";
 import type { RenderedEmail } from "./rendered-email";
+import { TodoCompletedEmail } from "./todo-completed-email";
 import { VerifyAccountEmail } from "./verify-account-email";
 
 export type { RenderedEmail } from "./rendered-email";
+export { TodoCompletedEmail } from "./todo-completed-email";
 export { VerifyAccountEmail } from "./verify-account-email";
 
 // Picks the template for a queued job. Adding an email: create templates/<name>-email.ts, add its
@@ -11,9 +13,11 @@ export function renderEmail(job: EmailJob): RenderedEmail {
   switch (job.type) {
     case "verify-email":
       return VerifyAccountEmail({ name: job.name, url: job.url });
+    case "todo-completed":
+      return TodoCompletedEmail({ title: job.title, completedAt: job.completedAt });
     default: {
-      const unhandled: never = job.type;
-      throw new Error(`No template for email job type: ${unhandled}`);
+      const unhandled: never = job;
+      throw new Error(`No template for email job: ${JSON.stringify(unhandled)}`);
     }
   }
 }

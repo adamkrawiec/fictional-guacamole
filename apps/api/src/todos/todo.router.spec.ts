@@ -5,6 +5,7 @@ import app from "../app";
 import { auth } from "../auth/auth";
 import { prisma } from "../db/prisma";
 import type { Todo, User } from "../generated/prisma/client";
+import { recordedEmailJobs } from "../queue/email-queue";
 
 const password = "correct-horse-battery";
 const adminEmail = `todo-admin-${Date.now()}@example.com`;
@@ -532,6 +533,9 @@ describe("todo.router", () => {
         },
       });
       expect(res.body.todo.availableActions).not.toHaveProperty("completePath");
+      expect(recordedEmailJobs).toContainEqual(
+        expect.objectContaining({ type: "todo-completed", to: email, title: "Mine" }),
+      );
     });
 
     it("returns 403 and keeps the completion date when the todo is already completed", async () => {

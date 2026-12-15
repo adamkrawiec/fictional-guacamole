@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Mailer } from "../mailer/mailer";
 import { parseEmailJob } from "./email-job";
 import { handleEmailJob } from "./handle-email-job";
-import { renderEmail, VerifyAccountEmail } from "./templates";
+import { renderEmail, TodoCompletedEmail, VerifyAccountEmail } from "./templates";
 
 const job = {
   type: "verify-email" as const,
@@ -11,15 +11,35 @@ const job = {
   url: "https://example.com/api/auth/verify-email?token=abc&callbackURL=%2F",
 };
 
+const todoCompletedJob = {
+  type: "todo-completed" as const,
+  to: "ada@example.com",
+  title: "Plan the trip",
+  completedAt: "2026-12-15T14:03:00.000Z",
+};
+
 describe("renderEmail", () => {
   it("renders a verify-email job with VerifyAccountEmail", () => {
     expect(renderEmail(job)).toEqual(VerifyAccountEmail({ name: job.name, url: job.url }));
+  });
+
+  it("renders a todo-completed job with TodoCompletedEmail", () => {
+    expect(renderEmail(todoCompletedJob)).toEqual(
+      TodoCompletedEmail({ title: "Plan the trip", completedAt: "2026-12-15T14:03:00.000Z" }),
+    );
   });
 });
 
 describe("parseEmailJob", () => {
   it("reads a job back from its JSON", () => {
     expect(parseEmailJob(JSON.stringify(job))).toEqual(job);
+    expect(parseEmailJob(JSON.stringify(todoCompletedJob))).toEqual(todoCompletedJob);
+  });
+
+  it("throws on a todo-completed job missing a field", () => {
+    const { completedAt: _, ...missing } = todoCompletedJob;
+
+    expect(() => parseEmailJob(JSON.stringify(missing))).toThrow(/Not an email job/);
   });
 
   it("throws on anything else, so SQS retries and dead-letters it", () => {

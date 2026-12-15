@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import app from "../app";
 import { auth } from "../auth/auth";
 import { prisma } from "../db/prisma";
+import type { VerifyEmailJob } from "../emails/email-job";
 import { recordedEmailJobs } from "../queue/email-queue";
 
 // A unique address per run, so reruns against the same database don't collide
@@ -39,7 +40,9 @@ describe("auth + user.router", () => {
 
     it("queues a verification email with the link", async () => {
       const job = await vi.waitFor(() => {
-        const found = recordedEmailJobs.find((j) => j.to === email);
+        const found = recordedEmailJobs.find(
+          (j): j is VerifyEmailJob => j.type === "verify-email" && j.to === email,
+        );
         if (!found) throw new Error("no email job yet");
         return found;
       });
@@ -65,7 +68,9 @@ describe("auth + user.router", () => {
     });
 
     it("verifies the email through the link and signs the user in", async () => {
-      const job = recordedEmailJobs.find((j) => j.to === email);
+      const job = recordedEmailJobs.find(
+        (j): j is VerifyEmailJob => j.type === "verify-email" && j.to === email,
+      );
       if (!job) throw new Error("expected a verification email job");
       // The link's host is BETTER_AUTH_URL; call the app directly with its path and query
       const { pathname, search } = new URL(job.url);
