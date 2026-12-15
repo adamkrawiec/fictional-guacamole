@@ -16,7 +16,7 @@ type State =
   | { status: "saved" }
   | { status: "error"; error: string };
 
-const blank: TodoFormValues = { title: "", deadline: "", ownerId: null };
+const blank: TodoFormValues = { title: "", startsAt: "", deadline: "", ownerId: null };
 
 const inputClass =
   "mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 ring-1 ring-slate-300 focus:ring-2 focus:ring-slate-900 dark:bg-slate-950 dark:ring-slate-700 dark:focus:ring-slate-100";
@@ -71,6 +71,19 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
 
       <Field className="block">
         <UserSelect name="owner" label="Owner" value={values.ownerId} onChange={setOwnerField} />
+      </Field>
+
+      <Field className="block">
+        <Label className="text-sm font-medium">Starts at</Label>
+        <Input
+          name="startsAt"
+          type="date"
+          data-testid="form-starts-at-input"
+          max={values.deadline || undefined}
+          value={values.startsAt}
+          onChange={setField("startsAt")}
+          className={inputClass}
+        />
       </Field>
 
       <Field className="block">

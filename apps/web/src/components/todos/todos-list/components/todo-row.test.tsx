@@ -12,6 +12,7 @@ const openTodo: TodoDto = {
   title: "Buy groceries",
   status: "todo",
   availableActions: { completePath: "/api/todos/1/complete" },
+  startsAt: "2026-11-25T00:00:00.000Z",
   deadline: "2026-12-01T00:00:00.000Z",
   completedAt: null,
   createdAt: "2026-11-01T10:00:00.000Z",
@@ -39,6 +40,18 @@ describe("TodoRow", () => {
     expect(screen.getByTestId("todo-row-title")).toHaveTextContent("Buy groceries");
     expect(screen.getByTestId("todo-row-owner")).toHaveTextContent("Ada");
     expect(screen.getByTestId("todo-row-deadline")).toHaveAttribute("datetime", "2026-12-01");
+  });
+
+  it("shows the start as a date", () => {
+    renderRow();
+
+    expect(screen.getByTestId("todo-row-starts-at")).toHaveAttribute("datetime", "2026-11-25");
+  });
+
+  it("shows a dash when the todo has no start", () => {
+    renderRow({ todo: { ...openTodo, startsAt: null } });
+
+    expect(screen.getByTestId("todo-row-starts-at")).toHaveTextContent("—");
   });
 
   it("strikes through only a completed todo", () => {

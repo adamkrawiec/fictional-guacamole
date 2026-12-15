@@ -64,16 +64,16 @@ describe("getTodoSummary", () => {
 });
 
 describe("createTodo", () => {
-  it("POSTs the values and returns the created todo", async () => {
+  it("POSTs the values and returns the created todo, sending an empty startsAt as null", async () => {
     const todo = { id: 7, title: "Plan the trip" };
     const fetchMock = stubFetch(Response.json({ todo }, { status: 201 }));
-    const values = { title: "Plan the trip", deadline: "2026-12-24", ownerId: null };
+    const values = { title: "Plan the trip", startsAt: "", deadline: "2026-12-24", ownerId: null };
 
     await expect(createTodo("/api/todos", values)).resolves.toEqual(todo);
     expect(fetchMock).toHaveBeenCalledWith("/api/todos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(values),
+      body: JSON.stringify({ ...values, startsAt: null }),
     });
   });
 });

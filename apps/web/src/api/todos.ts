@@ -18,6 +18,7 @@ export type TodoSummaryFilters = { title?: string; ownerId?: string | null };
 
 export type TodoFormValues = {
   title: string;
+  startsAt: string;
   deadline: string;
   ownerId: string | null;
 };
@@ -25,6 +26,7 @@ export type TodoFormValues = {
 export type CreatedTodo = {
   id: number;
   title: string;
+  startsAt: string | null;
   deadline: string | null;
   completedAt: string | null;
   createdAt: string;
@@ -46,7 +48,12 @@ export const getTodoSummary = async (
   toTodoSummary(await request<unknown>(endpoint, { params: { title, ownerId }, signal }));
 
 export const createTodo = async (endpoint: string, values: TodoFormValues) =>
-  (await request<{ todo: CreatedTodo }>(endpoint, { method: "POST", body: values })).todo;
+  (
+    await request<{ todo: CreatedTodo }>(endpoint, {
+      method: "POST",
+      body: { ...values, startsAt: values.startsAt || null },
+    })
+  ).todo;
 
 export const completeTodo = async (completePath: string) => {
   await request(completePath, { method: "PUT" });

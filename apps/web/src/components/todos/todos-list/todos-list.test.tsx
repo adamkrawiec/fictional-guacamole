@@ -33,6 +33,7 @@ const groceries: TodoDto = {
   title: "Buy groceries",
   status: "todo",
   availableActions: { completePath: "/api/todos/1/complete" },
+  startsAt: null,
   deadline: "2099-12-01T00:00:00.000Z",
   completedAt: null,
   createdAt: "2026-11-01T10:00:00.000Z",
