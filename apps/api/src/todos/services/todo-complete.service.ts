@@ -31,15 +31,32 @@ export class TodoCompleteService {
 
   private emailJobs(todo: CompletedTodo): EmailJob[] {
     if (!todo.completedAt) return [];
+    const completedAt = todo.completedAt.toISOString();
 
-    return [
-      {
-        type: "todo-completed",
-        to: todo.user.email,
-        title: todo.title,
-        completedAt: todo.completedAt.toISOString(),
-      },
+    const jobs: EmailJob[] = [
+      { type: "todo-completed", to: todo.user.email, title: todo.title, completedAt },
     ];
+    if (this.notifiesAssigner(todo)) {
+      jobs.push({
+        type: "todo-completed-assigner",
+        to: todo.assigner.email,
+        ownerName: todo.user.name,
+        title: todo.title,
+        completedAt,
+        completedByOwner: this.currentUser.id === todo.userId,
+      });
+    }
+    return jobs;
+  }
+
+  private notifiesAssigner(
+    todo: CompletedTodo,
+  ): todo is CompletedTodo & { assigner: NonNullable<CompletedTodo["assigner"]> } {
+    return (
+      todo.assigner !== null &&
+      todo.assigner.id !== todo.userId &&
+      todo.assigner.id !== this.currentUser.id
+    );
   }
 
   private notify(todo: CompletedTodo) {
