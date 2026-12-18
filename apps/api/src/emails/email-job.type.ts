@@ -22,4 +22,16 @@ export type TodoCompletedAssignerEmailJob = {
   completedAt: string;
 };
 
-export type EmailJob = VerifyEmailJob | TodoCompletedEmailJob | TodoCompletedAssignerEmailJob;
+export type TodoStartsEmailJob = {
+  type: "todo-starts";
+  to: string;
+  title: string;
+  deadline: string;
+  assignerName?: string;
+};
+
+export type EmailJob =
+  | VerifyEmailJob
+  | TodoCompletedEmailJob
+  | TodoCompletedAssignerEmailJob
+  | TodoStartsEmailJob;

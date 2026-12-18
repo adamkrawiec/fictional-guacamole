@@ -6,6 +6,7 @@ import {
   renderEmail,
   TodoCompletedAssignerEmail,
   TodoCompletedEmail,
+  TodoStartsEmail,
   VerifyAccountEmail,
 } from "./templates";
 
@@ -31,6 +32,14 @@ const assignerJob = {
   completedAt: "2026-12-15T14:03:00.000Z",
 };
 
+const startsJob = {
+  type: "todo-starts" as const,
+  to: "ada@example.com",
+  title: "Plan the trip",
+  deadline: "Thu Dec 24 2099",
+  assignerName: "Alan",
+};
+
 describe("renderEmail", () => {
   it("renders a verify-email job with VerifyAccountEmail", () => {
     expect(renderEmail(job)).toEqual(VerifyAccountEmail({ name: job.name, url: job.url }));
@@ -49,11 +58,29 @@ describe("renderEmail", () => {
   });
 });
 
+it("renders a todo-starts job with TodoStartsEmail", () => {
+  const { type: _, to: __, ...props } = startsJob;
+
+  expect(renderEmail(startsJob)).toEqual(TodoStartsEmail(props));
+});
 describe("parseEmailJob", () => {
   it("reads a job back from its JSON", () => {
     expect(parseEmailJob(JSON.stringify(job))).toEqual(job);
     expect(parseEmailJob(JSON.stringify(todoCompletedJob))).toEqual(todoCompletedJob);
     expect(parseEmailJob(JSON.stringify(assignerJob))).toEqual(assignerJob);
+    expect(parseEmailJob(JSON.stringify(startsJob))).toEqual(startsJob);
+  });
+
+  it("reads a todo-starts job without an assigner", () => {
+    const { assignerName: _, ...withoutAssigner } = startsJob;
+
+    expect(parseEmailJob(JSON.stringify(withoutAssigner))).toEqual(withoutAssigner);
+  });
+
+  it("throws on a todo-starts job with a non-string assigner", () => {
+    expect(() => parseEmailJob(JSON.stringify({ ...startsJob, assignerName: 1 }))).toThrow(
+      /Not an email job/,
+    );
   });
 
   it("throws on a todo-completed job missing a field", () => {
