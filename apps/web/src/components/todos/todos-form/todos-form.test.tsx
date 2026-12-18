@@ -96,14 +96,21 @@ describe("TodosForm", () => {
     });
   });
 
-  it("hides the owner picker and sends no owner when the owner can't be picked", async () => {
+  it("hides the owner picker and sends no owner when owner isn't a visible field", async () => {
     vi.mocked(createTodo).mockResolvedValue(created);
-    render(<TodosForm canPickOwner={false} />);
+    render(<TodosForm visibleFields={["title", "startsAt", "deadline"]} />);
 
     await submitFilledIn();
 
     expect(UserSelect).not.toHaveBeenCalled();
     expect(vi.mocked(createTodo).mock.lastCall?.[1]).toMatchObject({ ownerId: null });
+  });
+
+  it("shows only the visible fields", () => {
+    render(<TodosForm visibleFields={["title", "deadline"]} />);
+
+    expect(screen.queryByTestId("form-starts-at-input")).not.toBeInTheDocument();
+    expect(screen.getByTestId("form-deadline-input")).toBeInTheDocument();
   });
 
   it("doesn't send anything without a deadline", async () => {

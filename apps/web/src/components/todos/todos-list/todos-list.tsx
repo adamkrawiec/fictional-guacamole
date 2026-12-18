@@ -5,7 +5,7 @@ import { listTodos, completeTodo as sendComplete } from "../../../api/todos";
 import { ErrorAlert } from "../../alert/error-alert";
 import { Pagination } from "../../pagination/pagination";
 import { TodoSearchForm } from "../todos-filter/todo-search-form";
-import { TodosForm } from "../todos-form/todos-form";
+import { allTodoFormFields, type TodoFormField, TodosForm } from "../todos-form/todos-form";
 import { TodoRow } from "./components/todo-row";
 
 type State =
@@ -16,7 +16,7 @@ type State =
 type Props = {
   endpoint?: string;
   canAdd?: boolean;
-  canPickOwner?: boolean;
+  formFields?: TodoFormField[];
   onTodosChanged?: () => void;
   onSearch?: (title: string, ownerId: string | null) => void;
   status?: TodoStatusFilter;
@@ -34,7 +34,7 @@ const emptyMessage = (title: string, status?: TodoStatusFilter) => {
 export function TodosList({
   endpoint = "/api/todos",
   canAdd = true,
-  canPickOwner = true,
+  formFields = allTodoFormFields,
   onTodosChanged,
   onSearch,
   status,
@@ -128,7 +128,7 @@ export function TodosList({
           <h2 className="text-xl font-semibold tracking-tight">Add a todo</h2>
           <div className="mt-4">
             <TodosForm
-              canPickOwner={canPickOwner}
+              visibleFields={formFields}
               onSaved={() => {
                 onTodosChanged?.();
                 loadTodos(query);
