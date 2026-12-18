@@ -9,6 +9,7 @@ type CronJobOptions = {
   handler: () => Promise<void>;
   logger: Logger;
   timezone?: string;
+  runOnStart?: boolean;
 };
 
 export function cronJob({
@@ -17,11 +18,13 @@ export function cronJob({
   handler,
   logger,
   timezone = schedulerTimezone(),
+  runOnStart = false,
 }: CronJobOptions): ScheduledJob {
   let cron: Cron | undefined;
   let running: Promise<void> | undefined;
 
   const run = async () => {
+    if (running) return;
     running = handler().catch((err) => {
       logger.error({ err, job: name }, "job failed");
     });
@@ -33,6 +36,7 @@ export function cronJob({
     name,
     start() {
       cron = new Cron(pattern, { timezone, protect: true }, run);
+      if (runOnStart) void run();
     },
     async stop() {
       cron?.stop();
