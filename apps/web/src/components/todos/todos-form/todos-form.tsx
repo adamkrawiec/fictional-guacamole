@@ -8,6 +8,7 @@ import { UserSelect } from "../../users/user-picker/user-select";
 type Props = {
   endpoint?: string;
   onSaved?: (todo: CreatedTodo) => void;
+  canPickOwner?: boolean;
 };
 
 type State =
@@ -21,7 +22,7 @@ const blank: TodoFormValues = { title: "", startsAt: "", deadline: "", ownerId: 
 const inputClass =
   "mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 ring-1 ring-slate-300 focus:ring-2 focus:ring-slate-900 dark:bg-slate-950 dark:ring-slate-700 dark:focus:ring-slate-100";
 
-export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
+export function TodosForm({ endpoint = "/api/todos", onSaved, canPickOwner = true }: Props) {
   const [values, setValues] = useState<TodoFormValues>(blank);
   const [state, setState] = useState<State>({ status: "idle" });
 
@@ -69,9 +70,11 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
         />
       </Field>
 
-      <Field className="block">
-        <UserSelect name="owner" label="Owner" value={values.ownerId} onChange={setOwnerField} />
-      </Field>
+      {canPickOwner && (
+        <Field className="block">
+          <UserSelect name="owner" label="Owner" value={values.ownerId} onChange={setOwnerField} />
+        </Field>
+      )}
 
       <Field className="block">
         <Label className="text-sm font-medium">Starts at</Label>

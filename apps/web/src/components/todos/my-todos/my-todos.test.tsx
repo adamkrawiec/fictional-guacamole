@@ -7,12 +7,13 @@ import { MyTodos } from "./my-todos";
 vi.mock("../todos-list/todos-list", () => ({ TodosList: vi.fn(() => null) }));
 
 describe("MyTodos", () => {
-  it("lists the signed-in user's todos, with the add form and the title filter", () => {
+  it("lists the signed-in user's todos, with the add form without the owner picker, and the title filter", () => {
     render(<MyTodos />);
 
     expect(lastProps(TodosList)).toEqual({
       endpoint: "/api/todos/my",
       canAdd: true,
+      canPickOwner: false,
       filters: ["title"],
     });
   });

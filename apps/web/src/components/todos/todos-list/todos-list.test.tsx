@@ -145,7 +145,15 @@ describe("TodosList", () => {
       await renderLoaded();
 
       expect(screen.getByTestId("todos-list-add")).toBeInTheDocument();
-      expect(TodosForm).toHaveBeenCalled();
+      expect(lastProps(TodosForm)).toMatchObject({ canPickOwner: true });
+    });
+
+    it("passes canPickOwner on to the add form", async () => {
+      vi.mocked(listTodos).mockResolvedValue(page([groceries]));
+
+      await renderLoaded({ canPickOwner: false });
+
+      expect(lastProps(TodosForm)).toMatchObject({ canPickOwner: false });
     });
 
     it("is hidden when canAdd is false", async () => {

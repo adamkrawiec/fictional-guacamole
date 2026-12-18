@@ -16,6 +16,7 @@ type State =
 type Props = {
   endpoint?: string;
   canAdd?: boolean;
+  canPickOwner?: boolean;
   onTodosChanged?: () => void;
   onSearch?: (title: string, ownerId: string | null) => void;
   status?: TodoStatusFilter;
@@ -33,6 +34,7 @@ const emptyMessage = (title: string, status?: TodoStatusFilter) => {
 export function TodosList({
   endpoint = "/api/todos",
   canAdd = true,
+  canPickOwner = true,
   onTodosChanged,
   onSearch,
   status,
@@ -126,6 +128,7 @@ export function TodosList({
           <h2 className="text-xl font-semibold tracking-tight">Add a todo</h2>
           <div className="mt-4">
             <TodosForm
+              canPickOwner={canPickOwner}
               onSaved={() => {
                 onTodosChanged?.();
                 loadTodos(query);

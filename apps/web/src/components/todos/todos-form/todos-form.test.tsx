@@ -96,6 +96,16 @@ describe("TodosForm", () => {
     });
   });
 
+  it("hides the owner picker and sends no owner when the owner can't be picked", async () => {
+    vi.mocked(createTodo).mockResolvedValue(created);
+    render(<TodosForm canPickOwner={false} />);
+
+    await submitFilledIn();
+
+    expect(UserSelect).not.toHaveBeenCalled();
+    expect(vi.mocked(createTodo).mock.lastCall?.[1]).toMatchObject({ ownerId: null });
+  });
+
   it("doesn't send anything without a deadline", async () => {
     render(<TodosForm />);
 
