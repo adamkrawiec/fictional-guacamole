@@ -3,8 +3,8 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { toNodeHandler } from "better-auth/node";
 import { admin } from "better-auth/plugins";
 import { prisma } from "../db/prisma";
-import { ac, roles } from "./permissions";
 import AuthVerifyMailer from "../emails/auth/verify.mailer";
+import { ac, roles } from "./permissions";
 
 // Better Auth reads BETTER_AUTH_SECRET (signs session cookies) and BETTER_AUTH_URL (the public base
 // URL) from the environment. Outside production it falls back to a built-in dev secret with a warning;
@@ -27,7 +27,7 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,
     sendVerificationEmail: async ({ user, url }) => {
-      const authVerifyMailer = new AuthVerifyMailer(user, url)
+      const authVerifyMailer = new AuthVerifyMailer(user, url);
       authVerifyMailer.enqueue();
     },
   },

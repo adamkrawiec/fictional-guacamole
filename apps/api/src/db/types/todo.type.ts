@@ -1,11 +1,11 @@
 import type { Prisma, Todo, User } from "../../generated/prisma/client";
 
 export type TodoWithOwner = Prisma.TodoGetPayload<{
-  include: { user: true }
+  include: { user: true };
 }>;
 
 export type TodoWithAssigner = Prisma.TodoGetPayload<{
-  include: { assigner: true }
+  include: { assigner: true };
 }>;
 
 export type TodoWithOwnerAndAssigner = TodoWithOwner & TodoWithAssigner;

@@ -1,8 +1,8 @@
-import type { QueuedMailer } from "../queued-mailer";
 import type { CompletedTodoWithAssigner } from "../../db/types/todo.type";
 import { logger } from "../../logger";
 import { enqueueEmail } from "../../queue/email-queue";
 import type { TodoCompletedAssignerEmailJob } from "../email-job.type";
+import type { QueuedMailer } from "../queued-mailer";
 
 export default class TodoCompletedAssignerMailer implements QueuedMailer {
   todo: CompletedTodoWithAssigner;
@@ -13,10 +13,7 @@ export default class TodoCompletedAssignerMailer implements QueuedMailer {
 
   enqueue() {
     enqueueEmail(this.job()).catch((err) => {
-      logger.error(
-        { err, module: "tood" },
-        "could not enqueue email completed to assinger"
-      );
+      logger.error({ err, module: "tood" }, "could not enqueue email completed to assinger");
     });
   }
 
@@ -27,6 +24,6 @@ export default class TodoCompletedAssignerMailer implements QueuedMailer {
       ownerName: this.todo.user.name,
       title: this.todo.title,
       completedAt: this.todo.completedAt.toDateString(),
-     }
+    };
   }
 }

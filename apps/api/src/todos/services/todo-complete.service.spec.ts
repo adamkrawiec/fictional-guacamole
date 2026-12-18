@@ -12,7 +12,6 @@ const ownerEmail = `complete-service-owner-${run}@example.com`;
 const adminEmail = `complete-service-admin-${run}@example.com`;
 const assignerEmail = `complete-service-assigner-${run}@example.com`;
 let owner: AuthSession["user"];
-let admin: AuthSession["user"];
 let assigner: AuthSession["user"];
 
 const newTodo = (completedAt: Date | null = null, assignerId: string | null = null) =>
@@ -36,9 +35,7 @@ beforeAll(async () => {
   owner = (await prisma.user.create({
     data: { id: `complete-service-owner-${run}`, name: "Owner", email: ownerEmail },
   })) as AuthSession["user"];
-  admin = (await prisma.user.create({
-    data: { id: `complete-service-admin-${run}`, name: "Admin", email: adminEmail, role: "admin" },
-  })) as AuthSession["user"];
+
   assigner = (await prisma.user.create({
     data: { id: `complete-service-assigner-${run}`, name: "Assigner", email: assignerEmail },
   })) as AuthSession["user"];
@@ -101,7 +98,7 @@ describe("TodoCompleteService", () => {
     it("emails the assigner that the owner completed it", async () => {
       const todo = await newTodo(null, assigner.id);
 
-      const completed = await new TodoCompleteService(todo).call();
+      await new TodoCompleteService(todo).call();
 
       expect(assignerJobs()).toContainEqual(
         expect.objectContaining({
@@ -118,9 +115,7 @@ describe("TodoCompleteService", () => {
 
       await new TodoCompleteService(todo).call();
 
-      expect(assignerJobs()).toEqual([
-        expect.objectContaining({ to: assignerEmail }),
-      ]);
+      expect(assignerJobs()).toEqual([expect.objectContaining({ to: assignerEmail })]);
     });
 
     it("doesn't email the assigner about their own completion", async () => {

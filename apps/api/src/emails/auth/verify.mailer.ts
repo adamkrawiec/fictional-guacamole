@@ -1,8 +1,8 @@
-import type { QueuedMailer } from "../queued-mailer";
-import { User } from "better-auth";
-import { enqueueEmail } from "../../queue/email-queue";
-import { VerifyEmailJob } from "../email-job.type";
+import type { User } from "better-auth";
 import { logger } from "../../logger";
+import { enqueueEmail } from "../../queue/email-queue";
+import type { VerifyEmailJob } from "../email-job.type";
+import type { QueuedMailer } from "../queued-mailer";
 
 export default class AuthVerifyMailer implements QueuedMailer {
   user: User;
@@ -15,18 +15,16 @@ export default class AuthVerifyMailer implements QueuedMailer {
 
   enqueue() {
     enqueueEmail(this.job()).catch((err) => {
-      logger.error(
-        { err, module: "auth" },
-        "could not enqueue the verification email"
-      )
-    })
-  };
+      logger.error({ err, module: "auth" }, "could not enqueue the verification email");
+    });
+  }
 
   private job(): VerifyEmailJob {
     return {
       type: "verify-email",
       to: this.user.email,
       name: this.user.name,
-      url: this.url }
+      url: this.url,
+    };
   }
 }

@@ -1,13 +1,11 @@
 import { prisma } from "../../db/prisma";
-import TodoCompletedAssignerMailer from "../../emails/todos/todo-completed-assigner.mailer";
-import TodoCompletedMailer from "../../emails/todos/todo-completed.mailer";
-import type { Todo } from "../../generated/prisma/client";
-
 import type {
   CompletedTodoWithAssigner,
   CompletedTodoWithOwnerAndAssigner,
 } from "../../db/types/todo.type";
-
+import TodoCompletedMailer from "../../emails/todos/todo-completed.mailer";
+import TodoCompletedAssignerMailer from "../../emails/todos/todo-completed-assigner.mailer";
+import type { Todo } from "../../generated/prisma/client";
 
 const include = { user: true, assigner: true } as const;
 
@@ -20,9 +18,7 @@ const loadCompletedTodo = async (id: number): Promise<CompletedTodoWithOwnerAndA
 };
 
 export class TodoCompleteService {
-  constructor(
-    readonly todo: Todo,
-  ) {}
+  constructor(readonly todo: Todo) {}
 
   async call() {
     const { count } = await prisma.todo.updateMany({
@@ -37,22 +33,18 @@ export class TodoCompleteService {
 
   private notify(todo: CompletedTodoWithOwnerAndAssigner) {
     if (!todo.completedAt) return [];
-    const todoCompletedMailer = new TodoCompletedMailer(todo)
-    todoCompletedMailer.enqueue()
+    const todoCompletedMailer = new TodoCompletedMailer(todo);
+    todoCompletedMailer.enqueue();
 
     if (this.notifiesAssigner(todo)) {
-      const assignerMailer = new TodoCompletedAssignerMailer(todo)
+      const assignerMailer = new TodoCompletedAssignerMailer(todo);
       assignerMailer.enqueue();
-
     }
   }
 
   private notifiesAssigner(
     todo: CompletedTodoWithOwnerAndAssigner,
   ): todo is CompletedTodoWithAssigner {
-    return (
-      todo.assigner !== null &&
-      todo.assigner.id !== todo.userId
-    );
+    return todo.assigner !== null && todo.assigner.id !== todo.userId;
   }
 }
