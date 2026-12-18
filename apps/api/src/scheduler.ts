@@ -9,6 +9,9 @@ const stop = runScheduler(scheduledJobs, logger);
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
     logger.info({ signal }, "stopping");
-    void stop();
+    stop().catch((err) => {
+      logger.error({ err }, "stopping failed");
+      process.exitCode = 1;
+    });
   });
 }
