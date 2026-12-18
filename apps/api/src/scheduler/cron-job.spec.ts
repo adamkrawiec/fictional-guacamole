@@ -91,6 +91,37 @@ describe("cronJob", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it("runs once right away with runOnStart, then on the schedule", async () => {
+    const handler = vi.fn(async () => {});
+    const job = cronJob({ name: "eager", pattern: everySecond, handler, logger, runOnStart: true });
+
+    job.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(handler).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(handler).toHaveBeenCalledTimes(2);
+    await job.stop();
+  });
+
+  it("skips a tick while the start-up run is still going", async () => {
+    let finish = () => {};
+    const handler = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const job = cronJob({ name: "eager", pattern: everySecond, handler, logger, runOnStart: true });
+
+    job.start();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(handler).toHaveBeenCalledOnce();
+
+    finish();
+    await job.stop();
+  });
+
   it("uses the given time zone", async () => {
     const handler = vi.fn(async () => {});
     vi.setSystemTime(new Date("2099-06-01T05:59:59.500Z"));
