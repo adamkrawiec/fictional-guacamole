@@ -11,6 +11,7 @@
     "start": "node dist/server.js",
     "dev": "node dist/server.js",
     "worker": "node dist/worker.js",
+    "scheduler": "node dist/scheduler.js",
     "set-role": "node dist/scripts/set-role.js",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -11,7 +11,7 @@ resource "aws_ssm_document" "deploy" {
 
   content = jsonencode({
     schemaVersion = "2.2"
-    description   = "Pull an image from ECR, pass the app's environment, optionally migrate, and restart the app and worker containers"
+    description   = "Pull an image from ECR, pass the app's environment, optionally migrate, and restart the app, worker and scheduler containers"
     parameters = {
       ImageTag = {
         type           = "String"
