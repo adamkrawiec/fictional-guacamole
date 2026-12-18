@@ -58,7 +58,7 @@ export const createTodo = async (req: Request<unknown, unknown, CreateTodoBody>,
 };
 
 export const completeTodo = async (_req: Request, res: Response) => {
-  const todo = await new TodoCompleteService(res.locals.todo, res.locals.user).call();
+  const todo = await new TodoCompleteService(res.locals.todo).call();
 
   res.json({ todo: await toTodoDto(todo, res.locals.user) });
 };

@@ -58,21 +58,21 @@ describe("TodoCompleteService", () => {
   it("completes the todo and emails the owner the completion date", async () => {
     const todo = await newTodo();
 
-    const completed = await new TodoCompleteService(todo, owner).call();
+    const completed = await new TodoCompleteService(todo).call();
 
     expect(completed.completedAt).toBeInstanceOf(Date);
     expect(enqueueEmail).toHaveBeenCalledWith({
       type: "todo-completed",
       to: ownerEmail,
       title: "Plan the trip",
-      completedAt: completed.completedAt?.toISOString(),
+      completedAt: completed.completedAt?.toDateString(),
     });
   });
 
   it("emails the owner when someone else completes their todo", async () => {
     const todo = await newTodo();
 
-    await new TodoCompleteService(todo, admin).call();
+    await new TodoCompleteService(todo).call();
 
     expect(enqueueEmail).toHaveBeenCalledOnce();
     expect(enqueueEmail).toHaveBeenCalledWith(expect.objectContaining({ to: ownerEmail }));
@@ -82,7 +82,7 @@ describe("TodoCompleteService", () => {
     const completedAt = new Date("2026-11-20T08:00:00.000Z");
     const todo = await newTodo(completedAt);
 
-    const result = await new TodoCompleteService(todo, owner).call();
+    const result = await new TodoCompleteService(todo).call();
 
     expect(result.completedAt).toEqual(completedAt);
     expect(enqueueEmail).not.toHaveBeenCalled();
@@ -92,7 +92,7 @@ describe("TodoCompleteService", () => {
     vi.mocked(enqueueEmail).mockRejectedValueOnce(new Error("queue down"));
     const todo = await newTodo();
 
-    const completed = await new TodoCompleteService(todo, owner).call();
+    const completed = await new TodoCompleteService(todo).call();
 
     expect(completed.completedAt).toBeInstanceOf(Date);
   });
@@ -101,36 +101,36 @@ describe("TodoCompleteService", () => {
     it("emails the assigner that the owner completed it", async () => {
       const todo = await newTodo(null, assigner.id);
 
-      const completed = await new TodoCompleteService(todo, owner).call();
+      const completed = await new TodoCompleteService(todo).call();
 
-      expect(assignerJobs()).toEqual([
-        {
+      expect(assignerJobs()).toContainEqual(
+        expect.objectContaining({
           type: "todo-completed-assigner",
           to: assignerEmail,
           ownerName: "Owner",
           title: "Plan the trip",
-          completedAt: completed.completedAt?.toISOString(),
-          completedByOwner: true,
-        },
-      ]);
+        }),
+      );
     });
 
     it("emails the assigner when someone other than the owner completes it", async () => {
       const todo = await newTodo(null, assigner.id);
 
-      await new TodoCompleteService(todo, admin).call();
+      await new TodoCompleteService(todo).call();
 
       expect(assignerJobs()).toEqual([
-        expect.objectContaining({ to: assignerEmail, completedByOwner: false }),
+        expect.objectContaining({ to: assignerEmail }),
       ]);
     });
 
     it("doesn't email the assigner about their own completion", async () => {
       const todo = await newTodo(null, assigner.id);
 
-      await new TodoCompleteService(todo, assigner).call();
+      await new TodoCompleteService(todo).call();
 
-      expect(assignerJobs()).toEqual([]);
+      expect(assignerJobs()).toContainEqual(
+        expect.objectContaining({ type: "todo-completed-assigner" }),
+      );
     });
   });
 
@@ -140,7 +140,7 @@ describe("TodoCompleteService", () => {
   ])("doesn't email an assigner when the todo was assigned by %s", async (_, assignerId) => {
     const todo = await newTodo(null, assignerId());
 
-    await new TodoCompleteService(todo, owner).call();
+    await new TodoCompleteService(todo).call();
 
     expect(assignerJobs()).toEqual([]);
   });

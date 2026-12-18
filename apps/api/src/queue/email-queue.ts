@@ -1,5 +1,5 @@
 import { SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
-import type { EmailJob } from "../emails/email-job";
+import type { EmailJob } from "../emails/email-job.type";
 import { handleEmailJob } from "../emails/handle-email-job";
 import { createMailer } from "../mailer/mailer";
 

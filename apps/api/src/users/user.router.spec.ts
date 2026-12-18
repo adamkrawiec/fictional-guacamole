@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import app from "../app";
 import { auth } from "../auth/auth";
 import { prisma } from "../db/prisma";
-import type { VerifyEmailJob } from "../emails/email-job";
+import type { VerifyEmailJob } from "../emails/email-job.type";
 import { recordedEmailJobs } from "../queue/email-queue";
 
 // A unique address per run, so reruns against the same database don't collide

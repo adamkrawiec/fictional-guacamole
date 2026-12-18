@@ -1,4 +1,4 @@
-import type { EmailJob } from "../email-job";
+import type { EmailJob } from "../email-job.type";
 import type { RenderedEmail } from "./rendered-email";
 import { TodoCompletedAssignerEmail } from "./todos/completed-assigner-email";
 import { TodoCompletedEmail } from "./todos/completed-email";

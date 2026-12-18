@@ -29,7 +29,6 @@ const assignerJob = {
   ownerName: "Ada",
   title: "Plan the trip",
   completedAt: "2026-12-15T14:03:00.000Z",
-  completedByOwner: true,
 };
 
 describe("renderEmail", () => {
@@ -59,12 +58,6 @@ describe("parseEmailJob", () => {
 
   it("throws on a todo-completed job missing a field", () => {
     const { completedAt: _, ...missing } = todoCompletedJob;
-
-    expect(() => parseEmailJob(JSON.stringify(missing))).toThrow(/Not an email job/);
-  });
-
-  it("throws on a todo-completed-assigner job without completedByOwner", () => {
-    const { completedByOwner: _, ...missing } = assignerJob;
 
     expect(() => parseEmailJob(JSON.stringify(missing))).toThrow(/Not an email job/);
   });

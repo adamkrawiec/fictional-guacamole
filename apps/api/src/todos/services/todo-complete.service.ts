@@ -1,21 +1,27 @@
-import type { AuthSession } from "../../auth/auth.middleware";
 import { prisma } from "../../db/prisma";
-import type { EmailJob } from "../../emails/email-job";
+import TodoCompletedAssignerMailer from "../../emails/todos/todo-completed-assigner.mailer";
+import TodoCompletedMailer from "../../emails/todos/todo-completed.mailer";
 import type { Todo } from "../../generated/prisma/client";
-import { logger } from "../../logger";
-import { enqueueEmail } from "../../queue/email-queue";
 
-const personWithEmail = { select: { id: true, name: true, email: true } } as const;
-const include = { user: personWithEmail, assigner: personWithEmail } as const;
+import type {
+  CompletedTodoWithAssigner,
+  CompletedTodoWithOwnerAndAssigner,
+} from "../../db/types/todo.type";
 
-type CompletedTodo = Awaited<ReturnType<typeof loadCompletedTodo>>;
 
-const loadCompletedTodo = (id: number) => prisma.todo.findUniqueOrThrow({ where: { id }, include });
+const include = { user: true, assigner: true } as const;
+
+const loadCompletedTodo = async (id: number): Promise<CompletedTodoWithOwnerAndAssigner> => {
+  const todo = await prisma.todo.findUniqueOrThrow({ where: { id }, include });
+  const { completedAt } = todo;
+  if (!completedAt) throw new Error(`Todo ${id} is not completed`);
+
+  return { ...todo, completedAt };
+};
 
 export class TodoCompleteService {
   constructor(
-    readonly todo: Pick<Todo, "id">,
-    readonly currentUser: AuthSession["user"],
+    readonly todo: Todo,
   ) {}
 
   async call() {
@@ -29,41 +35,24 @@ export class TodoCompleteService {
     return todo;
   }
 
-  private emailJobs(todo: CompletedTodo): EmailJob[] {
+  private notify(todo: CompletedTodoWithOwnerAndAssigner) {
     if (!todo.completedAt) return [];
-    const completedAt = todo.completedAt.toISOString();
+    const todoCompletedMailer = new TodoCompletedMailer(todo)
+    todoCompletedMailer.enqueue()
 
-    const jobs: EmailJob[] = [
-      { type: "todo-completed", to: todo.user.email, title: todo.title, completedAt },
-    ];
     if (this.notifiesAssigner(todo)) {
-      jobs.push({
-        type: "todo-completed-assigner",
-        to: todo.assigner.email,
-        ownerName: todo.user.name,
-        title: todo.title,
-        completedAt,
-        completedByOwner: this.currentUser.id === todo.userId,
-      });
+      const assignerMailer = new TodoCompletedAssignerMailer(todo)
+      assignerMailer.enqueue();
+
     }
-    return jobs;
   }
 
   private notifiesAssigner(
-    todo: CompletedTodo,
-  ): todo is CompletedTodo & { assigner: NonNullable<CompletedTodo["assigner"]> } {
+    todo: CompletedTodoWithOwnerAndAssigner,
+  ): todo is CompletedTodoWithAssigner {
     return (
       todo.assigner !== null &&
-      todo.assigner.id !== todo.userId &&
-      todo.assigner.id !== this.currentUser.id
+      todo.assigner.id !== todo.userId
     );
-  }
-
-  private notify(todo: CompletedTodo) {
-    for (const job of this.emailJobs(todo)) {
-      void enqueueEmail(job).catch((err) =>
-        logger.error({ err, module: "todos" }, `could not enqueue the ${job.type} email`),
-      );
-    }
   }
 }

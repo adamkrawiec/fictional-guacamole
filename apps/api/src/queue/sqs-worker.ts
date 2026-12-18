@@ -1,5 +1,6 @@
 import { DeleteMessageCommand, ReceiveMessageCommand, type SQSClient } from "@aws-sdk/client-sqs";
-import { type EmailJob, parseEmailJob } from "../emails/email-job";
+import { parseEmailJob} from "../emails/email-job";
+import { type EmailJob } from "../emails/email-job.type";
 import { logger } from "../logger";
 
 type Handle = (job: EmailJob) => Promise<void>;

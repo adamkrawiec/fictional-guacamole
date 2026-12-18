@@ -5,7 +5,6 @@ type TodoCompletedAssignerEmailProps = {
   ownerName: string;
   title: string;
   completedAt: string;
-  completedByOwner: boolean;
 };
 
 const renderBody = loadEmailTemplate<"ownerName" | "title" | "date">(
@@ -16,12 +15,9 @@ export function TodoCompletedAssignerEmail({
   ownerName,
   title,
   completedAt,
-  completedByOwner,
 }: TodoCompletedAssignerEmailProps): RenderedEmail {
   return {
-    subject: completedByOwner
-      ? `${ownerName} completed todo`
-      : `Todo assigned to ${ownerName} was completed`,
+    subject: `${ownerName} completed todo`,
     ...renderBody({ ownerName, title, date: formatEmailDate(completedAt) }),
   };
 }
