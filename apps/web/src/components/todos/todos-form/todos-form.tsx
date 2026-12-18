@@ -5,9 +5,14 @@ import { type CreatedTodo, createTodo, type TodoFormValues } from "../../../api/
 import { ErrorAlert } from "../../alert/error-alert";
 import { UserSelect } from "../../users/user-picker/user-select";
 
+export type TodoFormField = "title" | "owner" | "startsAt" | "deadline";
+
+export const allTodoFormFields: TodoFormField[] = ["title", "owner", "startsAt", "deadline"];
+
 type Props = {
   endpoint?: string;
   onSaved?: (todo: CreatedTodo) => void;
+  visibleFields?: TodoFormField[];
 };
 
 type State =
@@ -21,7 +26,11 @@ const blank: TodoFormValues = { title: "", startsAt: "", deadline: "", ownerId: 
 const inputClass =
   "mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 ring-1 ring-slate-300 focus:ring-2 focus:ring-slate-900 dark:bg-slate-950 dark:ring-slate-700 dark:focus:ring-slate-100";
 
-export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
+export function TodosForm({
+  endpoint = "/api/todos",
+  onSaved,
+  visibleFields = allTodoFormFields,
+}: Props) {
   const [values, setValues] = useState<TodoFormValues>(blank);
   const [state, setState] = useState<State>({ status: "idle" });
 
@@ -56,48 +65,56 @@ export function TodosForm({ endpoint = "/api/todos", onSaved }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <Field>
-        <Label className="text-sm font-medium">Title</Label>
-        <Input
-          name="title"
-          type="text"
-          data-testid="form-title-input"
-          required
-          value={values.title}
-          onChange={setField("title")}
-          className={inputClass}
-        />
-      </Field>
+      {visibleFields.includes("title") && (
+        <Field>
+          <Label className="text-sm font-medium">Title</Label>
+          <Input
+            name="title"
+            type="text"
+            data-testid="form-title-input"
+            required
+            value={values.title}
+            onChange={setField("title")}
+            className={inputClass}
+          />
+        </Field>
+      )}
 
-      <Field className="block">
-        <UserSelect name="owner" label="Owner" value={values.ownerId} onChange={setOwnerField} />
-      </Field>
+      {visibleFields.includes("owner") && (
+        <Field className="block">
+          <UserSelect name="owner" label="Owner" value={values.ownerId} onChange={setOwnerField} />
+        </Field>
+      )}
 
-      <Field className="block">
-        <Label className="text-sm font-medium">Starts at</Label>
-        <Input
-          name="startsAt"
-          type="date"
-          data-testid="form-starts-at-input"
-          max={values.deadline || undefined}
-          value={values.startsAt}
-          onChange={setField("startsAt")}
-          className={inputClass}
-        />
-      </Field>
+      {visibleFields.includes("startsAt") && (
+        <Field className="block">
+          <Label className="text-sm font-medium">Starts at</Label>
+          <Input
+            name="startsAt"
+            type="date"
+            data-testid="form-starts-at-input"
+            max={values.deadline || undefined}
+            value={values.startsAt}
+            onChange={setField("startsAt")}
+            className={inputClass}
+          />
+        </Field>
+      )}
 
-      <Field className="block">
-        <Label className="text-sm font-medium">Deadline</Label>
-        <Input
-          name="deadline"
-          type="date"
-          data-testid="form-deadline-input"
-          required
-          value={values.deadline}
-          onChange={setField("deadline")}
-          className={inputClass}
-        />
-      </Field>
+      {visibleFields.includes("deadline") && (
+        <Field className="block">
+          <Label className="text-sm font-medium">Deadline</Label>
+          <Input
+            name="deadline"
+            type="date"
+            data-testid="form-deadline-input"
+            required
+            value={values.deadline}
+            onChange={setField("deadline")}
+            className={inputClass}
+          />
+        </Field>
+      )}
 
       {state.status === "error" && <ErrorAlert>{state.error}</ErrorAlert>}
 
