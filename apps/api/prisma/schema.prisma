@@ -15,25 +15,43 @@ datasource db {
 }
 
 model Todo {
-  id          Int       @id @default(autoincrement())
+  id          Int            @id @default(autoincrement())
   title       String
-  done        Boolean   @default(false)
-  startsAt    DateTime? @map("starts_at")
+  done        Boolean        @default(false)
+  startsAt    DateTime?      @map("starts_at")
   deadline    DateTime
-  completedAt DateTime? @map("completed_at")
-  userId      String    @map("user_id")
-  user        User      @relation("TodoOwner", fields: [userId], references: [id], onDelete: Cascade)
-  assignerId  String?   @map("assigner_id")
-  assigner    User?     @relation("TodoAssigner", fields: [assignerId], references: [id], onDelete: SetNull)
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  completedAt DateTime?      @map("completed_at")
+  userId      String         @map("user_id")
+  user        User           @relation("TodoOwner", fields: [userId], references: [id], onDelete: Cascade)
+  assignerId  String?        @map("assigner_id")
+  assigner    User?          @relation("TodoAssigner", fields: [assignerId], references: [id], onDelete: SetNull)
+  reminders   TodoReminder[]
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
 
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([userId, createdAt, id])
   @@index([assignerId])
   @@index([createdAt, id])
   @@index([deadline], where: raw("completed_at IS NULL"))
+  @@index([startsAt], where: raw("completed_at IS NULL"))
   @@map("todos")
+}
+
+model TodoReminder {
+  id      Int              @id @default(autoincrement())
+  todoId  Int              @map("todo_id")
+  todo    Todo             @relation(fields: [todoId], references: [id], onDelete: Cascade)
+  kind    TodoReminderKind
+  forDate DateTime         @map("for_date")
+  firedAt DateTime         @default(now()) @map("fired_at")
+
+  @@unique([todoId, kind, forDate])
+  @@map("todo_reminders")
+}
+
+enum TodoReminderKind {
+  starts_today
 }
 
 // ---- Auth (Better Auth) ----
