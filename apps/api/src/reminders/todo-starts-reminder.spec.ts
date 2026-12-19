@@ -71,13 +71,11 @@ describe("todo starts today reminder", () => {
     expect(recordedEmailJobs.some((job) => job.to === assigner.email)).toBe(false);
   });
 
-  it("waits for a start later today, then emails once it is reached", async () => {
+  it("emails a todo starting later today in the 06:00 run", async () => {
     const todo = await newTodo(new Date("2097-07-15T16:00:00Z"));
 
-    await sweep(now);
-    expect(jobsFor(todo.title)).toHaveLength(0);
+    await sweep(new Date("2097-07-15T06:00:00Z"));
 
-    await sweep(new Date("2097-07-15T16:15:00Z"));
     expect(jobsFor(todo.title)).toHaveLength(1);
   });
 
@@ -127,25 +125,22 @@ describe("todo starts today reminder", () => {
   });
 
   describe("day boundary in the scheduler time zone", () => {
-    const lateEvening = new Date("2097-07-15T21:30:00Z");
-    const afterMidnight = new Date("2097-07-15T22:30:00Z");
+    const warsawMorningRun = (day: string) => new Date(`${day}T04:00:00Z`);
 
-    it("treats 23:30 and 00:30 Warsaw time as different days", async () => {
-      const todo = await newTodo(lateEvening);
+    it("emails a todo at 00:30 Warsaw time on its Warsaw day, not its UTC day", async () => {
+      const todo = await newTodo(new Date("2097-07-14T22:30:00Z"));
 
-      await sweep(new Date("2097-07-15T21:45:00Z"), "Europe/Warsaw");
+      await sweep(warsawMorningRun("2097-07-14"), "Europe/Warsaw");
+      expect(jobsFor(todo.title)).toHaveLength(0);
+
+      await sweep(warsawMorningRun("2097-07-15"), "Europe/Warsaw");
       expect(jobsFor(todo.title)).toHaveLength(1);
-
-      const nextDay = await newTodo(afterMidnight);
-      await sweep(new Date("2097-07-15T21:59:00Z"), "Europe/Warsaw");
-      await sweep(new Date("2097-07-15T22:45:00Z"), "Europe/Warsaw");
-      expect(jobsFor(nextDay.title)).toHaveLength(1);
     });
 
-    it("does not email a todo from 23:30 yesterday after Warsaw midnight", async () => {
-      const todo = await newTodo(lateEvening);
+    it("does not email a todo at 23:30 Warsaw time on the next Warsaw day", async () => {
+      const todo = await newTodo(new Date("2097-07-15T21:30:00Z"));
 
-      await sweep(afterMidnight, "Europe/Warsaw");
+      await sweep(warsawMorningRun("2097-07-16"), "Europe/Warsaw");
 
       expect(jobsFor(todo.title)).toHaveLength(0);
     });
