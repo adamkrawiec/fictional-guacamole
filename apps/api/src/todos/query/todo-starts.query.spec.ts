@@ -1,7 +1,7 @@
-import "../env";
+import "../../env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { prisma } from "../db/prisma";
-import { claimReminder } from "./claim-reminder";
+import { prisma } from "../../db/prisma";
+import { claimReminder } from "../../reminders/claim-reminder";
 import { todosStartingToday } from "./todo-starts.query";
 
 const run = Date.now();

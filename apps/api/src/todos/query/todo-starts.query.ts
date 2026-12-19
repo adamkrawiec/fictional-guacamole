@@ -1,7 +1,7 @@
-import { prisma } from "../db/prisma";
-import type { TodoWithOwnerAndAssigner } from "../db/types/todo.type";
-import type { Prisma } from "../generated/prisma/client";
-import { startOfDay, startOfNextDay } from "./start-of-day";
+import { prisma } from "../../db/prisma";
+import type { TodoWithOwnerAndAssigner } from "../../db/types/todo.type";
+import type { Prisma } from "../../generated/prisma/client";
+import { startOfDay, startOfNextDay } from "../../reminders/start-of-day";
 
 export type TodoStartingToday = TodoWithOwnerAndAssigner & { startsAt: Date };
 

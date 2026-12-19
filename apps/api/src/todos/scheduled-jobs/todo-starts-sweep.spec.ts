@@ -1,11 +1,11 @@
-import "../env";
+import "../../env";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { prisma } from "../db/prisma";
-import { logger } from "../logger";
-import { enqueueEmail } from "../queue/email-queue";
+import { prisma } from "../../db/prisma";
+import { logger } from "../../logger";
+import { enqueueEmail } from "../../queue/email-queue";
 import { sweepTodoStarts } from "./todo-starts-sweep";
 
-vi.mock("../queue/email-queue", () => ({ enqueueEmail: vi.fn(async () => {}) }));
+vi.mock("../../queue/email-queue", () => ({ enqueueEmail: vi.fn(async () => {}) }));
 
 const run = Date.now();
 const ownerId = `todo-starts-sweep-owner-${run}`;

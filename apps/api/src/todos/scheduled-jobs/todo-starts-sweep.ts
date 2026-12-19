@@ -1,7 +1,7 @@
 import type { Logger } from "pino";
-import TodoStartsMailer from "../emails/todos/todo-starts.mailer";
-import { claimReminder } from "./claim-reminder";
-import { todosStartingToday } from "./todo-starts.query";
+import TodoStartsMailer from "../../emails/todos/todo-starts.mailer";
+import { claimReminder } from "../../reminders/claim-reminder";
+import { todosStartingToday } from "../query/todo-starts.query";
 
 export type SweepResult = { found: number; enqueued: number };
 
