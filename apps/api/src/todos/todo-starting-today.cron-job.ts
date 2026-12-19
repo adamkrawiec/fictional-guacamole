@@ -1,7 +1,7 @@
 import type { Logger } from "pino";
-import { sweepTodoStarts } from "../reminders/todo-starts-sweep";
 import { cronJob } from "../scheduler/cron-job";
 import type { ScheduledJob } from "../scheduler/scheduled-job";
+import { sweepTodoStarts } from "./scheduled-jobs/todo-starts-sweep";
 
 export const TODO_STARTING_TODAY_PATTERN = "0 6 * * *";
 

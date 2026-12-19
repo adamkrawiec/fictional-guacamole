@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { logger } from "../logger";
-import { sweepTodoStarts } from "../reminders/todo-starts-sweep";
+import { sweepTodoStarts } from "./scheduled-jobs/todo-starts-sweep";
 import { TodoStartingTodayCronJob } from "./todo-starting-today.cron-job";
 
-vi.mock("../reminders/todo-starts-sweep", () => ({
+vi.mock("./scheduled-jobs/todo-starts-sweep", () => ({
   sweepTodoStarts: vi.fn(async () => ({ found: 0, enqueued: 0 })),
 }));
 
