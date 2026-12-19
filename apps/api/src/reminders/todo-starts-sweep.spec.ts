@@ -53,13 +53,11 @@ describe("sweepTodoStarts", () => {
     expect(second).toEqual({ found: 0, enqueued: 0 });
   });
 
-  it("waits until the todo's start time", async () => {
+  it("emails a todo starting later today in the morning run", async () => {
     const todo = await newTodo(new Date("2098-04-20T15:00:00Z"));
 
-    await sweepTodoStarts(now, "UTC", logger);
-    expect(jobsFor(todo.title)).toHaveLength(0);
+    await sweepTodoStarts(new Date("2098-04-20T06:00:00Z"), "UTC", logger);
 
-    await sweepTodoStarts(new Date("2098-04-20T15:15:00Z"), "UTC", logger);
     expect(jobsFor(todo.title)).toHaveLength(1);
   });
 

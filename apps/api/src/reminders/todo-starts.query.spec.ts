@@ -47,19 +47,20 @@ describe("todosStartingToday", () => {
     expect(found?.assigner?.id).toBe(assignerId);
   });
 
-  it("finds a todo starting exactly now", async () => {
-    const todo = await newTodo(now);
+  it("finds todos starting later today, up to the last minute of the day", async () => {
+    const later = await newTodo(new Date("2098-03-10T18:00:00Z"));
+    const lastMinute = await newTodo(new Date("2098-03-10T23:59:00Z"));
 
-    expect(await foundIds()).toContain(todo.id);
+    const ids = await foundIds();
+    expect(ids).toContain(later.id);
+    expect(ids).toContain(lastMinute.id);
   });
 
-  it("skips todos starting later today, tomorrow or yesterday", async () => {
-    const later = await newTodo(new Date("2098-03-10T18:00:00Z"));
-    const tomorrow = await newTodo(new Date("2098-03-11T08:00:00Z"));
+  it("skips todos starting tomorrow or yesterday", async () => {
+    const tomorrow = await newTodo(new Date("2098-03-11T00:00:00Z"));
     const yesterday = await newTodo(new Date("2098-03-09T23:00:00Z"));
 
     const ids = await foundIds();
-    expect(ids).not.toContain(later.id);
     expect(ids).not.toContain(tomorrow.id);
     expect(ids).not.toContain(yesterday.id);
   });
