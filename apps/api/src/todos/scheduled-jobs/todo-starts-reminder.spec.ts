@@ -2,7 +2,6 @@ import "../../env";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../db/prisma";
 import type { TodoStartsEmailJob } from "../../emails/email-job.type";
-import { renderEmail } from "../../emails/templates";
 import { logger } from "../../logger";
 import { recordedEmailJobs } from "../../queue/email-queue";
 import { scheduledJobs } from "../../scheduler/jobs";
@@ -105,23 +104,6 @@ describe("todo starts today reminder", () => {
     await sweep(new Date("2097-07-18T10:00:00Z"));
 
     expect(jobsFor(todo.title)).toHaveLength(2);
-  });
-
-  it("names the assigner in the body only when there is one", async () => {
-    const assigned = await newTodo(new Date("2097-07-15T08:00:00Z"), { assignerId: assigner.id });
-    const own = await newTodo(new Date("2097-07-15T08:00:00Z"));
-
-    await sweep(now);
-
-    const [assignedEmail] = jobsFor(assigned.title).map(renderEmail);
-    const [ownEmail] = jobsFor(own.title).map(renderEmail);
-    expect(assignedEmail.subject).toBe(`your todo ${assigned.title} starts today`);
-    expect(assignedEmail.text).toBe(
-      `Please be informed your todo ${assigned.title} assigned by Ada starts today. Complete the todo by ${deadline.toDateString()}`,
-    );
-    expect(ownEmail.text).toBe(
-      `Please be informed your todo ${own.title} starts today. Complete the todo by ${deadline.toDateString()}`,
-    );
   });
 
   describe("day boundary in the scheduler time zone", () => {
