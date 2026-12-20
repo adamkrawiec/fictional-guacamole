@@ -1,40 +1,40 @@
 import { describe, expect, it, vi } from "vitest";
 import { logger } from "../logger";
 import { runScheduler } from "./run-scheduler";
-import type { ScheduledJob } from "./scheduled-job";
+import type { Schedule } from "./schedule";
 
-function fakeJob(name: string) {
-  const job = { name, start: vi.fn(), stop: vi.fn(async () => {}) };
-  return job satisfies ScheduledJob;
+function fakeSchedule(name: string) {
+  const schedule = { name, start: vi.fn(), stop: vi.fn(async () => {}) };
+  return schedule satisfies Schedule;
 }
 
 describe("runScheduler", () => {
-  it("starts every job", async () => {
-    const jobs = [fakeJob("a"), fakeJob("b")];
+  it("starts every schedule", async () => {
+    const schedules = [fakeSchedule("a"), fakeSchedule("b")];
 
-    const stop = runScheduler(jobs, logger);
+    const stop = runScheduler(schedules, logger);
 
-    expect(jobs[0].start).toHaveBeenCalledOnce();
-    expect(jobs[1].start).toHaveBeenCalledOnce();
+    expect(schedules[0].start).toHaveBeenCalledOnce();
+    expect(schedules[1].start).toHaveBeenCalledOnce();
     await stop();
   });
 
-  it("stops every job and waits for them", async () => {
+  it("stops every schedule and waits for them", async () => {
     let finished = false;
-    const slow = fakeJob("slow");
+    const slow = fakeSchedule("slow");
     slow.stop.mockImplementation(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
       finished = true;
     });
 
-    const stop = runScheduler([slow, fakeJob("fast")], logger);
+    const stop = runScheduler([slow, fakeSchedule("fast")], logger);
     await stop();
 
     expect(slow.stop).toHaveBeenCalledOnce();
     expect(finished).toBe(true);
   });
 
-  it("keeps the process alive with no jobs until stopped", async () => {
+  it("keeps the process alive with no schedules until stopped", async () => {
     const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
     const clearIntervalSpy = vi.spyOn(globalThis, "clearInterval");
 

@@ -1,27 +1,33 @@
 # Scheduler
 
-The scheduler runs recurring jobs (cron jobs) in its own process, `dist/scheduler.js`. In production it runs in the `scheduler` container, next to `app` and `worker`.
+The API runs as three processes, each in its own container built from the same image:
+
+- `server.ts`: the HTTP API.
+- `worker.ts`: runs **jobs**, background tasks taken from a queue (e.g. sending an email). See `../worker`.
+- `scheduler.ts`: runs **schedules**, a time rule plus what to do at that time. This folder.
+
+A schedule decides _when_ and _what_, and enqueues jobs for the worker. It doesn't do slow work itself.
 
 ## Structure
 
-- `../scheduler.ts`: the entry point. Loads env, starts the jobs, stops them on SIGTERM/SIGINT.
-- `run-scheduler.ts`: starts every job, keeps the process alive, and stops all jobs on shutdown.
-- `jobs.ts`: the list of jobs the scheduler runs.
-- `cron-job.ts`: `cronJob()` turns a handler into a `ScheduledJob` with a cron pattern, a time zone, error logging, no overlapping runs and an optional run at start-up.
-- `scheduled-job.ts`: the `ScheduledJob` interface (`name`, `start()`, `stop()`).
+- `../scheduler.ts`: the entry point. Loads env, starts the schedules, stops them on SIGTERM/SIGINT.
+- `run-scheduler.ts`: starts every schedule, keeps the process alive, and stops them all on shutdown.
+- `schedules.ts`: the list of schedules the scheduler runs.
+- `cron-schedule.ts`: `cronSchedule()` turns a handler into a `Schedule` with a cron pattern, a time zone, error logging, no overlapping runs and an optional run at start-up.
+- `schedule.ts`: the `Schedule` interface (`name`, `start()`, `stop()`).
 - `scheduler-timezone.ts`: the time zone patterns run in, `SCHEDULER_TIMEZONE` or `UTC` by default.
 
-The jobs themselves live with their feature, not here. For example, `todos/todo-starting-today.cron-job.ts` runs `todos/scheduled-jobs/todo-starts-sweep.ts` daily at 06:00.
+The schedules themselves live with their feature, in `<feature>/schedules/`. For example, `todos/schedules/todo-starts-today.schedule.ts` runs `todos/schedules/todo-starts-sweep.ts` daily at 06:00.
 
-## Adding a job
+## Adding a schedule
 
-1. Write the work as a function in the feature folder, e.g. `todos/scheduled-jobs/my-sweep.ts`. It takes `now`, `timezone` and `logger`.
-2. Wrap it in a cron job next to the feature, e.g. `todos/my.cron-job.ts`:
+1. Write the work as a function in `<feature>/schedules/`, e.g. `todos/schedules/my-sweep.ts`. It takes `now`, `timezone` and `logger`.
+2. Wrap it in a schedule next to it, e.g. `todos/schedules/my.schedule.ts`:
 
    ```ts
-   export function MyCronJob(timezone: string, logger: Logger): ScheduledJob {
-     return cronJob({
-       name: "my-job",
+   export function MySchedule(timezone: string, logger: Logger): Schedule {
+     return cronSchedule({
+       name: "my-schedule",
        pattern: "0 6 * * *",
        timezone,
        logger,
@@ -32,9 +38,9 @@ The jobs themselves live with their feature, not here. For example, `todos/todo-
    }
    ```
 
-3. Add it to the list in `jobs.ts`.
+3. Add it to the list in `schedules.ts`.
 
-A job must be safe to run twice: it runs at start-up when `runOnStart` is set, and again on every deploy. To send something only once, claim it first with `reminders/claim-reminder.ts`.
+A schedule must be safe to run twice: it runs at start-up when `runOnStart` is set, and again on every deploy. To send something only once, claim it first with `reminders/claim-reminder.ts`.
 
 ## Running it locally
 
@@ -43,4 +49,4 @@ pnpm --filter @guacamole/api build
 pnpm --filter @guacamole/api scheduler
 ```
 
-Emails go through the queue, so run the worker too if you want them delivered.
+Without `EMAIL_QUEUE_URL`, emails are sent straight from the scheduler process (to Mailpit with `SMTP_URL` set, else the console), so the worker isn't needed locally.

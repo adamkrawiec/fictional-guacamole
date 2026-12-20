@@ -1,10 +1,10 @@
 import "./env";
 import { logger as rootLogger } from "./logger";
-import { scheduledJobs } from "./scheduler/jobs";
 import { runScheduler } from "./scheduler/run-scheduler";
+import { schedules } from "./scheduler/schedules";
 
 const logger = rootLogger.child({ module: "scheduler" });
-const stop = runScheduler(scheduledJobs(logger), logger);
+const stop = runScheduler(schedules(logger), logger);
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {

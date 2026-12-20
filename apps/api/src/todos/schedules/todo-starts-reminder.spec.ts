@@ -4,7 +4,7 @@ import { prisma } from "../../db/prisma";
 import type { TodoStartsEmailJob } from "../../emails/email-job.type";
 import { logger } from "../../logger";
 import { recordedEmailJobs } from "../../queue/email-queue";
-import { scheduledJobs } from "../../scheduler/jobs";
+import { schedules } from "../../scheduler/schedules";
 import { sweepTodoStarts } from "./todo-starts-sweep";
 
 const run = Date.now();
@@ -137,10 +137,10 @@ describe("todo starts today reminder", () => {
       const todo = await newTodo(new Date("2097-07-15T08:00:00Z"));
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(now);
-      const [job] = scheduledJobs(logger);
+      const [schedule] = schedules(logger);
 
-      job.start();
-      await job.stop();
+      schedule.start();
+      await schedule.stop();
 
       expect(jobsFor(todo.title)).toHaveLength(1);
     });
