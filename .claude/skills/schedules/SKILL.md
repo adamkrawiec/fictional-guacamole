@@ -24,7 +24,8 @@ Read `apps/api/src/scheduler/README.md` first. It explains the structure.
 
 A schedule can run more than once for the same day: at start-up (`runOnStart`), on every deploy, and if two schedulers ever run at once.
 
-- Filter out what was already sent in the query (`reminders: { none: { kind, forDate: <today> } }`), then claim the rest in one batch with `claimReminders(kind, claims)` from `reminders/claim-reminders.ts`. It returns the ids this run claimed; send only those. Two concurrent runs never get the same todo.
+- Write each condition as a scope: a function returning a `Prisma.TodoWhereInput` in `<feature>/query/`, e.g. `TodosStartingToday(now, timezone)` and `TodosStartedReminderSent(now, timezone)`. Combine them in the sweep: `{ AND: [TodosStartingToday(...), { NOT: TodosStartedReminderSent(...) }] }`.
+- Claim what is left in one batch with `claimReminders(kind, claims)` from `reminders/claim-reminders.ts`. It returns the ids this run claimed; send only those. Two concurrent runs never get the same todo. `claimReminder(todoId, kind, forDate)` claims one and returns a boolean.
 - A new kind of reminder needs a new value in `enum TodoReminderKind` in `prisma/schema.prisma`, and a migration.
 - Use one sweep a day with a query over the whole day, not "everything due by now": a daily run would otherwise miss things later that day.
 - Log one summary line per run (e.g. `{ found, enqueued }`), not one per item.

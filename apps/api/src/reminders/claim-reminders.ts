@@ -16,3 +16,12 @@ export async function claimReminders(
   });
   return new Set(claimed.map(({ todoId }) => todoId));
 }
+
+export async function claimReminder(
+  todoId: number,
+  kind: TodoReminderKind,
+  forDate: Date,
+): Promise<boolean> {
+  const claimed = await claimReminders(kind, [{ todoId, forDate }]);
+  return claimed.has(todoId);
+}

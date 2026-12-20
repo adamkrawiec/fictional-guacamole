@@ -1,7 +1,7 @@
 import "../env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../db/prisma";
-import { claimReminders } from "./claim-reminders";
+import { claimReminder, claimReminders } from "./claim-reminders";
 
 const run = Date.now();
 const ownerId = `claim-reminders-owner-${run}`;
@@ -81,5 +81,28 @@ describe("claimReminders", () => {
     await prisma.todo.delete({ where: { id: todo.id } });
 
     expect(await prisma.todoReminder.count({ where: { todoId: todo.id } })).toBe(0);
+  });
+});
+
+describe("claimReminder", () => {
+  it("claims a reminder only once", async () => {
+    const todo = await newTodo();
+
+    const first = await claimReminder(todo.id, "starts_today", startsAt);
+    const second = await claimReminder(todo.id, "starts_today", startsAt);
+
+    expect([first, second]).toEqual([true, false]);
+    expect(await prisma.todoReminder.count({ where: { todoId: todo.id } })).toBe(1);
+  });
+
+  it("only one of two concurrent claims wins", async () => {
+    const todo = await newTodo();
+
+    const results = await Promise.all([
+      claimReminder(todo.id, "starts_today", startsAt),
+      claimReminder(todo.id, "starts_today", startsAt),
+    ]);
+
+    expect(results.filter(Boolean)).toHaveLength(1);
   });
 });
