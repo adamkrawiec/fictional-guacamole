@@ -1,6 +1,6 @@
-import "../env";
+import "../../env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { prisma } from "../db/prisma";
+import { prisma } from "../../db/prisma";
 import { claimReminder, claimReminders } from "./claim-reminders";
 
 const run = Date.now();

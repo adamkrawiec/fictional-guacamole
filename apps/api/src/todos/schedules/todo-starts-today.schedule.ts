@@ -13,7 +13,7 @@ export function TodoStartsTodaySchedule(timezone: string, logger: Logger): Sched
     runOnStart: true,
     logger,
     handler: async () => {
-      await sweepTodoStarts(new Date(), timezone, logger);
+      await sweepTodoStarts(timezone, logger);
     },
   });
 }

@@ -13,7 +13,7 @@ Read `apps/api/src/scheduler/README.md` first. It explains the structure.
 
 ## Where the code goes
 
-- **The work:** a plain function in `apps/api/src/<feature>/schedules/<name>.ts`, taking `(now: Date, timezone: string, logger: Logger)`. Never call `new Date()` inside it; take `now` so tests can pass any time.
+- **The work:** a plain function in `apps/api/src/<feature>/schedules/<name>.ts`, taking `(timezone: string, logger: Logger)`. It reads the time with `new Date()` once at the top and passes that `now` to the scopes.
 - **The query:** filtering logic goes in `apps/api/src/<feature>/query/<name>.query.ts`, with its own spec (see `backend-work`).
 - **The schedule:** `apps/api/src/<feature>/schedules/<name>.schedule.ts`, exporting `<Name>Schedule(timezone, logger)` built with `cronSchedule()` from `scheduler/cron-schedule.ts`. Follow `todos/schedules/todo-starts-today.schedule.ts`.
 - **Registration:** add it to the list in `scheduler/schedules.ts`.
@@ -25,7 +25,7 @@ Read `apps/api/src/scheduler/README.md` first. It explains the structure.
 A schedule can run more than once for the same day: at start-up (`runOnStart`), on every deploy, and if two schedulers ever run at once.
 
 - Write each condition as a scope: a function returning a `Prisma.TodoWhereInput` in `<feature>/query/`, e.g. `TodosStartingToday(now, timezone)` and `TodosStartedReminderSent(now, timezone)`. Combine them in the sweep: `{ AND: [TodosStartingToday(...), { NOT: TodosStartedReminderSent(...) }] }`.
-- Claim what is left in one batch with `claimReminders(kind, claims)` from `reminders/claim-reminders.ts`. It returns the ids this run claimed; send only those. Two concurrent runs never get the same todo. `claimReminder(todoId, kind, forDate)` claims one and returns a boolean.
+- Claim what is left in one batch with `claimReminders(kind, claims)` from `todos/reminders/claim-reminders.ts`. It returns the ids this run claimed; send only those. Two concurrent runs never get the same todo. `claimReminder(todoId, kind, forDate)` claims one and returns a boolean.
 - A new kind of reminder needs a new value in `enum TodoReminderKind` in `prisma/schema.prisma`, and a migration.
 - Use one sweep a day with a query over the whole day, not "everything due by now": a daily run would otherwise miss things later that day.
 - Log one summary line per run (e.g. `{ found, enqueued }`), not one per item.
@@ -38,7 +38,7 @@ A schedule can run more than once for the same day: at start-up (`runOnStart`), 
 
 ## Tests
 
-- **The work function:** run it against the test database with a fixed `now`. Cover today, tomorrow, yesterday, completed items, running twice, and a time zone where the local date differs from UTC (e.g. `Europe/Warsaw` around midnight).
+- **The work function:** run it against the test database, setting the time with `vi.useFakeTimers({ toFake: ["Date"] })` and `vi.setSystemTime(...)` (fake only `Date`, so database calls keep real timers). Cover today, tomorrow, yesterday, completed items, running twice, and a time zone where the local date differs from UTC (e.g. `Europe/Warsaw` around midnight).
 - **The schedule:** use `vi.useFakeTimers()` and check the first run time and the run at start-up. See `todos/schedules/todo-starts-today.schedule.spec.ts`.
 - **`scheduler/schedules.spec.ts`:** add the new schedule's name.
 - **End to end:** check the queued email through `recordedEmailJobs`, no mocks. See `todos/schedules/todo-starts-reminder.spec.ts`.

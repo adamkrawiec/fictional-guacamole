@@ -2,7 +2,7 @@ import "../../env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../db/prisma";
 import type { Prisma } from "../../generated/prisma/client";
-import { claimReminder } from "../../reminders/claim-reminders";
+import { claimReminder } from "../reminders/claim-reminders";
 import {
   findTodosStarting,
   TodosStartedReminderSent,

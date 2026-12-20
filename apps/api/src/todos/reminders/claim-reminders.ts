@@ -1,5 +1,5 @@
-import { prisma } from "../db/prisma";
-import type { TodoReminderKind } from "../generated/prisma/client";
+import { prisma } from "../../db/prisma";
+import type { TodoReminderKind } from "../../generated/prisma/client";
 
 export type ReminderClaim = { todoId: number; forDate: Date };
 

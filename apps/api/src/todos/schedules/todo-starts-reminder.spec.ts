@@ -45,7 +45,10 @@ const jobsFor = (title: string) =>
     (job): job is TodoStartsEmailJob => job.type === "todo-starts" && job.title === title,
   );
 
-const sweep = (at: Date, timezone = "UTC") => sweepTodoStarts(at, timezone, logger);
+const sweep = (at: Date, timezone = "UTC") => {
+  vi.setSystemTime(at);
+  return sweepTodoStarts(timezone, logger);
+};
 
 beforeAll(async () => {
   await prisma.user.createMany({ data: [owner, assigner] });
@@ -56,7 +59,12 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
   await prisma.todo.deleteMany({ where: { userId: owner.id } });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("todo starts today reminder", () => {
@@ -129,13 +137,8 @@ describe("todo starts today reminder", () => {
   });
 
   describe("through the scheduler", () => {
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
     it("sweeps when the scheduler starts", async () => {
       const todo = await newTodo(new Date("2097-07-15T08:00:00Z"));
-      vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(now);
       const [schedule] = schedules(logger);
 
