@@ -8,7 +8,7 @@ Input: a PR number or link. Without one, use the PR of the current branch, or as
 
 ## 1. Triage the comments
 
-Hand the PR number to the `pr-comment-responder` subagent in `triage` mode (it runs on Fable). It reads the reviews and inline comments and returns, per comment: what it says, whether it agrees and why, and the fix it would make.
+Hand the PR number to the `pr-comment-responder` subagent in `triage` mode (it runs on Sonnet). It reads the reviews and inline comments and returns, per comment: what it says, whether it agrees and why, and the fix it would make.
 
 ## 2. Decide with the user
 

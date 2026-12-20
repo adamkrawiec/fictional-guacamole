@@ -9,7 +9,7 @@ Input: a Linear ticket identifier, e.g. `AKP-11`. If none is given, ask for one.
 ## 1. Read the ticket and plan
 
 - Fetch the ticket's status and `gitBranchName` from Linear. If it is `Done` or `Canceled`, ask before going on.
-- Hand the ticket identifier to the `ticket-planner` subagent (it runs on Fable). It reads the ticket, its comments and the code, and returns a plan that answers the `planning-work` questions (terraform, CI/CD, new dependencies).
+- Hand the ticket identifier to the `ticket-planner` subagent (it runs on Sonnet). It reads the ticket, its comments and the code, and returns a plan that answers the `planning-work` questions (terraform, CI/CD, new dependencies).
 - If the plan says the ticket is too thin to know what "done" means, ask before coding.
 
 ## 2. Decide on the plan

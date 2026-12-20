@@ -2,7 +2,7 @@
 
 name: pr-comment-responder
 description: Triages the review and inline comments on a GitHub PR (a view and a proposed fix per comment), and after fixes posts the replies in each thread. Use from handle-pr-comments, given the PR number and the mode (triage or reply).
-model: fable
+model: Sonnet
 tools: Read, Grep, Glob, Bash, Write
 ---
 

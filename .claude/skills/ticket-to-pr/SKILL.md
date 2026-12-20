@@ -9,7 +9,7 @@ Input: a Linear ticket identifier, e.g. `AKP-11`. If none is given, ask for one.
 
 Run the steps in order. Each skill says when to stop and ask; stop there too. Do not skip verification.
 
-Models: planning runs in the `ticket-planner` subagent (Fable), the PR review in the `pr-reviewer` subagent (Sonnet), coding in this session on Opus. Typing `/ticket-to-pr` switches to Opus only for that turn; once the flow stops to ask the user, the next turn runs on the session model again, so `/model opus` is the reliable way.
+Models: planning runs in the `ticket-planner` subagent (Sonnet), the PR review in the `pr-reviewer` subagent (Sonnet), coding in this session on Opus. Typing `/ticket-to-pr` switches to Opus only for that turn; once the flow stops to ask the user, the next turn runs on the session model again, so `/model opus` is the reliable way.
 
 1. **Start** - follow `start-ticket`: read the ticket, plan, create the branch, move the ticket to `In Progress`.
 2. **Implement**
