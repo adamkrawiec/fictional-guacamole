@@ -40,7 +40,7 @@ The schedules themselves live with their feature, in `<feature>/schedules/`. For
 
 3. Add it to the list in `schedules.ts`.
 
-A schedule must be safe to run twice: it runs at start-up when `runOnStart` is set, and again on every deploy. To send something only once, claim it first with `reminders/claim-reminder.ts`.
+A schedule must be safe to run twice: it runs at start-up when `runOnStart` is set, and again on every deploy. To send something only once, filter out what was already sent in the query, then claim the rest in one batch with `claimReminders()` from `reminders/claim-reminders.ts`, and send only what it returns.
 
 ## Running it locally
 

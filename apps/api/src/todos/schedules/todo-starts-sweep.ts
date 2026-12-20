@@ -1,6 +1,6 @@
 import type { Logger } from "pino";
 import TodoStartsMailer from "../../emails/todos/todo-starts.mailer";
-import { claimReminder } from "../../reminders/claim-reminder";
+import { claimReminders } from "../../reminders/claim-reminders";
 import { todosStartingToday } from "../query/todo-starts.query";
 
 export type SweepResult = { found: number; enqueued: number };
@@ -11,14 +11,18 @@ export async function sweepTodoStarts(
   logger: Logger,
 ): Promise<SweepResult> {
   const todos = await todosStartingToday(now, timezone);
-  let enqueued = 0;
+  const claimed = await claimReminders(
+    "starts_today",
+    todos.map((todo) => ({ todoId: todo.id, forDate: todo.startsAt })),
+  );
 
-  for (const todo of todos) {
-    if (!(await claimReminder(todo.id, "starts_today", todo.startsAt))) continue;
-    if (await new TodoStartsMailer(todo).enqueue()) enqueued++;
-  }
+  const sent = await Promise.all(
+    todos
+      .filter((todo) => claimed.has(todo.id))
+      .map((todo) => new TodoStartsMailer(todo).enqueue()),
+  );
 
-  const result = { found: todos.length, enqueued };
+  const result = { found: todos.length, enqueued: sent.filter(Boolean).length };
   logger.info(result, "todo starts sweep");
   return result;
 }

@@ -1,7 +1,7 @@
 import "../../env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../db/prisma";
-import { claimReminder } from "../../reminders/claim-reminder";
+import { claimReminders } from "../../reminders/claim-reminders";
 import { todosStartingToday } from "./todo-starts.query";
 
 const run = Date.now();
@@ -80,13 +80,24 @@ describe("todosStartingToday", () => {
   it("skips a todo already reminded for this start, but not for an earlier one", async () => {
     const startsAt = new Date("2098-03-10T07:00:00Z");
     const reminded = await newTodo(startsAt);
-    await claimReminder(reminded.id, "starts_today", startsAt);
+    await claimReminders("starts_today", [{ todoId: reminded.id, forDate: startsAt }]);
     const moved = await newTodo(startsAt);
-    await claimReminder(moved.id, "starts_today", new Date("2098-03-05T07:00:00Z"));
+    await claimReminders("starts_today", [
+      { todoId: moved.id, forDate: new Date("2098-03-05T07:00:00Z") },
+    ]);
 
     const ids = await foundIds();
     expect(ids).not.toContain(reminded.id);
     expect(ids).toContain(moved.id);
+  });
+
+  it("skips a todo reminded today whose start moved later the same day", async () => {
+    const movedLater = await newTodo(new Date("2098-03-10T18:00:00Z"));
+    await claimReminders("starts_today", [
+      { todoId: movedLater.id, forDate: new Date("2098-03-10T07:00:00Z") },
+    ]);
+
+    expect(await foundIds()).not.toContain(movedLater.id);
   });
 
   it("decides what today is in the given time zone", async () => {

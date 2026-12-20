@@ -24,7 +24,7 @@ Read `apps/api/src/scheduler/README.md` first. It explains the structure.
 
 A schedule can run more than once for the same day: at start-up (`runOnStart`), on every deploy, and if two schedulers ever run at once.
 
-- Anything sent to a person is claimed first with `claimReminder(todoId, kind, forDate)` from `reminders/claim-reminder.ts`. It returns `false` when it was already claimed; skip the todo then.
+- Filter out what was already sent in the query (`reminders: { none: { kind, forDate: <today> } }`), then claim the rest in one batch with `claimReminders(kind, claims)` from `reminders/claim-reminders.ts`. It returns the ids this run claimed; send only those. Two concurrent runs never get the same todo.
 - A new kind of reminder needs a new value in `enum TodoReminderKind` in `prisma/schema.prisma`, and a migration.
 - Use one sweep a day with a query over the whole day, not "everything due by now": a daily run would otherwise miss things later that day.
 - Log one summary line per run (e.g. `{ found, enqueued }`), not one per item.
