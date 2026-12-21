@@ -38,5 +38,8 @@ export function parseEmailJob(body: string | undefined): EmailJob {
       ? { type, to, title, deadline }
       : { type, to, title, deadline, assignerName };
   }
+  if (job?.type === "todo-due-tomorrow" && isString(job.to) && isString(job.title)) {
+    return { type: job.type, to: job.to, title: job.title };
+  }
   throw new Error(`Not an email job: ${body}`);
 }
