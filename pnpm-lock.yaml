@@ -201,6 +201,9 @@ importers:
       cors:
         specifier: ^2.8.6
         version: 2.8.6
+      croner:
+        specifier: ^11.2.0
+        version: 11.2.0
       dotenv:
         specifier: ^18.0.4
         version: 18.0.10
@@ -1813,6 +1816,10 @@ packages:
 
   create-require@1.1.1:
     resolution: {integrity: sha512-dcKFX3jn0MpIaXjisoRvexIJVEKzaq7z2rZKxf+MSr9TkdmHmsU4m2lcLojrj/FHl8mk5VxMmYA+ftRkP/3oKQ==}
+
+  croner@11.2.0:
+    resolution: {integrity: sha512-+Aq6/3KuXdJLKVS7sjykUMyqgfIOogCJwcaqhB/6QU/toTrOnEWNhr5EPblhms5Wx+rlOr63N9m7al6lQR0NrQ==}
+    engines: {node: '>=18.0'}
 
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
@@ -4514,6 +4521,8 @@ snapshots:
       vary: 1.1.2
 
   create-require@1.1.1: {}
+
+  croner@11.2.0: {}
 
   cross-spawn@7.1.2:
     dependencies:
