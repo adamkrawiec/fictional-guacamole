@@ -57,7 +57,7 @@ describe("LoginPage", () => {
 
     expect(await screen.findByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "My todos" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.pathname).toBe("/my-todos");
 
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/sign-in/email",
