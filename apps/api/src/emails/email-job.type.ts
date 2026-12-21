@@ -30,8 +30,15 @@ export type TodoStartsEmailJob = {
   assignerName?: string;
 };
 
+export type TodoDueTomorrowEmailJob = {
+  type: "todo-due-tomorrow";
+  to: string;
+  title: string;
+};
+
 export type EmailJob =
   | VerifyEmailJob
   | TodoCompletedEmailJob
   | TodoCompletedAssignerEmailJob
-  | TodoStartsEmailJob;
+  | TodoStartsEmailJob
+  | TodoDueTomorrowEmailJob;

@@ -52,6 +52,7 @@ model TodoReminder {
 
 enum TodoReminderKind {
   starts_today
+  deadline_tomorrow
 }
 
 // ---- Auth (Better Auth) ----
