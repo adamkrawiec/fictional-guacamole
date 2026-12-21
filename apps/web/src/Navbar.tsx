@@ -16,9 +16,6 @@ export function Navbar() {
         <Link to="/" className="text-base font-bold tracking-tight">
           Fictional Guacamole
         </Link>
-        <NavLink to="/" end className={navLinkClass} data-testid="nav-home">
-          Home
-        </NavLink>
         {session?.availableActions.todosIndexPath && (
           <NavLink
             to={session.availableActions.todosIndexPath}
