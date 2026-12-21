@@ -47,7 +47,7 @@ describe("session in the nav", () => {
 
     expect(await screen.findByRole("link", { name: "Register" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
-    expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "My todos" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Log out" })).not.toBeInTheDocument();
   });
 
@@ -58,13 +58,13 @@ describe("session in the nav", () => {
     expect(await screen.findByText("ada@example.com", { selector: "nav *" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Register" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Log in" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Users" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My todos" })).toBeInTheDocument();
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Log out" }));
 
     expect(await screen.findByRole("link", { name: "Register" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Log out" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "My todos" })).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/sign-out",

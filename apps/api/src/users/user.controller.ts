@@ -8,6 +8,7 @@ import type { User } from "../generated/prisma/client";
 import { badRequest, conflict, forbidden } from "../http/responses";
 import { todoPolicy } from "../todos/todo.policy";
 import { toUserDto, toUserDtos } from "./user.dto";
+import { userPolicy } from "./user.policy";
 import { parseUserFilters, userQuery } from "./user.query";
 import type { CreateUserBody, UpdateUserBody } from "./user.schemas";
 
@@ -26,10 +27,16 @@ const sendVerificationEmail = (email: string) =>
 
 export const me = async (_req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
-  const canListTodos = await todoPolicy.index(user);
+  const [canListTodos, canListUsers] = await Promise.all([
+    todoPolicy.index(user),
+    userPolicy.index(user),
+  ]);
   res.json({
     user: await toUserDto({ ...user, role: user.role }, user),
-    availableActions: canListTodos ? { todosIndexPath: "/todos" } : {},
+    availableActions: {
+      ...(canListTodos && { todosIndexPath: "/todos" }),
+      ...(canListUsers && { usersIndexPath: "/users" }),
+    },
   });
 };
 

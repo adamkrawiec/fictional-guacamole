@@ -33,8 +33,12 @@ export function Navbar() {
             My todos
           </NavLink>
         )}
-        {session && (
-          <NavLink to="/users" className={navLinkClass} data-testid="nav-users">
+        {session?.availableActions.usersIndexPath && (
+          <NavLink
+            to={session.availableActions.usersIndexPath}
+            className={navLinkClass}
+            data-testid="nav-users"
+          >
             Users
           </NavLink>
         )}
