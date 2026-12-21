@@ -55,6 +55,18 @@ enum TodoReminderKind {
   deadline_tomorrow
 }
 
+model Team {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  managerId String?  @map("manager_id")
+  manager   User?    @relation("TeamManager", fields: [managerId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([managerId])
+  @@map("teams")
+}
+
 // ---- Auth (Better Auth) ----
 // These four models follow the schema Better Auth expects (https://www.better-auth.com/docs/concepts/database).
 // Better Auth generates the string ids itself. The password hash lives in Account (providerId "credential"),
@@ -72,6 +84,7 @@ model User {
   accounts      Account[]
   todos         Todo[]    @relation("TodoOwner")
   assignedTodos Todo[]    @relation("TodoAssigner")
+  managedTeams  Team[]    @relation("TeamManager")
   // Better Auth admin plugin (src/auth/permissions.ts says what each role may do)
   role          UserRole  @default(user)
   banned        Boolean   @default(false)
