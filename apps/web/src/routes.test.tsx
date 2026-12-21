@@ -39,6 +39,7 @@ function withSession(session: SessionData) {
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<RouterProvider router={router} />);
+  return router;
 }
 
 afterEach(() => {
@@ -46,13 +47,26 @@ afterEach(() => {
 });
 
 describe("routes", () => {
-  it("renders the home page at /, with Home as the current nav link", async () => {
+  it("renders the home page at / for signed-out visitors, without a Home nav link", async () => {
     withSession(null);
 
     renderAt("/");
 
     expect(await screen.findByTestId("hello")).toBeInTheDocument();
-    expect(screen.getByTestId("nav-home")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByTestId("nav-home")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["a regular user", signedIn],
+    ["an admin", admin],
+  ])("sends %s from / to their todos", async (_who, session) => {
+    withSession(session);
+
+    const router = renderAt("/");
+
+    expect(await screen.findByTestId("my-todos")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/my-todos");
+    expect(screen.queryByTestId("nav-home")).not.toBeInTheDocument();
   });
 
   it("renders the users page at /users for an admin, linked from the nav", async () => {

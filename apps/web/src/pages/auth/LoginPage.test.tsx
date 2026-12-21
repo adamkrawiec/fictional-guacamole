@@ -4,6 +4,10 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../../routes";
 
+vi.mock("../../components/todos/my-todos/my-todos", () => ({
+  MyTodos: () => <div data-testid="my-todos" />,
+}));
+
 const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
 
 // Fake API: sign-in succeeds only with the right password, and /api/users/me reflects it
@@ -47,13 +51,14 @@ afterEach(() => {
 });
 
 describe("LoginPage", () => {
-  it("logs the user in, goes home and shows them in the navbar", async () => {
+  it("logs the user in, goes to their todos and shows them in the navbar", async () => {
     const fetchMock = mockApi();
     const router = await logIn("correct-horse-battery");
 
     expect(await screen.findByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "My todos" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.pathname).toBe("/my-todos");
+
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/sign-in/email",
       expect.objectContaining({
