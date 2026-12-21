@@ -164,9 +164,9 @@ describe("auth + user.router", () => {
 
     it.each([
       ["user", {}],
-      ["admin", { todosIndexPath: "/todos" }],
+      ["admin", { todosIndexPath: "/todos", usersIndexPath: "/users" }],
     ] as const)(
-      "offers a %s the todos index link only if they may list all todos",
+      "offers a %s the todos and users index links only if they may list them",
       async (role, expected) => {
         const roleEmail = `me-${role}-${Date.now()}@example.com`;
         await auth.api.createUser({

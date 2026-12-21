@@ -10,6 +10,7 @@ export type SessionUser = {
 // App-wide actions the API allows the signed-in user, each present only if allowed
 export type SessionActions = {
   todosIndexPath?: string;
+  usersIndexPath?: string;
 };
 
 export type SessionData = { user: SessionUser; availableActions: SessionActions } | null;

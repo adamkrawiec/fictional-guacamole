@@ -52,7 +52,7 @@ describe("LoginPage", () => {
     const router = await logIn("correct-horse-battery");
 
     expect(await screen.findByRole("button", { name: "Log out" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Users" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My todos" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/sign-in/email",

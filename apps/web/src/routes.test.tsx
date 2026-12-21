@@ -25,7 +25,7 @@ const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
 const signedIn = { user: ada, availableActions: {} } as unknown as SessionData;
 const admin = {
   user: ada,
-  availableActions: { todosIndexPath: "/todos" },
+  availableActions: { todosIndexPath: "/todos", usersIndexPath: "/users" },
 } as unknown as SessionData;
 
 function withSession(session: SessionData) {
@@ -55,13 +55,22 @@ describe("routes", () => {
     expect(screen.getByTestId("nav-home")).toHaveAttribute("aria-current", "page");
   });
 
-  it("renders the users page at /users", async () => {
-    withSession(signedIn);
+  it("renders the users page at /users for an admin, linked from the nav", async () => {
+    withSession(admin);
 
     renderAt("/users");
 
     expect(await screen.findByTestId("users-list")).toBeInTheDocument();
     expect(screen.getByTestId("nav-users")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("hides the Users nav link from someone who may not list users", async () => {
+    withSession(signedIn);
+
+    renderAt("/");
+
+    expect(await screen.findByTestId("nav-my-todos")).toBeInTheDocument();
+    expect(screen.queryByTestId("nav-users")).not.toBeInTheDocument();
   });
 
   it("renders the todos overview at /todos for an admin, linked from the nav", async () => {
