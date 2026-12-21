@@ -82,4 +82,47 @@ describe("teams router", () => {
       expect(res.body.error).toBe('"page" must be greater than or equal to 1');
     });
   });
+
+  describe("DELETE /api/teams/:id", () => {
+    const createTeam = (name: string) =>
+      prisma.team.create({ data: { name: `${prefix}-${name}` } });
+    const findTeam = (id: number) => prisma.team.findUnique({ where: { id } });
+
+    it("rejects requests without a session with 401 and keeps the team", async () => {
+      const team = await createTeam("destroy-signed-out");
+
+      await request(app).delete(`/api/teams/${team.id}`).expect(401);
+
+      expect(await findTeam(team.id)).not.toBeNull();
+    });
+
+    it("answers 403 to a non-admin and keeps the team", async () => {
+      const team = await createTeam("destroy-member");
+
+      await member.delete(`/api/teams/${team.id}`).expect(403);
+
+      expect(await findTeam(team.id)).not.toBeNull();
+    });
+
+    it("lets an admin delete only that team, and keeps its manager", async () => {
+      const manager = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
+      const team = await prisma.team.create({
+        data: { name: `${prefix}-destroy-managed`, managerId: manager.id },
+      });
+      const other = await createTeam("destroy-other");
+
+      const res = await admin.delete(`/api/teams/${team.id}`).expect(204);
+
+      expect(res.text).toBe("");
+      expect(await findTeam(team.id)).toBeNull();
+      expect(await findTeam(other.id)).not.toBeNull();
+      expect(await prisma.user.findUnique({ where: { id: manager.id } })).not.toBeNull();
+    });
+
+    it.each(["999999999", "abc"])("answers 404 for id %s", async (id) => {
+      const res = await admin.delete(`/api/teams/${id}`).expect(404);
+
+      expect(res.body.error).toBe("Team not found");
+    });
+  });
 });
