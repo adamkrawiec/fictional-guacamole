@@ -2,11 +2,13 @@ import type { EmailJob } from "../email-job.type";
 import type { RenderedEmail } from "./rendered-email";
 import { TodoCompletedAssignerEmail } from "./todos/completed-assigner-email";
 import { TodoCompletedEmail } from "./todos/completed-email";
+import { TodoStartsEmail } from "./todos/starts-email";
 import { VerifyAccountEmail } from "./users/verify-account-email";
 
 export type { RenderedEmail } from "./rendered-email";
 export { TodoCompletedAssignerEmail } from "./todos/completed-assigner-email";
 export { TodoCompletedEmail } from "./todos/completed-email";
+export { TodoStartsEmail } from "./todos/starts-email";
 export { VerifyAccountEmail } from "./users/verify-account-email";
 
 // Picks the template for a queued job. Adding an email: create templates/<folder>/<name>-email.ts
@@ -20,6 +22,8 @@ export function renderEmail(job: EmailJob): RenderedEmail {
       return TodoCompletedEmail({ title: job.title, completedAt: job.completedAt });
     case "todo-completed-assigner":
       return TodoCompletedAssignerEmail(job);
+    case "todo-starts":
+      return TodoStartsEmail(job);
     default: {
       const unhandled: never = job;
       throw new Error(`No template for email job: ${JSON.stringify(unhandled)}`);
