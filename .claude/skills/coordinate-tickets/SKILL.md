@@ -3,7 +3,18 @@ name: coordinate-tickets
 description: Coordinate several Linear tickets in parallel - one session per ticket, each in its own git worktree running ticket-to-pr, reporting back to this session, which relays questions, flags conflicts between tickets and notifies the user when PRs open. Use when given a list of tickets to work on at the same time.
 ---
 
-Input: a list of Linear ticket identifiers, e.g. `AKP-75 AKP-76`. This session is the **coordinator**: it never writes ticket code itself.
+Input: a list of Linear ticket identifiers, each with an optional worker agent after a colon, e.g. `AKP-75 AKP-76:backend-worker`. A ticket without one gets `ticket-worker`. This session is the **coordinator**: it never writes ticket code itself.
+
+## Worker agents
+
+A worker agent is a file in `.claude/agents/` whose name ends in `-worker`; `ticket-worker.md` is the boilerplate to copy. A session can't be started as an agent, so the coordinator reads the agent's file and turns it into the session's settings and brief:
+
+- `model` sets `start_session`'s `model`, as the current full id for that alias (e.g. `opus` → the latest Opus id). A model above this session's own is ignored by the app: say so when it happens.
+- `effort` sets `effort`, and `permissionMode` sets `permission_mode`. A mode above this session's own is refused: start the session without it and say so.
+- `tools` and `disallowedTools` can't be enforced on a session: put them in the brief as rules.
+- The body is the session's instructions: the brief tells it to read the file.
+
+The agent has to be on the branch the worktrees are cut from (this session's base branch, normally `main`): an agent that exists only as an uncommitted file here won't be in the worktree.
 
 ## 1. Pre-flight
 
@@ -13,15 +24,16 @@ Input: a list of Linear ticket identifiers, e.g. `AKP-75 AKP-76`. This session i
 - Make sure Postgres is running, from this checkout: `docker compose up -d postgres`.
 - Create one test database per ticket, so the test runs don't reset each other's data (the API test setup truncates every table):
   `docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" guacamole_<ticket>_test'`, where `<ticket>` is the identifier in lower case with `-` replaced by `_` (e.g. `guacamole_akp_75_test`). Skip it if it already exists.
+- For each ticket, check its agent: `.claude/agents/<agent>.md` exists, its name ends in `-worker`, and it is committed on the base branch. If not, list the worker agents that exist and ask which to use.
 - Get this session's name with `ListAgents` (the line "This session is ..."). The briefs use it.
 
 ## 2. Start one session per ticket
 
-All at once, after one `mark_chapter` call: `start_session` with `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`, `model: "opus"`, a `title` of `<ticket>: <ticket title>`, and this brief:
+All at once, after one `mark_chapter` call: `start_session` with `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`, the settings from the ticket's agent (see "Worker agents"), a `title` of `<ticket>: <ticket title>`, a `background` saying it is one of several tickets run in parallel by a coordinator session, and this `prompt`:
 
-> Run `ticket-to-pr` for `<ticket>` in **coordinated mode** (see that skill). Your coordinator is the session `<coordinator name> [<ref>]`; send your reports to it with `SendMessage`. Your test database is `guacamole_<ticket>_test`. Main checkout, for copying env files: `<absolute path of this checkout>`.
+> You are the `<agent>` agent: read `.claude/agents/<agent>.md` and follow it as your instructions. Your ticket is `<ticket>`. Your coordinator is the session `<coordinator name> [<ref>]`; send your reports to it with `SendMessage`. Your test database is `guacamole_<ticket>_test`. Main checkout, for copying env files: `<absolute path of this checkout>`.<the agent's tool rules, if any>
 
-Keep a table in your replies to the user: ticket, session link, state (planning / coding / verifying / waiting on you / PR open / blocked), PR link.
+Keep a table in your replies to the user: ticket, agent, session link, state (planning / coding / verifying / waiting on you / PR open / blocked), PR link.
 
 Then end the turn. Never poll the sessions: the app wakes you when one messages you or ends a turn.
 

@@ -25,7 +25,7 @@ Models: planning runs in the `ticket-planner` subagent (Fable), the PR review in
 
 ## Coordinated mode
 
-Used when a `coordinate-tickets` session started you for one ticket, in your own worktree. Everything above applies, with these changes.
+Used when a `coordinate-tickets` session started you for one ticket, in your own worktree, as one of the worker agents (`.claude/agents/*-worker.md`). Everything above applies, with these changes; your agent's rules come on top.
 
 **Reporting.** Send every report to the coordinator with `SendMessage`, starting with `[<ticket>] <KIND>`:
 - `STATUS` - one line at each step: planned, implemented, verified.
