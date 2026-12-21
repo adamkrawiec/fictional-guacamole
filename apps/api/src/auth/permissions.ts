@@ -7,6 +7,7 @@ import type { UserRole } from "../generated/prisma/client";
 const statement = {
   ...defaultStatements,
   todo: ["create", "read", "list", "update", "delete"],
+  team: ["create", "list", "update", "delete"],
 } as const;
 
 // A set of permissions to check, e.g. { user: ["list"] } or { todo: ["delete"] }
@@ -21,6 +22,7 @@ export const roles = {
   admin: ac.newRole({
     ...adminAc.statements,
     todo: ["create", "read", "list", "update", "delete"],
+    team: ["create", "list", "update", "delete"],
   }),
 } satisfies Record<UserRole, unknown>;
 
