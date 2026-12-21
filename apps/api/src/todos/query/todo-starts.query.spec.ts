@@ -1,8 +1,13 @@
 import "../../env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../db/prisma";
-import { claimReminder } from "../../reminders/claim-reminder";
-import { todosStartingToday } from "./todo-starts.query";
+import type { Prisma } from "../../generated/prisma/client";
+import { claimReminder } from "../reminders/claim-reminders";
+import {
+  findTodosStarting,
+  TodosStartedReminderSent,
+  TodosStartingToday,
+} from "./todo-starts.query";
 
 const run = Date.now();
 const ownerId = `todo-starts-query-owner-${run}`;
@@ -21,8 +26,11 @@ const newTodo = (startsAt: Date | null, completedAt: Date | null = null) =>
     },
   });
 
-const foundIds = async (timezone = "UTC") =>
-  (await todosStartingToday(now, timezone)).map((todo) => todo.id);
+const idsWhere = async (where: Prisma.TodoWhereInput) =>
+  (await findTodosStarting(where)).map((todo) => todo.id);
+
+const foundIds = (timezone = "UTC") => idsWhere(TodosStartingToday(now, timezone));
+const remindedIds = (timezone = "UTC") => idsWhere(TodosStartedReminderSent(now, timezone));
 
 beforeAll(async () => {
   await prisma.user.createMany({
@@ -37,11 +45,13 @@ afterAll(async () => {
   await prisma.user.deleteMany({ where: { id: { in: [ownerId, assignerId] } } });
 });
 
-describe("todosStartingToday", () => {
+describe("TodosStartingToday", () => {
   it("finds a todo that started earlier today, with its owner and assigner", async () => {
     const todo = await newTodo(new Date("2098-03-10T08:00:00Z"));
 
-    const found = (await todosStartingToday(now, "UTC")).find(({ id }) => id === todo.id);
+    const found = (await findTodosStarting(TodosStartingToday(now, "UTC"))).find(
+      ({ id }) => id === todo.id,
+    );
 
     expect(found?.user.id).toBe(ownerId);
     expect(found?.assigner?.id).toBe(assignerId);
@@ -77,22 +87,46 @@ describe("todosStartingToday", () => {
     expect(ids).not.toContain(noStart.id);
   });
 
-  it("skips a todo already reminded for this start, but not for an earlier one", async () => {
-    const startsAt = new Date("2098-03-10T07:00:00Z");
-    const reminded = await newTodo(startsAt);
-    await claimReminder(reminded.id, "starts_today", startsAt);
-    const moved = await newTodo(startsAt);
-    await claimReminder(moved.id, "starts_today", new Date("2098-03-05T07:00:00Z"));
-
-    const ids = await foundIds();
-    expect(ids).not.toContain(reminded.id);
-    expect(ids).toContain(moved.id);
-  });
-
   it("decides what today is in the given time zone", async () => {
     const lateEveningWarsaw = await newTodo(new Date("2098-03-09T23:30:00Z"));
 
     expect(await foundIds("UTC")).not.toContain(lateEveningWarsaw.id);
     expect(await foundIds("Europe/Warsaw")).toContain(lateEveningWarsaw.id);
+  });
+});
+
+describe("TodosStartedReminderSent", () => {
+  it("matches a todo reminded today", async () => {
+    const startsAt = new Date("2098-03-10T07:00:00Z");
+    const reminded = await newTodo(startsAt);
+    const notReminded = await newTodo(startsAt);
+    await claimReminder(reminded.id, "starts_today", startsAt);
+
+    const ids = await remindedIds();
+    expect(ids).toContain(reminded.id);
+    expect(ids).not.toContain(notReminded.id);
+  });
+
+  it("does not match a todo reminded on another day", async () => {
+    const moved = await newTodo(new Date("2098-03-10T07:00:00Z"));
+    await claimReminder(moved.id, "starts_today", new Date("2098-03-05T07:00:00Z"));
+
+    expect(await remindedIds()).not.toContain(moved.id);
+  });
+
+  it("matches a todo reminded today whose start moved later the same day", async () => {
+    const movedLater = await newTodo(new Date("2098-03-10T18:00:00Z"));
+    await claimReminder(movedLater.id, "starts_today", new Date("2098-03-10T07:00:00Z"));
+
+    expect(await remindedIds()).toContain(movedLater.id);
+  });
+
+  it("decides what today is in the given time zone", async () => {
+    const startsAt = new Date("2098-03-09T23:30:00Z");
+    const lateEveningWarsaw = await newTodo(startsAt);
+    await claimReminder(lateEveningWarsaw.id, "starts_today", startsAt);
+
+    expect(await remindedIds("UTC")).not.toContain(lateEveningWarsaw.id);
+    expect(await remindedIds("Europe/Warsaw")).toContain(lateEveningWarsaw.id);
   });
 });

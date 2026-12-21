@@ -1,9 +1,9 @@
 import { Cron } from "croner";
 import type { Logger } from "pino";
-import type { ScheduledJob } from "./scheduled-job";
+import type { Schedule } from "./schedule";
 import { schedulerTimezone } from "./scheduler-timezone";
 
-type CronJobOptions = {
+type CronScheduleOptions = {
   name: string;
   pattern: string;
   handler: () => Promise<void>;
@@ -12,21 +12,21 @@ type CronJobOptions = {
   runOnStart?: boolean;
 };
 
-export function cronJob({
+export function cronSchedule({
   name,
   pattern,
   handler,
   logger,
   timezone = schedulerTimezone(),
   runOnStart = false,
-}: CronJobOptions): ScheduledJob {
+}: CronScheduleOptions): Schedule {
   let cron: Cron | undefined;
   let running: Promise<void> | undefined;
 
   const run = async () => {
     if (running) return;
     running = handler().catch((err) => {
-      logger.error({ err, job: name }, "job failed");
+      logger.error({ err, schedule: name }, "schedule failed");
     });
     await running;
     running = undefined;

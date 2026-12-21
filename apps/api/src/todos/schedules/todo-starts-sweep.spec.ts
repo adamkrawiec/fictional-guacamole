@@ -1,5 +1,5 @@
 import "../../env";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../db/prisma";
 import { logger } from "../../logger";
 import { enqueueEmail } from "../../queue/email-queue";
@@ -36,17 +36,27 @@ afterAll(async () => {
   await prisma.user.deleteMany({ where: { id: ownerId } });
 });
 
+const sweepAt = (at: Date) => {
+  vi.setSystemTime(at);
+  return sweepTodoStarts("UTC", logger);
+};
+
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
   vi.mocked(enqueueEmail).mockClear();
   await prisma.todo.deleteMany({ where: { userId: ownerId } });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("sweepTodoStarts", () => {
   it("enqueues the email for a todo that started today, once", async () => {
     const todo = await newTodo(new Date("2098-04-20T08:00:00Z"));
 
-    const first = await sweepTodoStarts(now, "UTC", logger);
-    const second = await sweepTodoStarts(now, "UTC", logger);
+    const first = await sweepAt(now);
+    const second = await sweepAt(now);
 
     expect(jobsFor(todo.title)).toEqual([expect.objectContaining({ to: ownerEmail })]);
     expect(first.enqueued).toBeGreaterThanOrEqual(1);
@@ -56,7 +66,7 @@ describe("sweepTodoStarts", () => {
   it("emails a todo starting later today in the morning run", async () => {
     const todo = await newTodo(new Date("2098-04-20T15:00:00Z"));
 
-    await sweepTodoStarts(new Date("2098-04-20T06:00:00Z"), "UTC", logger);
+    await sweepAt(new Date("2098-04-20T06:00:00Z"));
 
     expect(jobsFor(todo.title)).toHaveLength(1);
   });
@@ -64,20 +74,21 @@ describe("sweepTodoStarts", () => {
   it("does not enqueue twice when two sweeps run at once", async () => {
     const todo = await newTodo(new Date("2098-04-20T08:00:00Z"));
 
-    await Promise.all([sweepTodoStarts(now, "UTC", logger), sweepTodoStarts(now, "UTC", logger)]);
+    vi.setSystemTime(now);
+    await Promise.all([sweepTodoStarts("UTC", logger), sweepTodoStarts("UTC", logger)]);
 
     expect(jobsFor(todo.title)).toHaveLength(1);
   });
 
   it("sends again when the start moves to another day", async () => {
     const todo = await newTodo(new Date("2098-04-20T08:00:00Z"));
-    await sweepTodoStarts(now, "UTC", logger);
+    await sweepAt(now);
 
     await prisma.todo.update({
       where: { id: todo.id },
       data: { startsAt: new Date("2098-04-22T08:00:00Z") },
     });
-    await sweepTodoStarts(new Date("2098-04-22T09:00:00Z"), "UTC", logger);
+    await sweepAt(new Date("2098-04-22T09:00:00Z"));
 
     expect(jobsFor(todo.title)).toHaveLength(2);
   });
@@ -86,8 +97,8 @@ describe("sweepTodoStarts", () => {
     const todo = await newTodo(new Date("2098-04-20T08:00:00Z"));
     vi.mocked(enqueueEmail).mockRejectedValueOnce(new Error("queue down"));
 
-    const result = await sweepTodoStarts(now, "UTC", logger);
-    await sweepTodoStarts(now, "UTC", logger);
+    const result = await sweepAt(now);
+    await sweepAt(now);
 
     expect(result).toEqual({ found: 1, enqueued: 0 });
     expect(jobsFor(todo.title)).toHaveLength(1);
@@ -97,7 +108,7 @@ describe("sweepTodoStarts", () => {
     const info = vi.spyOn(logger, "info");
     await newTodo(new Date("2098-04-20T08:00:00Z"));
 
-    await sweepTodoStarts(now, "UTC", logger);
+    await sweepAt(now);
 
     expect(info).toHaveBeenCalledWith({ found: 1, enqueued: 1 }, "todo starts sweep");
     info.mockRestore();

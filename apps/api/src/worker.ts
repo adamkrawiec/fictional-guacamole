@@ -5,7 +5,7 @@ import { SQSClient } from "@aws-sdk/client-sqs";
 import { handleEmailJob } from "./emails/handle-email-job";
 import { logger as rootLogger } from "./logger";
 import { createMailer } from "./mailer/mailer";
-import { processBatch } from "./queue/sqs-worker";
+import { processBatch } from "./worker/sqs-worker";
 
 const logger = rootLogger.child({ module: "worker" });
 const queueUrl = process.env.EMAIL_QUEUE_URL;
