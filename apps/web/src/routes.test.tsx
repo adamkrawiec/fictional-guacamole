@@ -11,6 +11,9 @@ vi.mock("./components/todos/todos-overview/todos-overview", () => ({
 vi.mock("./components/todos/my-todos/my-todos", () => ({
   MyTodos: () => <div data-testid="my-todos" />,
 }));
+vi.mock("./components/teams/teams-list", () => ({
+  TeamsList: () => <div data-testid="teams-list" />,
+}));
 vi.mock("./components/users/users-list", () => ({
   UsersList: () => <div data-testid="users-list" />,
 }));
@@ -132,6 +135,14 @@ describe("routes", () => {
     renderAt("/users/u1");
 
     expect(await screen.findByTestId("user-profile")).toBeInTheDocument();
+  });
+
+  it("renders the teams page at /teams", async () => {
+    withSession(admin);
+
+    renderAt("/teams");
+
+    expect(await screen.findByTestId("teams-list")).toBeInTheDocument();
   });
 
   it("only asks the API for the session", async () => {
