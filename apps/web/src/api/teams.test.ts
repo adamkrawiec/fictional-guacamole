@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deleteTeam, listTeams } from "./teams";
+import { createTeam, deleteTeam, listTeams } from "./teams";
 
 const stubFetch = (response: Response) => {
   const fetchMock = vi.fn(async () => response);
@@ -22,6 +22,25 @@ describe("listTeams", () => {
 
     expect(await listTeams({ page: 2 }, signal)).toEqual(body);
     expect(fetchMock).toHaveBeenCalledWith("/api/teams?page=2", { signal });
+  });
+});
+
+describe("createTeam", () => {
+  it("posts the name and the manager and returns the created team", async () => {
+    const team = {
+      id: 1,
+      name: "Platform",
+      manager: { id: "u1", name: "Ada" },
+      url: "/teams/1",
+    };
+    const fetchMock = stubFetch(Response.json({ team }, { status: 201 }));
+
+    expect(await createTeam({ name: "Platform", managerId: "u1" })).toEqual(team);
+    expect(fetchMock).toHaveBeenCalledWith("/api/teams", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Platform", managerId: "u1" }),
+    });
   });
 });
 
