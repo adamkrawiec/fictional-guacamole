@@ -83,6 +83,69 @@ describe("teams router", () => {
     });
   });
 
+  describe("POST /api/teams", () => {
+    it("rejects requests without a session with 401", async () => {
+      await request(app)
+        .post("/api/teams")
+        .send({ name: `${prefix}-anonymous` })
+        .expect(401);
+    });
+
+    it("answers 403 to a non-admin and creates nothing", async () => {
+      const name = `${prefix}-forbidden`;
+
+      await member.post("/api/teams").send({ name }).expect(403);
+
+      expect(await prisma.team.count({ where: { name } })).toBe(0);
+    });
+
+    it("creates a team with a manager and returns it", async () => {
+      const manager = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
+      const name = `${prefix}-created`;
+
+      const res = await admin
+        .post("/api/teams")
+        .send({ name: `  ${name}  `, managerId: manager.id })
+        .expect(201);
+
+      const team = await prisma.team.findUniqueOrThrow({ where: { name } });
+      expect(team.managerId).toBe(manager.id);
+      expect(res.body).toEqual({
+        team: {
+          id: team.id,
+          name,
+          manager: { id: manager.id, name: manager.name },
+          url: `/teams/${team.id}`,
+        },
+      });
+    });
+
+    it("answers 400 with details for an invalid body", async () => {
+      const res = await admin.post("/api/teams").send({ name: " " }).expect(400);
+
+      expect(res.body).toEqual({
+        error: '"name" is not allowed to be empty',
+        details: [{ path: "name", message: '"name" is not allowed to be empty' }],
+      });
+    });
+
+    it("answers 400 for a manager who doesn't exist", async () => {
+      const res = await admin
+        .post("/api/teams")
+        .send({ name: `${prefix}-unknown-manager`, managerId: `${prefix}-nobody` })
+        .expect(400);
+
+      expect(res.body).toEqual({ error: "Manager not found" });
+    });
+
+    it("answers 409 for a name that is taken", async () => {
+      const name = `${prefix}-taken`;
+      await prisma.team.create({ data: { name } });
+
+      const res = await admin.post("/api/teams").send({ name }).expect(409);
+
+      expect(res.body).toEqual({ error: "A team with this name already exists" });
+
   describe("DELETE /api/teams/:id", () => {
     const createTeam = (name: string) =>
       prisma.team.create({ data: { name: `${prefix}-${name}` } });
@@ -123,6 +186,7 @@ describe("teams router", () => {
       const res = await admin.delete(`/api/teams/${id}`).expect(404);
 
       expect(res.body.error).toBe("Team not found");
+
     });
   });
 });
