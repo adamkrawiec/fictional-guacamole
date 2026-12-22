@@ -82,4 +82,66 @@ describe("teams router", () => {
       expect(res.body.error).toBe('"page" must be greater than or equal to 1');
     });
   });
+
+  describe("POST /api/teams", () => {
+    it("rejects requests without a session with 401", async () => {
+      await request(app)
+        .post("/api/teams")
+        .send({ name: `${prefix}-anonymous` })
+        .expect(401);
+    });
+
+    it("answers 403 to a non-admin and creates nothing", async () => {
+      const name = `${prefix}-forbidden`;
+
+      await member.post("/api/teams").send({ name }).expect(403);
+
+      expect(await prisma.team.findUnique({ where: { name } })).toBeNull();
+    });
+
+    it("creates a team for an admin and returns it", async () => {
+      const manager = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
+      const name = `${prefix}-created`;
+
+      const res = await admin
+        .post("/api/teams")
+        .send({ name: `  ${name}  `, managerId: manager.id })
+        .expect(201);
+
+      const team = await prisma.team.findUniqueOrThrow({ where: { name } });
+      expect(res.body.team).toEqual({
+        id: team.id,
+        name,
+        manager: { id: manager.id, name: manager.name },
+        url: `/teams/${team.id}`,
+      });
+    });
+
+    it("answers 400 for an invalid payload", async () => {
+      const res = await admin.post("/api/teams").send({}).expect(400);
+
+      expect(res.body).toEqual({
+        error: '"name" is required',
+        details: [{ path: "name", message: '"name" is required' }],
+      });
+    });
+
+    it("answers 409 for a taken name", async () => {
+      const name = `${prefix}-duplicate`;
+      await admin.post("/api/teams").send({ name }).expect(201);
+
+      const res = await admin.post("/api/teams").send({ name }).expect(409);
+
+      expect(res.body.error).toBe("A team with this name already exists");
+    });
+
+    it("answers 400 for an unknown manager", async () => {
+      const res = await admin
+        .post("/api/teams")
+        .send({ name: `${prefix}-orphan`, managerId: "no-such-user" })
+        .expect(400);
+
+      expect(res.body.error).toBe("Manager not found");
+    });
+  });
 });
