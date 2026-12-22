@@ -1,21 +1,12 @@
 import { prisma } from "../../db/prisma";
-import { Prisma } from "../../generated/prisma/client";
 import { teamDtoInclude } from "../team.dto";
 import type { CreateTeamBody } from "../team.schemas";
-
-const UNIQUE_VIOLATION = "P2002";
-const FOREIGN_KEY_VIOLATION = "P2003";
-
-type CreatedTeam = Prisma.TeamGetPayload<{ include: typeof teamDtoInclude }>;
-
-export type TeamCreateResult =
-  | { ok: true; team: CreatedTeam }
-  | { ok: false; reason: "nameTaken" | "managerNotFound" };
+import { type TeamWriteResult, toTeamWriteFailure } from "./team-write-result";
 
 export class TeamCreateService {
   constructor(readonly attributes: CreateTeamBody) {}
 
-  async call(): Promise<TeamCreateResult> {
+  async call(): Promise<TeamWriteResult> {
     const { name, managerId } = this.attributes;
 
     try {
@@ -25,11 +16,7 @@ export class TeamCreateService {
       });
       return { ok: true, team };
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError) {
-        if (err.code === UNIQUE_VIOLATION) return { ok: false, reason: "nameTaken" };
-        if (err.code === FOREIGN_KEY_VIOLATION) return { ok: false, reason: "managerNotFound" };
-      }
-      throw err;
+      return toTeamWriteFailure(err);
     }
   }
 }

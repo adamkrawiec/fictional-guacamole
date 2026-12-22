@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTeamSchema } from "./team.schemas";
+import { createTeamSchema, updateTeamSchema } from "./team.schemas";
 
 describe("createTeamSchema", () => {
   it("accepts a name alone, and trims it", () => {
@@ -31,5 +31,33 @@ describe("createTeamSchema", () => {
     [{ name: "x", id: 1 }, '"id" is not allowed'],
   ])("rejects %j", (body, message) => {
     expect(createTeamSchema.validate(body).error?.message).toBe(message);
+  });
+});
+
+describe("updateTeamSchema", () => {
+  it.each([
+    [{ name: "  Platform  " }, { name: "Platform" }],
+    [{ managerId: "u1" }, { managerId: "u1" }],
+    [{ managerId: null }, { managerId: null }],
+    [
+      { name: "Platform", managerId: "u1" },
+      { name: "Platform", managerId: "u1" },
+    ],
+  ])("accepts %j", (body, expected) => {
+    const { value, error } = updateTeamSchema.validate(body);
+
+    expect(error).toBeUndefined();
+    expect(value).toEqual(expected);
+  });
+
+  it.each([
+    [{}, "Send at least one of name, managerId"],
+    [{ name: "   " }, '"name" is not allowed to be empty'],
+    [{ name: null }, '"name" must be a string'],
+    [{ name: "x".repeat(101) }, '"name" length must be less than or equal to 100 characters long'],
+    [{ managerId: "" }, '"managerId" is not allowed to be empty'],
+    [{ name: "x", id: 1 }, '"id" is not allowed'],
+  ])("rejects %j", (body, message) => {
+    expect(updateTeamSchema.validate(body).error?.message).toBe(message);
   });
 });

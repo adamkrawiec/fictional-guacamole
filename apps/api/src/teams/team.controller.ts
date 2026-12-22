@@ -3,9 +3,16 @@ import { prisma } from "../db/prisma";
 import { paginationMeta, parsePageParams } from "../http/pagination";
 import { badRequest, conflict } from "../http/responses";
 import { TeamCreateService } from "./services/team-create.service";
+import { TeamUpdateService } from "./services/team-update.service";
+import type { TeamWriteFailure } from "./services/team-write-result";
 import { toTeamDto, toTeamDtos } from "./team.dto";
 import { teamQuery } from "./team.query";
-import type { CreateTeamBody } from "./team.schemas";
+import type { CreateTeamBody, UpdateTeamBody } from "./team.schemas";
+
+const respondWithFailure = (res: Response, { reason }: TeamWriteFailure) =>
+  reason === "nameTaken"
+    ? conflict(res, "A team with this name already exists")
+    : badRequest(res, "Manager not found");
 
 export const index = async (req: Request, res: Response) => {
   const page = parsePageParams(req.query);
@@ -19,13 +26,19 @@ export const index = async (req: Request, res: Response) => {
 export const create = async (req: Request<unknown, unknown, CreateTeamBody>, res: Response) => {
   const result = await new TeamCreateService(req.body).call();
 
-  if (!result.ok) {
-    return result.reason === "nameTaken"
-      ? conflict(res, "A team with this name already exists")
-      : badRequest(res, "Manager not found");
-  }
+  if (!result.ok) return respondWithFailure(res, result);
 
   res.status(201).json({ team: toTeamDto(result.team) });
+};
+
+export const update = async (
+  req: Request<{ id: string }, unknown, UpdateTeamBody>,
+  res: Response,
+) => {
+  const result = await new TeamUpdateService(res.locals.team.id, req.body).call();
+  if (!result.ok) return respondWithFailure(res, result);
+
+  res.json({ team: toTeamDto(result.team) });
 };
 
 export const destroy = async (_req: Request, res: Response) => {
