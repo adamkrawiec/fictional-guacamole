@@ -1,10 +1,12 @@
 import { Field, Input, Label } from "@headlessui/react";
 import { type FormEvent, useState } from "react";
+import type { TeamDto } from "../../api/team-dto";
 import type { TeamFormValues } from "../../api/teams";
 import { ErrorAlert } from "../alert/error-alert";
 import { UserSelect } from "../users/user-picker/user-select";
 
 type Props = {
+  initialTeam?: Pick<TeamDto, "name" | "manager">;
   saving: boolean;
   error: string | null;
   onSubmit: (values: TeamFormValues) => void;
@@ -13,8 +15,11 @@ type Props = {
 const inputClass =
   "mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 ring-1 ring-slate-300 focus:ring-2 focus:ring-slate-900 dark:bg-slate-950 dark:ring-slate-700 dark:focus:ring-slate-100";
 
-export function TeamForm({ saving, error, onSubmit }: Props) {
-  const [values, setValues] = useState<TeamFormValues>({ name: "", managerId: null });
+export function TeamForm({ initialTeam, saving, error, onSubmit }: Props) {
+  const [values, setValues] = useState<TeamFormValues>({
+    name: initialTeam?.name ?? "",
+    managerId: initialTeam?.manager?.id ?? null,
+  });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,6 +49,7 @@ export function TeamForm({ saving, error, onSubmit }: Props) {
           name="manager"
           label="Manager"
           value={values.managerId}
+          initialUser={initialTeam?.manager}
           onChange={(managerId) => setValues((current) => ({ ...current, managerId }))}
         />
       </Field>

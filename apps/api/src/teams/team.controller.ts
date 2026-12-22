@@ -23,6 +23,10 @@ export const index = async (req: Request, res: Response) => {
   res.json({ teams: toTeamDtos(teams), pagination: paginationMeta(page.value, totalCount) });
 };
 
+export const show = async (_req: Request, res: Response) => {
+  res.json({ team: toTeamDto(res.locals.team) });
+};
+
 export const create = async (req: Request<unknown, unknown, CreateTeamBody>, res: Response) => {
   const result = await new TeamCreateService(req.body).call();
 

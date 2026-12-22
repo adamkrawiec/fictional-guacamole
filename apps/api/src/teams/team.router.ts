@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../auth/auth.middleware";
 import { validateBody } from "../validation/validate-body";
-import { create, destroy, index, update } from "./team.controller";
+import { create, destroy, index, show, update } from "./team.controller";
 import { authorizeTeam, loadTeam } from "./team.middleware";
 import { createTeamSchema, updateTeamSchema } from "./team.schemas";
 
@@ -9,6 +9,7 @@ const teamsRouter = Router();
 
 teamsRouter.get("/", requireAuth, authorizeTeam("index"), index);
 teamsRouter.post("/", requireAuth, authorizeTeam("create"), validateBody(createTeamSchema), create);
+teamsRouter.get("/:id", requireAuth, loadTeam, authorizeTeam("show"), show);
 teamsRouter.patch(
   "/:id",
   requireAuth,

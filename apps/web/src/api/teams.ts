@@ -14,8 +14,14 @@ export type TeamFormValues = {
 export const listTeams = ({ page }: { page: number }, signal?: AbortSignal) =>
   request<TeamsPage>("/api/teams", { params: { page }, signal });
 
+export const getTeam = async (id: string, signal?: AbortSignal) =>
+  (await request<{ team: TeamDto }>(`/api/teams/${encodeURIComponent(id)}`, { signal })).team;
+
 export const createTeam = async (values: TeamFormValues) =>
   (await request<{ team: TeamDto }>("/api/teams", { method: "POST", body: values })).team;
+
+export const updateTeam = async (id: number, values: TeamFormValues) =>
+  (await request<{ team: TeamDto }>(`/api/teams/${id}`, { method: "PATCH", body: values })).team;
 
 export const deleteTeam = async (id: number) => {
   await request(`/api/teams/${id}`, { method: "DELETE" });

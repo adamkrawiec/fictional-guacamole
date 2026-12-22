@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react";
+import { Link } from "react-router";
 import type { TeamDto } from "../../api/team-dto";
 
 type Props = {
@@ -56,16 +57,15 @@ function TeamRow({ team, deleting, onDelete }: TeamRowProps) {
         {team.manager?.name ?? "—"}
       </td>
       <td className="py-2 text-right whitespace-nowrap">
-        <a
-          // biome-ignore lint/a11y/useValidAnchor: placeholder until AKP-88 adds the edit page
-          href="#"
+        <Link
+          to={`${team.url}/edit`}
           data-testid="teams-table-edit"
           aria-label={editLabel}
           title={editLabel}
           className="inline-flex rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         >
           <Pencil className="size-4" aria-hidden="true" />
-        </a>
+        </Link>
         <button
           type="button"
           data-testid="teams-table-delete"
