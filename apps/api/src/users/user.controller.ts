@@ -6,6 +6,7 @@ import { type AuthSession, userCan } from "../auth/auth.middleware";
 import { prisma } from "../db/prisma";
 import type { User } from "../generated/prisma/client";
 import { badRequest, conflict, forbidden } from "../http/responses";
+import { teamPolicy } from "../teams/team.policy";
 import { todoPolicy } from "../todos/todo.policy";
 import { toUserDto, toUserDtos } from "./user.dto";
 import { userPolicy } from "./user.policy";
@@ -27,15 +28,17 @@ const sendVerificationEmail = (email: string) =>
 
 export const me = async (_req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
-  const [canListTodos, canListUsers] = await Promise.all([
+  const [canListTodos, canListUsers, canListTeams] = await Promise.all([
     todoPolicy.index(user),
     userPolicy.index(user),
+    teamPolicy.index(user),
   ]);
   res.json({
     user: await toUserDto({ ...user, role: user.role }, user),
     availableActions: {
       ...(canListTodos && { todosIndexPath: "/todos" }),
       ...(canListUsers && { usersIndexPath: "/users" }),
+      ...(canListTeams && { teamsIndexPath: "/teams" }),
     },
   });
 };

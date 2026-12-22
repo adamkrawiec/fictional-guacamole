@@ -39,6 +39,15 @@ export function Navbar() {
             Users
           </NavLink>
         )}
+        {session?.availableActions.teamsIndexPath && (
+          <NavLink
+            to={session.availableActions.teamsIndexPath}
+            className={navLinkClass}
+            data-testid="nav-teams"
+          >
+            Teams
+          </NavLink>
+        )}
         <SessionButton session={session} />
       </nav>
     </header>
