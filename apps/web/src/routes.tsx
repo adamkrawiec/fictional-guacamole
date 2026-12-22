@@ -4,6 +4,7 @@ import { sessionLoader } from "./auth/session";
 import { authRoutes } from "./pages/auth/routes";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { teamRoutes } from "./pages/teams/routes";
 import { todoRoutes } from "./pages/todos/routes";
 import { userRoutes } from "./pages/users/routes";
 
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       ...authRoutes,
+      ...teamRoutes,
       ...todoRoutes,
       ...userRoutes,
       { path: "*", element: <NotFoundPage /> },
