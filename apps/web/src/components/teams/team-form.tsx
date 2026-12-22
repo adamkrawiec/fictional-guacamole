@@ -31,6 +31,8 @@ export function TeamForm({ saving, error, onSubmit }: Props) {
           data-testid="team-form-name-input"
           required
           maxLength={100}
+          pattern=".*\S.*"
+          title="Enter a team name"
           value={values.name}
           onChange={(event) => setValues((current) => ({ ...current, name: event.target.value }))}
           className={inputClass}

@@ -57,9 +57,13 @@ describe("TeamForm", () => {
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: "Platform", managerId: null });
   });
 
-  it("doesn't emit anything without a name", async () => {
+  it.each([
+    ["an empty name", "{Tab}"],
+    ["a name of only spaces", "   "],
+  ])("doesn't emit anything for %s", async (_what, typed) => {
     const { onSubmit, user } = setup();
 
+    await user.type(nameInput(), typed);
     await user.click(submit());
 
     expect(onSubmit).not.toHaveBeenCalled();
