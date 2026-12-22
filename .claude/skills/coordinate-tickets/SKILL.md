@@ -9,7 +9,7 @@ Input: a list of Linear ticket identifiers, each with an optional worker agent a
 
 A worker agent is a file in `.claude/agents/` whose name ends in `-worker`; `ticket-worker.md` is the boilerplate to copy. A session can't be started as an agent, so the coordinator reads the agent's file and turns it into the session's settings and brief:
 
-- `model` sets `start_session`'s `model`, as the current full id for that alias (e.g. `opus` → the latest Opus id). A model above this session's own is ignored by the app: say so when it happens.
+- `model` sets `start_session`'s `model`, as the current full id for that alias (e.g. `opus` → the latest Opus id); a full id (e.g. `claude-opus-5-6`) is passed as it is. A model above this session's own is ignored by the app: say so when it happens.
 - `effort` sets `effort`, and `permissionMode` sets `permission_mode`. A mode above this session's own is refused: start the session without it and say so.
 - `tools` and `disallowedTools` can't be enforced on a session: put them in the brief as rules.
 - The body is the session's instructions: the brief tells it to read the file.

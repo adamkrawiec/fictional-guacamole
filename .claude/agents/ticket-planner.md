@@ -2,7 +2,8 @@
 
 name: ticket-planner
 description: Reads a Linear ticket, its comments and the code it touches, and returns a plan that answers the planning-work questions. Use at the start of a ticket (start-ticket), given the ticket identifier.
-model: fable
+model: opus
+effort: high
 disallowedTools: Edit, Write, NotebookEdit
 ---
 
