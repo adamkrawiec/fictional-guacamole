@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { prisma } from "../db/prisma";
 import { paginationMeta, parsePageParams } from "../http/pagination";
 import { badRequest, conflict } from "../http/responses";
 import { TeamCreateService } from "./services/team-create.service";
@@ -25,4 +26,9 @@ export const create = async (req: Request<unknown, unknown, CreateTeamBody>, res
   }
 
   res.status(201).json({ team: toTeamDto(result.team) });
+
+export const destroy = async (_req: Request, res: Response) => {
+  await prisma.team.delete({ where: { id: res.locals.team.id } });
+  res.status(204).end();
+
 };
