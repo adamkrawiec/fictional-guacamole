@@ -148,6 +148,140 @@ describe("teams router", () => {
     });
   });
 
+  describe("PATCH /api/teams/:id", () => {
+    const findManager = () => prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
+    const createTeam = (name: string, managerId: string | null = null) =>
+      prisma.team.create({ data: { name: `${prefix}-${name}`, managerId } });
+    const findTeam = (id: number) => prisma.team.findUniqueOrThrow({ where: { id } });
+
+    it("rejects requests without a session with 401 and changes nothing", async () => {
+      const team = await createTeam("update-signed-out");
+
+      await request(app)
+        .patch(`/api/teams/${team.id}`)
+        .send({ name: `${prefix}-changed` })
+        .expect(401);
+
+      expect(await findTeam(team.id)).toEqual(team);
+    });
+
+    it("answers 403 to a non-admin and changes nothing", async () => {
+      const team = await createTeam("update-member");
+
+      await member
+        .patch(`/api/teams/${team.id}`)
+        .send({ name: `${prefix}-changed` })
+        .expect(403);
+
+      expect(await findTeam(team.id)).toEqual(team);
+    });
+
+    it("answers 403 to a non-admin who sends an invalid body", async () => {
+      const team = await createTeam("update-member-invalid");
+
+      await member.patch(`/api/teams/${team.id}`).send({}).expect(403);
+    });
+
+    it("changes the name and manager of only that team and returns it", async () => {
+      const manager = await findManager();
+      const team = await createTeam("update-both");
+      const other = await createTeam("update-other");
+      const name = `${prefix}-update-both-new`;
+
+      const res = await admin
+        .patch(`/api/teams/${team.id}`)
+        .send({ name: `  ${name}  `, managerId: manager.id })
+        .expect(200);
+
+      expect(res.body).toEqual({
+        team: {
+          id: team.id,
+          name,
+          manager: { id: manager.id, name: manager.name },
+          url: `/teams/${team.id}`,
+        },
+      });
+      expect(await findTeam(team.id)).toMatchObject({ name, managerId: manager.id });
+      expect(await findTeam(other.id)).toEqual(other);
+    });
+
+    it("keeps the manager when only the name is sent", async () => {
+      const manager = await findManager();
+      const team = await createTeam("update-name-only", manager.id);
+      const name = `${prefix}-update-name-only-new`;
+
+      const res = await admin.patch(`/api/teams/${team.id}`).send({ name }).expect(200);
+
+      expect(res.body.team).toMatchObject({ name, manager: { id: manager.id } });
+      expect(await findTeam(team.id)).toMatchObject({ name, managerId: manager.id });
+    });
+
+    it("clears the manager with null and keeps the name", async () => {
+      const manager = await findManager();
+      const team = await createTeam("update-clear-manager", manager.id);
+
+      const res = await admin.patch(`/api/teams/${team.id}`).send({ managerId: null }).expect(200);
+
+      expect(res.body.team).toMatchObject({ name: team.name, manager: null });
+      expect(await findTeam(team.id)).toMatchObject({ name: team.name, managerId: null });
+    });
+
+    it("accepts the team's current name with a new manager", async () => {
+      const manager = await findManager();
+      const team = await createTeam("update-same-name");
+
+      const res = await admin
+        .patch(`/api/teams/${team.id}`)
+        .send({ name: team.name, managerId: manager.id })
+        .expect(200);
+
+      expect(res.body.team).toMatchObject({ name: team.name, manager: { id: manager.id } });
+    });
+
+    it.each([
+      [{}, "Send at least one of name, managerId"],
+      [{ name: " " }, '"name" is not allowed to be empty'],
+    ])("answers 400 for the body %j and changes nothing", async (body, error) => {
+      const team = await createTeam(`update-invalid-${Object.keys(body).length}`);
+
+      const res = await admin.patch(`/api/teams/${team.id}`).send(body).expect(400);
+
+      expect(res.body.error).toBe(error);
+      expect(await findTeam(team.id)).toEqual(team);
+    });
+
+    it("answers 400 for a manager who doesn't exist", async () => {
+      const team = await createTeam("update-unknown-manager");
+
+      const res = await admin
+        .patch(`/api/teams/${team.id}`)
+        .send({ managerId: `${prefix}-nobody` })
+        .expect(400);
+
+      expect(res.body).toEqual({ error: "Manager not found" });
+      expect(await findTeam(team.id)).toEqual(team);
+    });
+
+    it("answers 409 for a name another team has", async () => {
+      const other = await createTeam("update-taken");
+      const team = await createTeam("update-wants-taken");
+
+      const res = await admin.patch(`/api/teams/${team.id}`).send({ name: other.name }).expect(409);
+
+      expect(res.body).toEqual({ error: "A team with this name already exists" });
+      expect(await findTeam(team.id)).toEqual(team);
+    });
+
+    it.each(["999999999", "abc"])("answers 404 for id %s", async (id) => {
+      const res = await admin
+        .patch(`/api/teams/${id}`)
+        .send({ name: `${prefix}-missing` })
+        .expect(404);
+
+      expect(res.body.error).toBe("Team not found");
+    });
+  });
+
   describe("DELETE /api/teams/:id", () => {
     const createTeam = (name: string) =>
       prisma.team.create({ data: { name: `${prefix}-${name}` } });
