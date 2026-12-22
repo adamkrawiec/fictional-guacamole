@@ -26,9 +26,9 @@ export const create = async (req: Request<unknown, unknown, CreateTeamBody>, res
   }
 
   res.status(201).json({ team: toTeamDto(result.team) });
+};
 
 export const destroy = async (_req: Request, res: Response) => {
   await prisma.team.delete({ where: { id: res.locals.team.id } });
   res.status(204).end();
-
 };

@@ -145,6 +145,8 @@ describe("teams router", () => {
       const res = await admin.post("/api/teams").send({ name }).expect(409);
 
       expect(res.body).toEqual({ error: "A team with this name already exists" });
+    });
+  });
 
   describe("DELETE /api/teams/:id", () => {
     const createTeam = (name: string) =>
@@ -186,7 +188,6 @@ describe("teams router", () => {
       const res = await admin.delete(`/api/teams/${id}`).expect(404);
 
       expect(res.body.error).toBe("Team not found");
-
     });
   });
 });
