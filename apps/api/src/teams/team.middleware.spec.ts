@@ -20,7 +20,7 @@ const response = (locals: Record<string, unknown> = {}) => {
 const request = (id: string) => ({ params: { id } }) as Request<{ id: string }>;
 
 describe("loadTeam", () => {
-  it("puts the team in res.locals.team", async () => {
+  it("puts the team with its manager in res.locals.team", async () => {
     const team = await prisma.team.create({ data: { name: `team-middleware-${run}-a` } });
     const res = response();
     const next = vi.fn() as NextFunction;
@@ -28,10 +28,10 @@ describe("loadTeam", () => {
     await loadTeam(request(String(team.id)), res, next);
 
     expect(next).toHaveBeenCalled();
-    expect(res.locals.team).toMatchObject({ id: team.id });
+    expect(res.locals.team).toMatchObject({ id: team.id, manager: null });
   });
 
-  it.each(["999999999", "abc", "0", "-1"])("answers 404 for id %s", async (id) => {
+  it.each(["999999999", "2147483648", "abc", "0", "-1"])("answers 404 for id %s", async (id) => {
     const res = response();
     const next = vi.fn() as NextFunction;
 

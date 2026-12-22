@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import type { TeamDto } from "../../api/team-dto";
 import { TeamsTable } from "./teams-table";
@@ -14,7 +15,11 @@ const design: TeamDto = { id: 2, name: "Design", manager: null, url: "/teams/2" 
 
 function setup(deletingId: number | null = null) {
   const onDelete = vi.fn();
-  render(<TeamsTable teams={[platform, design]} deletingId={deletingId} onDelete={onDelete} />);
+  render(
+    <MemoryRouter>
+      <TeamsTable teams={[platform, design]} deletingId={deletingId} onDelete={onDelete} />
+    </MemoryRouter>,
+  );
   return { onDelete };
 }
 
@@ -41,10 +46,10 @@ describe("TeamsTable", () => {
     );
   });
 
-  it("links edit to # until there is an edit page", () => {
+  it("links edit to the team's edit page", () => {
     setup();
 
-    expect(screen.getAllByTestId("teams-table-edit")[0]).toHaveAttribute("href", "#");
+    expect(screen.getAllByTestId("teams-table-edit")[0]).toHaveAttribute("href", "/teams/1/edit");
   });
 
   it("emits the team whose delete button is clicked", async () => {

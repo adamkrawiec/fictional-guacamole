@@ -83,6 +83,55 @@ describe("teams router", () => {
     });
   });
 
+  describe("GET /api/teams/:id", () => {
+    const createTeam = (name: string, managerId: string | null = null) =>
+      prisma.team.create({ data: { name: `${prefix}-${name}`, managerId } });
+
+    it("rejects requests without a session with 401", async () => {
+      const team = await createTeam("show-signed-out");
+
+      await request(app).get(`/api/teams/${team.id}`).expect(401);
+    });
+
+    it("answers 403 to a non-admin", async () => {
+      const team = await createTeam("show-member");
+
+      await member.get(`/api/teams/${team.id}`).expect(403);
+    });
+
+    it("returns the team with its manager and url to an admin", async () => {
+      const manager = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
+      const team = await createTeam("show-managed", manager.id);
+
+      const res = await admin.get(`/api/teams/${team.id}`).expect(200);
+
+      expect(res.body).toEqual({
+        team: {
+          id: team.id,
+          name: team.name,
+          manager: { id: manager.id, name: manager.name },
+          url: `/teams/${team.id}`,
+        },
+      });
+    });
+
+    it("returns a team without a manager", async () => {
+      const team = await createTeam("show-unmanaged");
+
+      const res = await admin.get(`/api/teams/${team.id}`).expect(200);
+
+      expect(res.body).toEqual({
+        team: { id: team.id, name: team.name, manager: null, url: `/teams/${team.id}` },
+      });
+    });
+
+    it.each(["999999999", "abc"])("answers 404 for id %s", async (id) => {
+      const res = await admin.get(`/api/teams/${id}`).expect(404);
+
+      expect(res.body.error).toBe("Team not found");
+    });
+  });
+
   describe("POST /api/teams", () => {
     it("rejects requests without a session with 401", async () => {
       await request(app)

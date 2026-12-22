@@ -17,6 +17,9 @@ vi.mock("./components/teams/teams-list", () => ({
 vi.mock("./components/teams/new-team", () => ({
   NewTeam: () => <div data-testid="new-team" />,
 }));
+vi.mock("./components/teams/edit-team", () => ({
+  EditTeam: () => <div data-testid="edit-team" />,
+}));
 vi.mock("./components/users/users-list", () => ({
   UsersList: () => <div data-testid="users-list" />,
 }));
@@ -154,6 +157,15 @@ describe("routes", () => {
     renderAt("/teams/new");
 
     expect(await screen.findByTestId("new-team")).toBeInTheDocument();
+    expect(screen.queryByTestId("teams-list")).not.toBeInTheDocument();
+  });
+
+  it("renders the edit team page at /teams/:id/edit", async () => {
+    withSession(admin);
+
+    renderAt("/teams/7/edit");
+
+    expect(await screen.findByTestId("edit-team")).toBeInTheDocument();
     expect(screen.queryByTestId("teams-list")).not.toBeInTheDocument();
   });
 

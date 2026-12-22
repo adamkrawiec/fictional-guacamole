@@ -1,12 +1,17 @@
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../db/prisma";
 import { forbidden, notFound } from "../http/responses";
+import { teamDtoInclude } from "./team.dto";
 import { type TeamAction, teamPolicy } from "./team.policy";
+
+const maxId = 2147483647;
 
 export const loadTeam = async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
   const id = Number(req.params.id);
   const team =
-    Number.isSafeInteger(id) && id > 0 ? await prisma.team.findUnique({ where: { id } }) : null;
+    Number.isInteger(id) && id > 0 && id <= maxId
+      ? await prisma.team.findUnique({ where: { id }, include: teamDtoInclude })
+      : null;
   if (!team) {
     notFound(res, "Team not found");
     return;

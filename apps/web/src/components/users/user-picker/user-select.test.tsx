@@ -59,6 +59,26 @@ describe("UserSelect", () => {
     expect(lastProps(UserPicker).selected).toEqual(alan);
   });
 
+  it("starts with the initial user, and emits null when they are cleared", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "idle", users: [] });
+    const initialUser = { id: "u1", name: "Ada Lovelace" };
+    const onChange = vi.fn();
+    render(
+      <UserSelect
+        label="Owner"
+        value={initialUser.id}
+        initialUser={initialUser}
+        onChange={onChange}
+      />,
+    );
+    expect(lastProps(UserPicker).selected).toEqual(initialUser);
+
+    act(() => lastProps(UserPicker).onChange(null));
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+    expect(lastProps(UserPicker).selected).toBeNull();
+  });
+
   it("emits null when the selection is cleared", () => {
     vi.mocked(useUserSearch).mockReturnValue({ status: "success", users: [alan] });
     const onChange = vi.fn();

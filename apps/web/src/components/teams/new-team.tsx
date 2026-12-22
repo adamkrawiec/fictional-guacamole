@@ -1,17 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { ApiError } from "../../api/client";
 import { createTeam, type TeamFormValues } from "../../api/teams";
+import { saveErrorMessage } from "./save-error-message";
 import { TeamForm } from "./team-form";
 
 type State = { status: "idle" } | { status: "saving" } | { status: "error"; error: string };
-
-const saveErrorMessage = (err: unknown) => {
-  if (!(err instanceof ApiError)) return "Could not reach the server. Please try again.";
-  if (err.status === 401) return "Sign in to add a team";
-  if (err.status === 403) return "You don't have access to teams";
-  return err.serverMessage ?? `Saving failed (${err.status})`;
-};
 
 export function NewTeam() {
   const navigate = useNavigate();
@@ -22,7 +15,7 @@ export function NewTeam() {
     try {
       await createTeam(values);
     } catch (err: unknown) {
-      setState({ status: "error", error: saveErrorMessage(err) });
+      setState({ status: "error", error: saveErrorMessage(err, "Sign in to add a team") });
       return;
     }
     navigate("/teams");

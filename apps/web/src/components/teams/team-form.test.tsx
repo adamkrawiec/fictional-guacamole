@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import type { TeamDto } from "../../api/team-dto";
 import { lastProps } from "../../test/props";
 import { UserSelect } from "../users/user-picker/user-select";
 import { TeamForm } from "./team-form";
@@ -13,9 +14,15 @@ vi.mock("../alert/error-alert", () => ({
   ),
 }));
 
-function setup({ saving = false, error = null as string | null } = {}) {
+const platform = { name: "Platform", manager: { id: "u1", name: "Ada" } };
+
+function setup({
+  saving = false,
+  error = null as string | null,
+  initialTeam = undefined as Pick<TeamDto, "name" | "manager"> | undefined,
+} = {}) {
   const onSubmit = vi.fn();
-  render(<TeamForm saving={saving} error={error} onSubmit={onSubmit} />);
+  render(<TeamForm initialTeam={initialTeam} saving={saving} error={error} onSubmit={onSubmit} />);
   return { onSubmit, user: userEvent.setup() };
 }
 
@@ -29,6 +36,30 @@ describe("TeamForm", () => {
     expect(nameInput()).toHaveValue("");
     expect(lastProps(UserSelect)).toMatchObject({ label: "Manager", name: "manager", value: null });
     expect(screen.queryByTestId("error-alert")).not.toBeInTheDocument();
+  });
+
+  it("starts filled with the initial team", () => {
+    setup({ initialTeam: platform });
+
+    expect(nameInput()).toHaveValue("Platform");
+    expect(lastProps(UserSelect)).toMatchObject({ value: "u1", initialUser: platform.manager });
+  });
+
+  it("emits the initial team's values when nothing was changed", async () => {
+    const { onSubmit, user } = setup({ initialTeam: platform });
+
+    await user.click(submit());
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: "Platform", managerId: "u1" });
+  });
+
+  it("emits no manager when the initial one was cleared", async () => {
+    const { onSubmit, user } = setup({ initialTeam: platform });
+    act(() => lastProps(UserSelect).onChange?.(null));
+
+    await user.click(submit());
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: "Platform", managerId: null });
   });
 
   it("requires a name of at most 100 characters", () => {

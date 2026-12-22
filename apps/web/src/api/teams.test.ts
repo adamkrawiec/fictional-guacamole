@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createTeam, deleteTeam, listTeams } from "./teams";
+import { createTeam, deleteTeam, getTeam, listTeams, updateTeam } from "./teams";
 
 const stubFetch = (response: Response) => {
   const fetchMock = vi.fn(async () => response);
@@ -25,6 +25,17 @@ describe("listTeams", () => {
   });
 });
 
+describe("getTeam", () => {
+  it("gets the team with the given id, escaped", async () => {
+    const team = { id: 7, name: "Platform", manager: null, url: "/teams/7" };
+    const fetchMock = stubFetch(Response.json({ team }));
+    const { signal } = new AbortController();
+
+    expect(await getTeam("7/x", signal)).toEqual(team);
+    expect(fetchMock).toHaveBeenCalledWith("/api/teams/7%2Fx", { signal });
+  });
+});
+
 describe("createTeam", () => {
   it("posts the name and the manager and returns the created team", async () => {
     const team = {
@@ -40,6 +51,20 @@ describe("createTeam", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: "Platform", managerId: "u1" }),
+    });
+  });
+});
+
+describe("updateTeam", () => {
+  it("patches the team with the name and the manager and returns the saved team", async () => {
+    const team = { id: 7, name: "Platform", manager: null, url: "/teams/7" };
+    const fetchMock = stubFetch(Response.json({ team }));
+
+    expect(await updateTeam(7, { name: "Platform", managerId: null })).toEqual(team);
+    expect(fetchMock).toHaveBeenCalledWith("/api/teams/7", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Platform", managerId: null }),
     });
   });
 });
