@@ -1,7 +1,7 @@
 ---
 name: ticket-worker
 description: Ticket worker for coordinate-tickets - takes one Linear ticket to an open PR in its own worktree and reports to the coordinator. Only coordinate-tickets starts it, as a session; never use it as a subagent.
-model: opus
+model: claude-opus-5-6
 permissionMode: acceptEdits
 ---
 
