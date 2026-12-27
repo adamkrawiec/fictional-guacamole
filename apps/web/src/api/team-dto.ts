@@ -9,3 +9,8 @@ export type TeamDto = {
   manager: TeamManagerDto | null;
   url: string;
 };
+
+export type TeamMemberDto = {
+  id: string;
+  name: string;
+};

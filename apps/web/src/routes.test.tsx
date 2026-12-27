@@ -20,6 +20,9 @@ vi.mock("./components/teams/new-team", () => ({
 vi.mock("./components/teams/edit-team", () => ({
   EditTeam: () => <div data-testid="edit-team" />,
 }));
+vi.mock("./components/teams/team-show", () => ({
+  TeamShow: () => <div data-testid="team-show" />,
+}));
 vi.mock("./components/users/users-list", () => ({
   UsersList: () => <div data-testid="users-list" />,
 }));
@@ -157,6 +160,16 @@ describe("routes", () => {
     renderAt("/teams/new");
 
     expect(await screen.findByTestId("new-team")).toBeInTheDocument();
+    expect(screen.queryByTestId("teams-list")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("team-show")).not.toBeInTheDocument();
+  });
+
+  it("renders the team page at /teams/:id", async () => {
+    withSession(admin);
+
+    renderAt("/teams/7");
+
+    expect(await screen.findByTestId("team-show")).toBeInTheDocument();
     expect(screen.queryByTestId("teams-list")).not.toBeInTheDocument();
   });
 

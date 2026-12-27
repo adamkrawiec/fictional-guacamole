@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createTeam, deleteTeam, getTeam, listTeams, updateTeam } from "./teams";
+import {
+  createTeam,
+  deleteTeam,
+  getTeam,
+  listTeamMembers,
+  listTeams,
+  removeTeamMember,
+  updateTeam,
+} from "./teams";
 
 const stubFetch = (response: Response) => {
   const fetchMock = vi.fn(async () => response);
@@ -75,5 +83,25 @@ describe("deleteTeam", () => {
 
     await expect(deleteTeam(7)).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith("/api/teams/7", { method: "DELETE" });
+  });
+});
+
+describe("listTeamMembers", () => {
+  it("gets the members of the team", async () => {
+    const members = [{ id: "u1", name: "Ada" }];
+    const fetchMock = stubFetch(Response.json({ members }));
+    const { signal } = new AbortController();
+
+    expect(await listTeamMembers(7, signal)).toEqual(members);
+    expect(fetchMock).toHaveBeenCalledWith("/api/teams/7/members", { signal });
+  });
+});
+
+describe("removeTeamMember", () => {
+  it("sends DELETE for the member, escaped, and accepts an empty answer", async () => {
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+
+    await expect(removeTeamMember(7, "u/1")).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith("/api/teams/7/members/u%2F1", { method: "DELETE" });
   });
 });

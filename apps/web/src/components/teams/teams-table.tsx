@@ -51,7 +51,9 @@ function TeamRow({ team, deleting, onDelete }: TeamRowProps) {
   return (
     <tr data-testid="teams-table-row">
       <td className="py-2 pr-4 font-medium" data-testid="teams-table-title">
-        {team.name}
+        <Link to={team.url} data-testid="teams-table-show-link" className="hover:underline">
+          {team.name}
+        </Link>
       </td>
       <td className="py-2 pr-4" data-testid="teams-table-manager">
         {team.manager?.name ?? "—"}
