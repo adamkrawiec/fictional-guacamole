@@ -1,6 +1,6 @@
 import { prisma } from "../../../db/prisma";
 import { Prisma, type Team, type User } from "../../../generated/prisma/client";
-import { FOREIGN_KEY_VIOLATION, UNIQUE_VIOLATION } from "../../services/team-write-result";
+import { FOREIGN_KEY_VIOLATION, UNIQUE_VIOLATION } from "../../../prisma/error-codes";
 import { teamMemberDtoInclude } from "../team-member.dto";
 
 type AddedMember = Prisma.TeamMemberGetPayload<{ include: typeof teamMemberDtoInclude }>;
