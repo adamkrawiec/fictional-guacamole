@@ -1,5 +1,5 @@
-import { prisma } from "../db/prisma";
-import type { Prisma } from "../generated/prisma/client";
+import { prisma } from "../../db/prisma";
+import type { Prisma } from "../../generated/prisma/client";
 import { teamMemberDtoInclude } from "./team-member.dto";
 
 const byName = [

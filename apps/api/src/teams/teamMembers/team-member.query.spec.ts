@@ -1,6 +1,6 @@
-import "../env";
+import "../../env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { prisma } from "../db/prisma";
+import { prisma } from "../../db/prisma";
 import { teamMemberQuery } from "./team-member.query";
 
 const prefix = `team-member-query-${Date.now()}`;

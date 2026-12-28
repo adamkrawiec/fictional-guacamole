@@ -1,8 +1,7 @@
-import { prisma } from "../../db/prisma";
-import { Prisma } from "../../generated/prisma/client";
+import { prisma } from "../../../db/prisma";
+import { Prisma, type Team, type User } from "../../../generated/prisma/client";
+import { FOREIGN_KEY_VIOLATION, UNIQUE_VIOLATION } from "../../services/team-write-result";
 import { teamMemberDtoInclude } from "../team-member.dto";
-import type { AddTeamMemberBody } from "../team-member.schemas";
-import { FOREIGN_KEY_VIOLATION, UNIQUE_VIOLATION } from "./team-write-result";
 
 type AddedMember = Prisma.TeamMemberGetPayload<{ include: typeof teamMemberDtoInclude }>;
 
@@ -12,14 +11,14 @@ export type TeamMemberAddResult = { ok: true; member: AddedMember } | TeamMember
 
 export class TeamMemberAddService {
   constructor(
-    readonly teamId: number,
-    readonly attributes: AddTeamMemberBody,
+    readonly teamId: Team["id"],
+    readonly userId: User["id"],
   ) {}
 
   async call(): Promise<TeamMemberAddResult> {
     try {
       const member = await prisma.teamMember.create({
-        data: { teamId: this.teamId, userId: this.attributes.userId },
+        data: { teamId: this.teamId, userId: this.userId },
         include: teamMemberDtoInclude,
       });
       return { ok: true, member };

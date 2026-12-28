@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { prisma } from "../db/prisma";
-import { badRequest, conflict, notFound } from "../http/responses";
+import { prisma } from "../../db/prisma";
+import { badRequest, conflict, notFound } from "../../http/responses";
 import { TeamMemberAddService } from "./services/team-member-add.service";
 import { toTeamMemberDto, toTeamMemberDtos } from "./team-member.dto";
 import { teamMemberQuery } from "./team-member.query";
@@ -16,7 +16,7 @@ export const create = async (
   req: Request<{ id: string }, unknown, AddTeamMemberBody>,
   res: Response,
 ) => {
-  const result = await new TeamMemberAddService(res.locals.team.id, req.body).call();
+  const result = await new TeamMemberAddService(res.locals.team.id, req.body.userId).call();
 
   if (!result.ok) {
     return result.reason === "alreadyMember"

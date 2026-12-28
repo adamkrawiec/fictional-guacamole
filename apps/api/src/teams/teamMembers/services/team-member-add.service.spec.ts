@@ -1,6 +1,6 @@
-import "../../env";
+import "../../../env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { prisma } from "../../db/prisma";
+import { prisma } from "../../../db/prisma";
 import { TeamMemberAddService } from "./team-member-add.service";
 
 const prefix = `team-member-add-${Date.now()}`;
@@ -21,7 +21,7 @@ describe("TeamMemberAddService", () => {
   it("adds the user to the team and returns them", async () => {
     const team = await createTeam("adds");
 
-    const result = await new TeamMemberAddService(team.id, { userId }).call();
+    const result = await new TeamMemberAddService(team.id, userId).call();
 
     expect(result).toMatchObject({
       ok: true,
@@ -33,7 +33,7 @@ describe("TeamMemberAddService", () => {
   it("reports an unknown user and adds nothing", async () => {
     const team = await createTeam("unknown-user");
 
-    const result = await new TeamMemberAddService(team.id, { userId: `${prefix}-nobody` }).call();
+    const result = await new TeamMemberAddService(team.id, `${prefix}-nobody`).call();
 
     expect(result).toEqual({ ok: false, reason: "userNotFound" });
     expect(await prisma.teamMember.count({ where: { teamId: team.id } })).toBe(0);
@@ -43,7 +43,7 @@ describe("TeamMemberAddService", () => {
     const team = await createTeam("already");
     await prisma.teamMember.create({ data: { teamId: team.id, userId } });
 
-    const result = await new TeamMemberAddService(team.id, { userId }).call();
+    const result = await new TeamMemberAddService(team.id, userId).call();
 
     expect(result).toEqual({ ok: false, reason: "alreadyMember" });
   });
@@ -52,8 +52,8 @@ describe("TeamMemberAddService", () => {
     const team = await createTeam("twice");
 
     const results = await Promise.all([
-      new TeamMemberAddService(team.id, { userId }).call(),
-      new TeamMemberAddService(team.id, { userId }).call(),
+      new TeamMemberAddService(team.id, userId).call(),
+      new TeamMemberAddService(team.id, userId).call(),
     ]);
 
     expect(results.filter(({ ok }) => ok)).toHaveLength(1);
@@ -62,6 +62,6 @@ describe("TeamMemberAddService", () => {
   });
 
   it("rethrows other errors", async () => {
-    await expect(new TeamMemberAddService(2 ** 31, { userId }).call()).rejects.toThrow();
+    await expect(new TeamMemberAddService(2 ** 31, userId).call()).rejects.toThrow();
   });
 });

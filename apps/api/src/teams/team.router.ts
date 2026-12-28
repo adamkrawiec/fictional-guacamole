@@ -4,8 +4,7 @@ import { validateBody } from "../validation/validate-body";
 import { create, destroy, index, show, update } from "./team.controller";
 import { authorizeTeam, loadTeam } from "./team.middleware";
 import { createTeamSchema, updateTeamSchema } from "./team.schemas";
-import * as members from "./team-member.controller";
-import { addTeamMemberSchema } from "./team-member.schemas";
+import { teamMembersRouter } from "./teamMembers/team-member.router";
 
 const teamsRouter = Router();
 
@@ -22,21 +21,6 @@ teamsRouter.patch(
 );
 teamsRouter.delete("/:id", requireAuth, loadTeam, authorizeTeam("destroy"), destroy);
 
-teamsRouter.get("/:id/members", requireAuth, loadTeam, authorizeTeam("show"), members.index);
-teamsRouter.post(
-  "/:id/members",
-  requireAuth,
-  loadTeam,
-  authorizeTeam("update"),
-  validateBody(addTeamMemberSchema),
-  members.create,
-);
-teamsRouter.delete(
-  "/:id/members/:userId",
-  requireAuth,
-  loadTeam,
-  authorizeTeam("update"),
-  members.destroy,
-);
+teamsRouter.use("/:id/members", requireAuth, loadTeam, teamMembersRouter);
 
 export default teamsRouter;

@@ -1,9 +1,9 @@
-import "../env";
+import "../../env";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import app from "../app";
-import { auth } from "../auth/auth";
-import { prisma } from "../db/prisma";
+import app from "../../app";
+import { auth } from "../../auth/auth";
+import { prisma } from "../../db/prisma";
 
 const run = Date.now();
 const prefix = `team-member-router-${run}`;
