@@ -7,14 +7,14 @@ import { updateTeam } from "../../api/teams";
 import { lastProps } from "../../test/props";
 import { EditTeam } from "./edit-team";
 import { TeamForm } from "./team-form";
-import { TeamLoadStatus } from "./team-load-status";
+import { TeamLoadStatus } from "./team-show/team-load-status";
 import { useTeam } from "./use-team";
 
 vi.mock("react-router", () => ({ useNavigate: vi.fn() }));
 vi.mock("../../api/teams", () => ({ updateTeam: vi.fn() }));
 vi.mock("./use-team", () => ({ useTeam: vi.fn() }));
 vi.mock("./team-form", () => ({ TeamForm: vi.fn(() => null) }));
-vi.mock("./team-load-status", () => ({ TeamLoadStatus: vi.fn(() => null) }));
+vi.mock("./team-show/team-load-status", () => ({ TeamLoadStatus: vi.fn(() => null) }));
 
 const platform: TeamDto = {
   id: 7,

@@ -20,7 +20,7 @@ vi.mock("./components/teams/new-team", () => ({
 vi.mock("./components/teams/edit-team", () => ({
   EditTeam: () => <div data-testid="edit-team" />,
 }));
-vi.mock("./components/teams/team-show", () => ({
+vi.mock("./components/teams/team-show/team-show", () => ({
   TeamShow: () => <div data-testid="team-show" />,
 }));
 vi.mock("./components/users/users-list", () => ({

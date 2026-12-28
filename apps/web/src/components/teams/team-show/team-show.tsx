@@ -1,7 +1,7 @@
+import { useTeam } from "../use-team";
 import { TeamDetails } from "./team-details";
 import { TeamLoadStatus } from "./team-load-status";
 import { TeamMembers } from "./team-members";
-import { useTeam } from "./use-team";
 
 export function TeamShow({ id }: { id: string }) {
   const state = useTeam(id);

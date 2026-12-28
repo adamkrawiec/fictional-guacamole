@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { type TeamFormValues, updateTeam } from "../../api/teams";
 import { saveErrorMessage } from "./save-error-message";
 import { TeamForm } from "./team-form";
-import { TeamLoadStatus } from "./team-load-status";
+import { TeamLoadStatus } from "./team-show/team-load-status";
 import { useTeam } from "./use-team";
 
 type SaveState = { status: "idle" } | { status: "saving" } | { status: "error"; error: string };

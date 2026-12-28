@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TeamLoadStatus } from "./team-load-status";
 
-vi.mock("../alert/error-alert", () => ({
+vi.mock("../../alert/error-alert", () => ({
   ErrorAlert: ({ children }: { children: ReactNode }) => (
     <div data-testid="error-alert">{children}</div>
   ),

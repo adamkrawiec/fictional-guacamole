@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { TeamShow } from "../../components/teams/team-show";
+import { TeamShow } from "../../components/teams/team-show/team-show";
 import { lastProps } from "../../test/props";
 import { TeamShowPage } from "./TeamShowPage";
 
-vi.mock("../../components/teams/team-show", () => ({ TeamShow: vi.fn(() => null) }));
+vi.mock("../../components/teams/team-show/team-show", () => ({ TeamShow: vi.fn(() => null) }));
 
 describe("TeamShowPage", () => {
   it("shows the heading and the team from the id in the URL", () => {

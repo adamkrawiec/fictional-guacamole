@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import type { TeamDto } from "../../api/team-dto";
+import type { TeamDto } from "../../../api/team-dto";
 import { TeamDetails } from "./team-details";
 
 const platform: TeamDto = {

@@ -1,5 +1,5 @@
 import { useParams } from "react-router";
-import { TeamShow } from "../../components/teams/team-show";
+import { TeamShow } from "../../components/teams/team-show/team-show";
 
 export function TeamShowPage() {
   const { id = "" } = useParams<{ id: string }>();

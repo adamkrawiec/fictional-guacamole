@@ -1,18 +1,18 @@
 import { act, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "../../api/client";
-import type { TeamDto, TeamMemberDto } from "../../api/team-dto";
-import { lastProps } from "../../test/props";
+import { ApiError } from "../../../api/client";
+import type { TeamDto, TeamMemberDto } from "../../../api/team-dto";
+import { lastProps } from "../../../test/props";
+import { TeamMembersTable } from "../team-members-table";
+import { useTeamMembers } from "../use-team-members";
 import { TeamMembers } from "./team-members";
-import { TeamMembersTable } from "./team-members-table";
-import { useTeamMembers } from "./use-team-members";
 
-vi.mock("./use-team-members", () => ({ useTeamMembers: vi.fn() }));
-vi.mock("./team-members-table", () => ({
+vi.mock("../use-team-members", () => ({ useTeamMembers: vi.fn() }));
+vi.mock("../team-members-table", () => ({
   TeamMembersTable: vi.fn(() => <div data-testid="team-members-table" />),
 }));
-vi.mock("../alert/error-alert", () => ({
+vi.mock("../../alert/error-alert", () => ({
   ErrorAlert: ({ children }: { children: ReactNode }) => (
     <div data-testid="error-alert">{children}</div>
   ),
