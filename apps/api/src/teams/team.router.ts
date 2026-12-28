@@ -4,6 +4,7 @@ import { validateBody } from "../validation/validate-body";
 import { create, destroy, index, show, update } from "./team.controller";
 import { authorizeTeam, loadTeam } from "./team.middleware";
 import { createTeamSchema, updateTeamSchema } from "./team.schemas";
+import { teamMembersRouter } from "./teamMembers/team-member.router";
 
 const teamsRouter = Router();
 
@@ -19,5 +20,7 @@ teamsRouter.patch(
   update,
 );
 teamsRouter.delete("/:id", requireAuth, loadTeam, authorizeTeam("destroy"), destroy);
+
+teamsRouter.use("/:id/members", requireAuth, loadTeam, teamMembersRouter);
 
 export default teamsRouter;
