@@ -1,8 +1,8 @@
 import { Prisma } from "../../generated/prisma/client";
 import type { teamDtoInclude } from "../team.dto";
 
-export const UNIQUE_VIOLATION = "P2002";
-export const FOREIGN_KEY_VIOLATION = "P2003";
+const UNIQUE_VIOLATION = "P2002";
+const FOREIGN_KEY_VIOLATION = "P2003";
 
 type WrittenTeam = Prisma.TeamGetPayload<{ include: typeof teamDtoInclude }>;
 
