@@ -1,5 +1,5 @@
 import { ErrorAlert } from "../../alert/error-alert";
-import type { TeamState } from "../use-team";
+import type { TeamState } from "../tools/use-team";
 
 export function TeamLoadStatus({ state }: { state: TeamState }) {
   if (state.status === "loading") {

@@ -1,6 +1,6 @@
 import { LogOut } from "lucide-react";
 import type { TeamMemberDto } from "../../../api/team-dto";
-import { displayName } from "../display-name";
+import { displayName } from "../tools/display-name";
 
 type Props = {
   members: TeamMemberDto[];

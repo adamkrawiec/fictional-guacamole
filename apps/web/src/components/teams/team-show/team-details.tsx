@@ -1,7 +1,7 @@
 import { Pencil } from "lucide-react";
 import { Link } from "react-router";
 import type { TeamDto } from "../../../api/team-dto";
-import { displayName } from "../display-name";
+import { displayName } from "../tools/display-name";
 
 export function TeamDetails({ team }: { team: TeamDto }) {
   return (

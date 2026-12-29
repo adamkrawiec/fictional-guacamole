@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ApiError } from "../../api/client";
-import type { TeamDto } from "../../api/team-dto";
-import { getTeam } from "../../api/teams";
+import { ApiError } from "../../../api/client";
+import type { TeamDto } from "../../../api/team-dto";
+import { getTeam } from "../../../api/teams";
 
 export type TeamState =
   | { status: "loading" }

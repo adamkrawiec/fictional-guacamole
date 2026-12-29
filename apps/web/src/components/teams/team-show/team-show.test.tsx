@@ -2,13 +2,13 @@ import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamDto } from "../../../api/team-dto";
 import { lastProps } from "../../../test/props";
-import { useTeam } from "../use-team";
+import { useTeam } from "../tools/use-team";
 import { TeamDetails } from "./team-details";
 import { TeamLoadStatus } from "./team-load-status";
 import { TeamMembers } from "./team-members";
 import { TeamShow } from "./team-show";
 
-vi.mock("../use-team", () => ({ useTeam: vi.fn() }));
+vi.mock("../tools/use-team", () => ({ useTeam: vi.fn() }));
 vi.mock("./team-load-status", () => ({ TeamLoadStatus: vi.fn(() => null) }));
 vi.mock("./team-details", () => ({ TeamDetails: vi.fn(() => null) }));
 vi.mock("./team-members", () => ({ TeamMembers: vi.fn(() => null) }));

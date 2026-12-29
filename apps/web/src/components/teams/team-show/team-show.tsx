@@ -1,4 +1,4 @@
-import { useTeam } from "../use-team";
+import { useTeam } from "../tools/use-team";
 import { TeamDetails } from "./team-details";
 import { TeamLoadStatus } from "./team-load-status";
 import { TeamMembers } from "./team-members";

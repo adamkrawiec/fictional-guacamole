@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TeamMemberDto } from "../../../../api/team-dto";
 import { listTeamMembers, removeTeamMember } from "../../../../api/teams";
-import { loadErrorMessage } from "../../use-team";
+import { loadErrorMessage } from "../../tools/use-team";
 
 export type TeamMembersState =
   | { status: "loading" }
