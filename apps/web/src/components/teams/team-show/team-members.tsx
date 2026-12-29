@@ -3,8 +3,8 @@ import { ApiError } from "../../../api/client";
 import type { TeamDto, TeamMemberDto } from "../../../api/team-dto";
 import { ErrorAlert } from "../../alert/error-alert";
 import { displayName } from "../display-name";
-import { TeamMembersTable } from "../team-members-table";
-import { useTeamMembers } from "../use-team-members";
+import { TeamMembersTable } from "./team-members-table";
+import { useTeamMembers } from "./tools/use-team-members";
 
 const removeErrorMessage = (member: TeamMemberDto, err: unknown) =>
   err instanceof ApiError

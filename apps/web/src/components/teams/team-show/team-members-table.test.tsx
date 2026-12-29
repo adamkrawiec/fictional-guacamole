@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { TeamMemberDto } from "../../api/team-dto";
+import type { TeamMemberDto } from "../../../api/team-dto";
 import { TeamMembersTable } from "./team-members-table";
 
 const ada: TeamMemberDto = { id: "u1", name: "Ada" };

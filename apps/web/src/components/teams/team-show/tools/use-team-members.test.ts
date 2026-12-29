@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "../../api/client";
-import type { TeamMemberDto } from "../../api/team-dto";
-import { listTeamMembers, removeTeamMember } from "../../api/teams";
+import { ApiError } from "../../../../api/client";
+import type { TeamMemberDto } from "../../../../api/team-dto";
+import { listTeamMembers, removeTeamMember } from "../../../../api/teams";
 import { useTeamMembers } from "./use-team-members";
 
-vi.mock("../../api/teams", () => ({ listTeamMembers: vi.fn(), removeTeamMember: vi.fn() }));
+vi.mock("../../../../api/teams", () => ({ listTeamMembers: vi.fn(), removeTeamMember: vi.fn() }));
 
 const ada: TeamMemberDto = { id: "u1", name: "Ada" };
 const grace: TeamMemberDto = { id: "u2", name: "Grace" };
