@@ -17,6 +17,8 @@ export function TeamMembers({ team }: { team: TeamDto }) {
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   async function removeMember(member: TeamMemberDto) {
+    if (!window.confirm(`Remove ${displayName(member)} from ${team.name}?`)) return;
+
     setRemovingIds((ids) => [...ids, member.id]);
     setRemoveError(null);
     try {
@@ -46,6 +48,9 @@ export function TeamMembers({ team }: { team: TeamDto }) {
   return (
     <>
       {removeError && <ErrorAlert className="mb-4">{removeError}</ErrorAlert>}
+      {state.reloadError && (
+        <ErrorAlert className="mb-4">Could not refresh members: {state.reloadError}</ErrorAlert>
+      )}
       {state.members.length === 0 ? (
         <p data-testid="team-members-empty" className="text-slate-500 dark:text-slate-400">
           No members yet

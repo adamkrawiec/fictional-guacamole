@@ -33,6 +33,7 @@ const clickRemove = () =>
 
 beforeEach(() => {
   remove.mockReset();
+  vi.spyOn(window, "confirm").mockReturnValue(true);
   hookReturns({ status: "success", members: [ada] });
 });
 
@@ -81,8 +82,19 @@ describe("TeamMembers", () => {
 
     await clickRemove();
 
+    expect(window.confirm).toHaveBeenCalledWith("Remove Ada from Platform?");
     expect(remove).toHaveBeenCalledExactlyOnceWith("u1");
     expect(lastProps(TeamMembersTable).removingIds).toEqual(["u1"]);
+  });
+
+  it("does nothing when the confirmation is cancelled", async () => {
+    vi.mocked(window.confirm).mockReturnValue(false);
+    render(<TeamMembers team={platform} />);
+
+    await clickRemove();
+
+    expect(remove).not.toHaveBeenCalled();
+    expect(lastProps(TeamMembersTable).removingIds).toEqual([]);
   });
 
   it("clears the removing mark once the member is removed", async () => {
@@ -105,6 +117,17 @@ describe("TeamMembers", () => {
     await clickRemove();
 
     expect(screen.getByTestId("error-alert")).toHaveTextContent(message);
+    expect(screen.getByTestId("team-members-table")).toBeInTheDocument();
+  });
+
+  it("shows why refreshing failed, keeping the table", () => {
+    hookReturns({ status: "success", members: [ada], reloadError: "Failed to fetch" });
+
+    render(<TeamMembers team={platform} />);
+
+    expect(screen.getByTestId("error-alert")).toHaveTextContent(
+      "Could not refresh members: Failed to fetch",
+    );
     expect(screen.getByTestId("team-members-table")).toBeInTheDocument();
   });
 });

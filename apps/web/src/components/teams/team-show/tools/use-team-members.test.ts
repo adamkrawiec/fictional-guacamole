@@ -64,13 +64,67 @@ describe("useTeamMembers", () => {
   });
 
   it("rejects and keeps the member when removing fails", async () => {
-    const error = new ApiError(404);
+    const error = new ApiError(500);
     vi.mocked(removeTeamMember).mockRejectedValue(error);
     const { result } = await loaded();
 
     await act(() => expect(result.current.remove("u1")).rejects.toBe(error));
 
     expect(result.current.state).toEqual({ status: "success", members: [ada, grace] });
+    expect(listTeamMembers).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects and fetches the members again when the member is already gone", async () => {
+    const error = new ApiError(404);
+    vi.mocked(removeTeamMember).mockRejectedValue(error);
+    const { result } = await loaded();
+    vi.mocked(listTeamMembers).mockResolvedValue([grace]);
+
+    await act(() => expect(result.current.remove("u1")).rejects.toBe(error));
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: "success", members: [grace] }),
+    );
+  });
+
+  it("restarts a reload in flight when a remove succeeds, so the removed row stays out", async () => {
+    vi.mocked(removeTeamMember).mockResolvedValue(undefined);
+    const { result } = await loaded();
+    vi.mocked(listTeamMembers)
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockResolvedValueOnce([grace]);
+
+    act(() => result.current.reload());
+    await act(() => result.current.remove("u1"));
+
+    expect(listTeamMembers).toHaveBeenCalledTimes(3);
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: "success", members: [grace] }),
+    );
+  });
+
+  it("does not fetch again after a remove when no load is in flight", async () => {
+    vi.mocked(removeTeamMember).mockResolvedValue(undefined);
+    const { result } = await loaded();
+
+    await act(() => result.current.remove("u1"));
+
+    expect(listTeamMembers).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the list and reports the error when a reload fails", async () => {
+    const { result } = await loaded();
+    vi.mocked(listTeamMembers).mockRejectedValue(new TypeError("Failed to fetch"));
+
+    act(() => result.current.reload());
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({
+        status: "success",
+        members: [ada, grace],
+        reloadError: "Failed to fetch",
+      }),
+    );
   });
 
   it("fetches the members again on reload, keeping the list until they arrive", async () => {
