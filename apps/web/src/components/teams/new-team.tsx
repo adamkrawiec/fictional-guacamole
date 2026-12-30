@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { createTeam, type TeamFormValues } from "../../api/teams";
+import { useSession } from "../../auth/session";
+import { ErrorAlert } from "../alert/error-alert";
 import { saveErrorMessage } from "./save-error-message";
 import { TeamForm } from "./team-form";
 
@@ -8,6 +10,7 @@ type State = { status: "idle" } | { status: "saving" } | { status: "error"; erro
 
 export function NewTeam() {
   const navigate = useNavigate();
+  const canCreate = Boolean(useSession()?.availableActions.teamsNewPath);
   const [state, setState] = useState<State>({ status: "idle" });
 
   async function saveTeam(values: TeamFormValues) {
@@ -19,6 +22,10 @@ export function NewTeam() {
       return;
     }
     navigate("/teams");
+  }
+
+  if (!canCreate) {
+    return <ErrorAlert>You can't add a team</ErrorAlert>;
   }
 
   return (

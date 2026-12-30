@@ -1,17 +1,26 @@
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import { createTeam } from "../../api/teams";
+import { useSession } from "../../auth/session";
 import { lastProps } from "../../test/props";
 import { NewTeam } from "./new-team";
 import { TeamForm } from "./team-form";
 
 vi.mock("react-router", () => ({ useNavigate: vi.fn() }));
 vi.mock("../../api/teams", () => ({ createTeam: vi.fn() }));
+vi.mock("../../auth/session", () => ({ useSession: vi.fn() }));
+vi.mock("../alert/error-alert", () => ({
+  ErrorAlert: ({ children }: { children: ReactNode }) => (
+    <div data-testid="error-alert">{children}</div>
+  ),
+}));
 vi.mock("./team-form", () => ({ TeamForm: vi.fn(() => null) }));
 
 const navigate = vi.fn();
+const user = { id: "u1", name: "Ada", email: "ada@example.com" };
 const values = { name: "Platform", managerId: "u1" };
 
 const submit = () =>
@@ -21,6 +30,10 @@ const submit = () =>
 
 beforeEach(() => {
   vi.mocked(useNavigate).mockReturnValue(navigate);
+  vi.mocked(useSession).mockReturnValue({
+    user,
+    availableActions: { teamsNewPath: "/teams/new" },
+  });
 });
 
 describe("NewTeam", () => {
@@ -28,6 +41,15 @@ describe("NewTeam", () => {
     render(<NewTeam />);
 
     expect(lastProps(TeamForm)).toMatchObject({ saving: false, error: null });
+  });
+
+  it("shows a message instead of the form to a user who can't add teams", () => {
+    vi.mocked(useSession).mockReturnValue({ user, availableActions: {} });
+
+    render(<NewTeam />);
+
+    expect(screen.getByTestId("error-alert")).toHaveTextContent("You can't add a team");
+    expect(TeamForm).not.toHaveBeenCalled();
   });
 
   it("creates the team and goes to the teams page", async () => {

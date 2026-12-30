@@ -33,7 +33,7 @@ describe("useTeamMembers", () => {
   });
 
   it.each([
-    [new ApiError(403), "You don't have access to teams"],
+    [new ApiError(403), "You don't have access to this team"],
     [new ApiError(404), "Team not found"],
     [new TypeError("Failed to fetch"), "Failed to fetch"],
   ])("explains a failed load (%s)", async (error, message) => {
