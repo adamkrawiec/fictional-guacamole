@@ -60,6 +60,12 @@ describe("TeamMembersTable", () => {
     expect(onRemove).toHaveBeenCalledExactlyOnceWith(nameless);
   });
 
+  it("offers no remove buttons without a remove handler", () => {
+    render(<TeamMembersTable members={[ada]} teamName="Platform" removingIds={[]} />);
+
+    expect(screen.queryByTestId("team-members-table-remove")).not.toBeInTheDocument();
+  });
+
   it("disables only the rows being removed", () => {
     setup(["u2"]);
 

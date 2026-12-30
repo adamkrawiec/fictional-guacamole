@@ -5,6 +5,7 @@ import { ApiError } from "../../api/client";
 import type { TeamDto } from "../../api/team-dto";
 import { updateTeam } from "../../api/teams";
 import { lastProps } from "../../test/props";
+import { ErrorAlert } from "../alert/error-alert";
 import { EditTeam } from "./edit-team";
 import { TeamForm } from "./team-form";
 import { TeamLoadStatus } from "./team-show/team-load-status";
@@ -15,12 +16,14 @@ vi.mock("../../api/teams", () => ({ updateTeam: vi.fn() }));
 vi.mock("./tools/use-team", () => ({ useTeam: vi.fn() }));
 vi.mock("./team-form", () => ({ TeamForm: vi.fn(() => null) }));
 vi.mock("./team-show/team-load-status", () => ({ TeamLoadStatus: vi.fn(() => null) }));
+vi.mock("../alert/error-alert", () => ({ ErrorAlert: vi.fn(() => null) }));
 
 const platform: TeamDto = {
   id: 7,
   name: "Platform",
   manager: { id: "u1", name: "Ada" },
   url: "/teams/7",
+  availableActions: { editPath: "/teams/7/edit" },
 };
 const navigate = vi.fn();
 const values = { name: "Design", managerId: null };
@@ -57,6 +60,18 @@ describe("EditTeam", () => {
       saving: false,
       error: null,
     });
+  });
+
+  it("shows an error instead of the form for a team the user may not edit", () => {
+    vi.mocked(useTeam).mockReturnValue({
+      status: "success",
+      team: { ...platform, availableActions: {} },
+    });
+
+    render(<EditTeam id="7" />);
+
+    expect(lastProps(ErrorAlert).children).toBe("You don't have access to edit this team");
+    expect(TeamForm).not.toHaveBeenCalled();
   });
 
   it("updates the team and goes to the teams page", async () => {

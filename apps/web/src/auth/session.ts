@@ -12,6 +12,7 @@ export type SessionActions = {
   todosIndexPath?: string;
   usersIndexPath?: string;
   teamsIndexPath?: string;
+  teamsNewPath?: string;
 };
 
 export type SessionData = { user: SessionUser; availableActions: SessionActions } | null;

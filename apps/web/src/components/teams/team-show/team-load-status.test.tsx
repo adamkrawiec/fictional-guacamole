@@ -29,7 +29,7 @@ describe("TeamLoadStatus", () => {
       <TeamLoadStatus
         state={{
           status: "success",
-          team: { id: 7, name: "Platform", manager: null, url: "/teams/7" },
+          team: { id: 7, name: "Platform", manager: null, url: "/teams/7", availableActions: {} },
         }}
       />,
     );

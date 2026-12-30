@@ -7,6 +7,7 @@ import { prisma } from "../db/prisma";
 import type { User } from "../generated/prisma/client";
 import { badRequest, conflict, forbidden } from "../http/responses";
 import { teamPolicy } from "../teams/team.policy";
+import { teamQuery } from "../teams/team.query";
 import { todoPolicy } from "../todos/todo.policy";
 import { toUserDto, toUserDtos } from "./user.dto";
 import { userPolicy } from "./user.policy";
@@ -26,12 +27,16 @@ const emailTaken = (res: Response) => conflict(res, "A user with this email alre
 const sendVerificationEmail = (email: string) =>
   auth.api.sendVerificationEmail({ body: { email, callbackURL: "/" } });
 
+const canSeeTeams = async (user: AuthSession["user"]) =>
+  (await teamPolicy.indexAll(user)) || teamQuery({ managerId: user.id }).any();
+
 export const me = async (_req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
-  const [canListTodos, canListUsers, canListTeams] = await Promise.all([
+  const [canListTodos, canListUsers, canListTeams, canCreateTeams] = await Promise.all([
     todoPolicy.index(user),
     userPolicy.index(user),
-    teamPolicy.index(user),
+    canSeeTeams(user),
+    teamPolicy.create(user),
   ]);
   res.json({
     user: await toUserDto({ ...user, role: user.role }, user),
@@ -39,6 +44,7 @@ export const me = async (_req: Request, res: Response) => {
       ...(canListTodos && { todosIndexPath: "/todos" }),
       ...(canListUsers && { usersIndexPath: "/users" }),
       ...(canListTeams && { teamsIndexPath: "/teams" }),
+      ...(canCreateTeams && { teamsNewPath: "/teams/new" }),
     },
   });
 };

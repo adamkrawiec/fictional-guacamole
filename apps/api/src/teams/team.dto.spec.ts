@@ -1,34 +1,48 @@
 import { describe, expect, it } from "vitest";
+import type { AuthSession } from "../auth/auth.middleware";
 import { toTeamDto, toTeamDtos } from "./team.dto";
 
-describe("toTeamDto", () => {
-  it("returns only the id, name, manager and url", () => {
-    const team = {
-      id: 7,
-      name: "Platform",
-      managerId: "u1",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      manager: { id: "u1", name: "Ada", email: "ada@example.com" },
-    };
+const viewer = (id: string, role: "user" | "admin") => ({ id, role }) as AuthSession["user"];
+const admin = viewer("admin-1", "admin");
 
-    expect(toTeamDto(team)).toEqual({
+describe("toTeamDto", () => {
+  const team = {
+    id: 7,
+    name: "Platform",
+    managerId: "u1",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    manager: { id: "u1", name: "Ada", email: "ada@example.com" },
+  };
+
+  it("returns only the id, name, manager, url and available actions", async () => {
+    expect(await toTeamDto(team, admin)).toEqual({
       id: 7,
       name: "Platform",
       manager: { id: "u1", name: "Ada", showPath: "/users/u1" },
       url: "/teams/7",
+      availableActions: { editPath: "/teams/7/edit", destroyPath: "/api/teams/7" },
     });
   });
 
-  it("returns a null manager for a team without one", () => {
-    expect(toTeamDto({ id: 8, name: "Design", manager: null }).manager).toBeNull();
+  it("offers the team's manager no actions", async () => {
+    expect((await toTeamDto(team, viewer("u1", "user"))).availableActions).toEqual({});
   });
 
-  it("maps a list in order", () => {
-    const dtos = toTeamDtos([
-      { id: 2, name: "B", manager: null },
-      { id: 1, name: "A", manager: null },
-    ]);
+  it("returns a null manager for a team without one", async () => {
+    const dto = await toTeamDto({ id: 8, name: "Design", managerId: null, manager: null }, admin);
+
+    expect(dto.manager).toBeNull();
+  });
+
+  it("maps a list in order", async () => {
+    const dtos = await toTeamDtos(
+      [
+        { id: 2, name: "B", managerId: null, manager: null },
+        { id: 1, name: "A", managerId: null, manager: null },
+      ],
+      admin,
+    );
 
     expect(dtos.map(({ url }) => url)).toEqual(["/teams/2", "/teams/1"]);
   });

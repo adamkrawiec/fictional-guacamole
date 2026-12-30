@@ -13,7 +13,13 @@ vi.mock("./team-load-status", () => ({ TeamLoadStatus: vi.fn(() => null) }));
 vi.mock("./team-details", () => ({ TeamDetails: vi.fn(() => null) }));
 vi.mock("./team-members", () => ({ TeamMembers: vi.fn(() => null) }));
 
-const platform: TeamDto = { id: 7, name: "Platform", manager: null, url: "/teams/7" };
+const platform: TeamDto = {
+  id: 7,
+  name: "Platform",
+  manager: null,
+  url: "/teams/7",
+  availableActions: {},
+};
 
 beforeEach(() => {
   vi.mocked(useTeam).mockReturnValue({ status: "success", team: platform });

@@ -60,17 +60,19 @@ function TeamRow({ team, deleting, onDelete }: TeamRowProps) {
       </td>
       <td className="py-2 text-right whitespace-nowrap">
         <EditTeamLink team={team} />
-        <button
-          type="button"
-          data-testid="teams-table-delete"
-          onClick={() => onDelete(team)}
-          disabled={deleting}
-          aria-label={deleteLabel}
-          title={deleteLabel}
-          className="inline-flex rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-300"
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </button>
+        {team.availableActions.destroyPath && (
+          <button
+            type="button"
+            data-testid="teams-table-delete"
+            onClick={() => onDelete(team)}
+            disabled={deleting}
+            aria-label={deleteLabel}
+            title={deleteLabel}
+            className="inline-flex rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-300"
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </td>
     </tr>
   );

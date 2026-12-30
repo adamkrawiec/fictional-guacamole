@@ -9,6 +9,8 @@ const run = Date.now();
 const prefix = `team-router-${run}`;
 const adminEmail = `${prefix}-admin@example.com`;
 const memberEmail = `${prefix}-member@example.com`;
+const managerEmail = `${prefix}-manager@example.com`;
+const outsiderEmail = `${prefix}-outsider@example.com`;
 const password = "correct-horse-battery";
 
 async function signedInAgent(email: string, role: "user" | "admin") {
@@ -20,18 +22,30 @@ async function signedInAgent(email: string, role: "user" | "admin") {
   return agent;
 }
 
+const adminActions = (id: number) => ({
+  editPath: `/teams/${id}/edit`,
+  destroyPath: `/api/teams/${id}`,
+});
+
 describe("teams router", () => {
   let admin: ReturnType<typeof request.agent>;
   let member: ReturnType<typeof request.agent>;
 
+  let manager: ReturnType<typeof request.agent>;
+  let outsider: ReturnType<typeof request.agent>;
+
   beforeAll(async () => {
     admin = await signedInAgent(adminEmail, "admin");
     member = await signedInAgent(memberEmail, "user");
+    manager = await signedInAgent(managerEmail, "user");
+    outsider = await signedInAgent(outsiderEmail, "user");
   });
 
   afterAll(async () => {
     await prisma.team.deleteMany({ where: { name: { startsWith: prefix } } });
-    await prisma.user.deleteMany({ where: { email: { in: [adminEmail, memberEmail] } } });
+    await prisma.user.deleteMany({
+      where: { email: { in: [adminEmail, memberEmail, managerEmail, outsiderEmail] } },
+    });
   });
 
   describe("GET /api/teams", () => {
@@ -39,8 +53,10 @@ describe("teams router", () => {
       await request(app).get("/api/teams").expect(401);
     });
 
-    it("answers 403 to a non-admin", async () => {
-      await member.get("/api/teams").expect(403);
+    it("returns a user an empty list when they manage no team", async () => {
+      const res = await outsider.get("/api/teams").expect(200);
+
+      expect(res.body).toMatchObject({ teams: [], pagination: { totalCount: 0 } });
     });
 
     it("returns a page of teams with their manager and url to an admin", async () => {
@@ -64,8 +80,15 @@ describe("teams router", () => {
           name: managed.name,
           manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${managed.id}`,
+          availableActions: adminActions(managed.id),
         },
-        { id: unmanaged.id, name: unmanaged.name, manager: null, url: `/teams/${unmanaged.id}` },
+        {
+          id: unmanaged.id,
+          name: unmanaged.name,
+          manager: null,
+          url: `/teams/${unmanaged.id}`,
+          availableActions: adminActions(unmanaged.id),
+        },
       ]);
       expect(res.body.pagination).toEqual({
         page: 1,
@@ -83,6 +106,53 @@ describe("teams router", () => {
     });
   });
 
+  describe("a manager", () => {
+    const findUser = (email: string) => prisma.user.findUniqueOrThrow({ where: { email } });
+    let own: { id: number; name: string };
+    let others: { id: number; name: string };
+
+    beforeAll(async () => {
+      const [{ id: ownerId }, { id: otherId }] = await Promise.all([
+        findUser(managerEmail),
+        findUser(memberEmail),
+      ]);
+      own = await prisma.team.create({ data: { name: `${prefix}-own`, managerId: ownerId } });
+      others = await prisma.team.create({ data: { name: `${prefix}-others`, managerId: otherId } });
+    });
+
+    it("lists only the teams they manage, without actions", async () => {
+      const res = await manager.get("/api/teams").expect(200);
+
+      expect(res.body.teams).toMatchObject([{ id: own.id, availableActions: {} }]);
+      expect(res.body.pagination.totalCount).toBe(1);
+    });
+
+    it("sees their team", async () => {
+      const res = await manager.get(`/api/teams/${own.id}`).expect(200);
+
+      expect(res.body.team).toMatchObject({ id: own.id, name: own.name, availableActions: {} });
+    });
+
+    it("may not see another manager's team", async () => {
+      await manager.get(`/api/teams/${others.id}`).expect(403);
+    });
+
+    it("may not change their team", async () => {
+      await manager
+        .patch(`/api/teams/${own.id}`)
+        .send({ name: `${prefix}-own-changed` })
+        .expect(403);
+
+      expect(await prisma.team.findUnique({ where: { id: own.id } })).toEqual(own);
+    });
+
+    it("may not delete their team", async () => {
+      await manager.delete(`/api/teams/${own.id}`).expect(403);
+
+      expect(await prisma.team.findUnique({ where: { id: own.id } })).not.toBeNull();
+    });
+  });
+
   describe("GET /api/teams/:id", () => {
     const createTeam = (name: string, managerId: string | null = null) =>
       prisma.team.create({ data: { name: `${prefix}-${name}`, managerId } });
@@ -93,7 +163,7 @@ describe("teams router", () => {
       await request(app).get(`/api/teams/${team.id}`).expect(401);
     });
 
-    it("answers 403 to a non-admin", async () => {
+    it("answers 403 to a user who doesn't manage the team", async () => {
       const team = await createTeam("show-member");
 
       await member.get(`/api/teams/${team.id}`).expect(403);
@@ -111,6 +181,7 @@ describe("teams router", () => {
           name: team.name,
           manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${team.id}`,
+          availableActions: adminActions(team.id),
         },
       });
     });
@@ -121,7 +192,13 @@ describe("teams router", () => {
       const res = await admin.get(`/api/teams/${team.id}`).expect(200);
 
       expect(res.body).toEqual({
-        team: { id: team.id, name: team.name, manager: null, url: `/teams/${team.id}` },
+        team: {
+          id: team.id,
+          name: team.name,
+          manager: null,
+          url: `/teams/${team.id}`,
+          availableActions: adminActions(team.id),
+        },
       });
     });
 
@@ -165,6 +242,7 @@ describe("teams router", () => {
           name,
           manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${team.id}`,
+          availableActions: adminActions(team.id),
         },
       });
     });
@@ -248,6 +326,7 @@ describe("teams router", () => {
           name,
           manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${team.id}`,
+          availableActions: adminActions(team.id),
         },
       });
       expect(await findTeam(team.id)).toMatchObject({ name, managerId: manager.id });
