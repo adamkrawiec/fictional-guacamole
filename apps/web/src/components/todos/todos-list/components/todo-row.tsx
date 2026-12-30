@@ -1,5 +1,5 @@
 import type { TodoDto } from "../../../../api/todo-dto";
-import avatarPlaceholder from "../../../../assets/avatar-placeholder.jpg";
+import { UserAvatar } from "../../../users/user-avatar";
 import { StatusBadge } from "./status-badge";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
@@ -41,14 +41,7 @@ export function TodoRow({ todo, onStatusClick, pending = false }: Props) {
       </td>
       <td>
         <div className="flex">
-          <img
-            src={avatarPlaceholder}
-            alt=""
-            width={32}
-            height={32}
-            loading="lazy"
-            className="size-8 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
-          />
+          <UserAvatar userId={todo.owner.id} avatarUrl={todo.owner.avatarUrl} />
           <p className="pl-2 my-auto" data-testid="todo-row-owner">
             {todo.owner.name}
           </p>

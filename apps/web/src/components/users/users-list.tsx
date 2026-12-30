@@ -3,10 +3,10 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import type { UserDto } from "../../api/user-dto";
 import { listUsers } from "../../api/users";
-import avatarPlaceholder from "../../assets/avatar-placeholder.jpg";
 import { ErrorAlert } from "../alert/error-alert";
 import { DeleteUserButton } from "./delete-user-button";
 import { EditUserLink } from "./edit-user-link";
+import { UserAvatar } from "./user-avatar";
 import { UsersFilter } from "./users-filter";
 
 type State =
@@ -131,17 +131,7 @@ function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: Us
           {state.users.map((user) => (
             <tr key={user.id} data-testid="users-list-row">
               <td className="py-2 pr-3">
-                {/* Everyone gets the placeholder for now. alt="" because the name is right next to
-                  it: screen readers would only repeat it. */}
-                <img
-                  data-testid="users-list-avatar"
-                  src={avatarPlaceholder}
-                  alt=""
-                  width={32}
-                  height={32}
-                  loading="lazy"
-                  className="size-8 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
-                />
+                <UserAvatar userId={user.id} avatarUrl={user.avatarUrl} />
               </td>
               <td className="py-2 pr-4" data-testid="users-list-name">
                 {/* A link only when the API says the profile may be opened (showPath) */}

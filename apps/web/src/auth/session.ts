@@ -5,6 +5,7 @@ export type SessionUser = {
   id: string;
   name: string;
   email: string;
+  avatarUrl?: string | null;
 };
 
 // App-wide actions the API allows the signed-in user, each present only if allowed

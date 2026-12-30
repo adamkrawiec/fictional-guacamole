@@ -6,6 +6,7 @@ export type TodoStatusFilter = "completed" | "overdue";
 export type TodoPersonDto = {
   id: string;
   name: string;
+  avatarUrl?: string | null;
 };
 
 export type TodoAvailableActions = {

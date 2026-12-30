@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import type { UserDto } from "../../api/user-dto";
 import { listUsers } from "../../api/users";
-import avatarPlaceholder from "../../assets/avatar-placeholder.jpg";
 import { lastProps } from "../../test/props";
 import { DeleteUserButton } from "./delete-user-button";
 import { EditUserLink } from "./edit-user-link";
+import { UserAvatar } from "./user-avatar";
 import { UsersFilter } from "./users-filter";
 import { UsersList } from "./users-list";
 
@@ -16,6 +16,7 @@ vi.mock("../../api/users", () => ({ listUsers: vi.fn() }));
 vi.mock("./users-filter", () => ({ UsersFilter: vi.fn(() => null) }));
 vi.mock("./delete-user-button", () => ({ DeleteUserButton: vi.fn(() => null) }));
 vi.mock("./edit-user-link", () => ({ EditUserLink: vi.fn(() => null) }));
+vi.mock("./user-avatar", () => ({ UserAvatar: vi.fn(() => null) }));
 vi.mock("../alert/error-alert", () => ({
   ErrorAlert: vi.fn(({ children }: { children: ReactNode }) => (
     <div data-testid="error-alert">{children}</div>
@@ -71,17 +72,15 @@ describe("UsersList", () => {
       expect(listUsers).toHaveBeenCalledWith({ name: "" }, expect.any(AbortSignal));
     });
 
-    it("shows the avatar placeholder, without alt text, in every row", async () => {
-      vi.mocked(listUsers).mockResolvedValue([ada, alan]);
+    it("shows each user's avatar", async () => {
+      vi.mocked(listUsers).mockResolvedValue([ada, { ...alan, avatarUrl: "/avatars/a.webp" }]);
 
       await renderList();
 
-      const avatars = screen.getAllByTestId("users-list-avatar");
-      expect(avatars).toHaveLength(2);
-      for (const avatar of avatars) {
-        expect(avatar).toHaveAttribute("src", avatarPlaceholder);
-        expect(avatar).toHaveAttribute("alt", "");
-      }
+      expect(vi.mocked(UserAvatar).mock.calls.map(([props]) => props)).toEqual([
+        { userId: "u1", avatarUrl: undefined },
+        { userId: "u2", avatarUrl: "/avatars/a.webp" },
+      ]);
     });
 
     it.each([
