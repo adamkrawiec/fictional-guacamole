@@ -13,6 +13,9 @@ describe("TeamCreateService", () => {
     });
   });
 
+  const isManager = async () =>
+    (await prisma.user.findUniqueOrThrow({ where: { id: managerId } })).manager;
+
   afterAll(async () => {
     await prisma.team.deleteMany({ where: { name: { startsWith: prefix } } });
     await prisma.user.deleteMany({ where: { id: managerId } });
@@ -25,6 +28,12 @@ describe("TeamCreateService", () => {
       ok: true,
       team: { name: `${prefix}-managed`, manager: { id: managerId, name: "Manager" } },
     });
+  });
+
+  it("marks the assigned user as a manager", async () => {
+    await new TeamCreateService({ name: `${prefix}-flag`, managerId }).call();
+
+    expect(await isManager()).toBe(true);
   });
 
   it("creates a team without a manager", async () => {

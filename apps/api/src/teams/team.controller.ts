@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
-import { prisma } from "../db/prisma";
 import { paginationMeta, parsePageParams } from "../http/pagination";
 import { badRequest, conflict } from "../http/responses";
 import { TeamCreateService } from "./services/team-create.service";
+import { TeamDestroyService } from "./services/team-destroy.service";
 import { TeamUpdateService } from "./services/team-update.service";
 import type { TeamWriteFailure } from "./services/team-write-result";
 import { toTeamDto, toTeamDtos } from "./team.dto";
@@ -50,6 +50,6 @@ export const update = async (
 };
 
 export const destroy = async (_req: Request, res: Response) => {
-  await prisma.team.delete({ where: { id: res.locals.team.id } });
+  await new TeamDestroyService(res.locals.team.id).call();
   res.status(204).end();
 };

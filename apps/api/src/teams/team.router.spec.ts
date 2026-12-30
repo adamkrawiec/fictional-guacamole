@@ -446,6 +446,27 @@ describe("teams router", () => {
       expect(await prisma.user.findUnique({ where: { id: manager.id } })).not.toBeNull();
     });
 
+    it("unmarks the manager once their last team is deleted", async () => {
+      const { id } = await prisma.user.findUniqueOrThrow({ where: { email: outsiderEmail } });
+      const createManaged = async (name: string) => {
+        const res = await admin
+          .post("/api/teams")
+          .send({ name: `${prefix}-${name}`, managerId: id })
+          .expect(201);
+        return res.body.team.id as number;
+      };
+      const isManager = async () =>
+        (await prisma.user.findUniqueOrThrow({ where: { id } })).manager;
+      const first = await createManaged("flag-first");
+      const second = await createManaged("flag-second");
+
+      await admin.delete(`/api/teams/${first}`).expect(204);
+      expect(await isManager()).toBe(true);
+
+      await admin.delete(`/api/teams/${second}`).expect(204);
+      expect(await isManager()).toBe(false);
+    });
+
     it.each(["999999999", "abc"])("answers 404 for id %s", async (id) => {
       const res = await admin.delete(`/api/teams/${id}`).expect(404);
 

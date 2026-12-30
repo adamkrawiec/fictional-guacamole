@@ -10,6 +10,13 @@ const createTeam = (name: string) =>
   prisma.team.create({ data: { name: `${prefix}-${name}`, managerId } });
 const findTeam = (id: number) => prisma.team.findUniqueOrThrow({ where: { id } });
 
+const successorId = `${prefix}-successor`;
+
+const createUser = (id: string) =>
+  prisma.user.create({ data: { id, name: "User", email: `${id}@example.com` } });
+const isManager = async (id: string) =>
+  (await prisma.user.findUniqueOrThrow({ where: { id } })).manager;
+
 describe("TeamUpdateService", () => {
   beforeAll(async () => {
     await prisma.user.create({
@@ -19,7 +26,7 @@ describe("TeamUpdateService", () => {
 
   afterAll(async () => {
     await prisma.team.deleteMany({ where: { name: { startsWith: prefix } } });
-    await prisma.user.deleteMany({ where: { id: managerId } });
+    await prisma.user.deleteMany({ where: { id: { startsWith: prefix } } });
   });
 
   it("updates the name and keeps the omitted manager", async () => {
@@ -70,5 +77,75 @@ describe("TeamUpdateService", () => {
     await expect(
       new TeamUpdateService(999999999, { name: `${prefix}-missing` }).call(),
     ).rejects.toMatchObject({ code: "P2025" });
+  });
+
+  describe("manager flag", () => {
+    const assign = (teamId: number, id: string | null) =>
+      new TeamUpdateService(teamId, { managerId: id }).call();
+    const createUnmanaged = (name: string) =>
+      prisma.team.create({ data: { name: `${prefix}-${name}` } });
+
+    const managerOfTwo = async (name: string) => {
+      const id = `${prefix}-${name}`;
+      await createUser(id);
+      const first = await createUnmanaged(`${name}-first`);
+      const second = await createUnmanaged(`${name}-second`);
+      await assign(first.id, id);
+      await assign(second.id, id);
+      return { id, first, second };
+    };
+
+    beforeAll(async () => {
+      await createUser(successorId);
+    });
+
+    it("stays set until the last team is unassigned", async () => {
+      const { id, first, second } = await managerOfTwo("last-team");
+
+      await assign(first.id, null);
+      expect(await isManager(id)).toBe(true);
+
+      await assign(second.id, null);
+      expect(await isManager(id)).toBe(false);
+    });
+
+    it("moves to the new manager on reassignment", async () => {
+      const id = `${prefix}-replaced`;
+      await createUser(id);
+      const team = await createUnmanaged("reassigned");
+      await assign(team.id, id);
+
+      await assign(team.id, successorId);
+
+      expect(await isManager(id)).toBe(false);
+      expect(await isManager(successorId)).toBe(true);
+    });
+
+    it("is left alone by a name-only update", async () => {
+      const { id, first } = await managerOfTwo("renaming");
+
+      await new TeamUpdateService(first.id, { name: `${prefix}-renaming-done` }).call();
+
+      expect(await isManager(id)).toBe(true);
+    });
+
+    it("is left alone by a failed update", async () => {
+      const id = `${prefix}-failed`;
+      await createUser(id);
+      const team = await createUnmanaged("failed");
+      const other = await createUnmanaged("failed-other");
+
+      await new TeamUpdateService(team.id, { name: other.name, managerId: id }).call();
+
+      expect(await isManager(id)).toBe(false);
+    });
+
+    it("is cleared when both of a user's teams are unassigned at once", async () => {
+      const { id, first, second } = await managerOfTwo("at-once");
+
+      await Promise.all([assign(first.id, null), assign(second.id, null)]);
+
+      expect(await isManager(id)).toBe(false);
+    });
   });
 });
