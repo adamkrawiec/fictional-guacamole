@@ -1,5 +1,6 @@
 import { Form, Link, NavLink } from "react-router";
 import type { SessionData } from "../../auth/session";
+import { UserAvatar } from "../users/user-avatar";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   isActive
@@ -11,6 +12,7 @@ export function SessionButton({ session }: { session: SessionData }) {
     <div className="ml-auto flex items-center gap-4">
       {session ? (
         <Form method="post" action="/logout" className="flex items-center gap-4">
+          <UserAvatar userId={session.user.id} avatarUrl={session.user.avatarUrl} size={28} />
           <span className="text-slate-500 dark:text-slate-400">{session.user.email}</span>
           <button
             type="submit"

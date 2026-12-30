@@ -2,10 +2,12 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { TodoDto } from "../../../../api/todo-dto";
 import { lastProps } from "../../../../test/props";
+import { UserAvatar } from "../../../users/user-avatar";
 import { StatusBadge } from "./status-badge";
 import { TodoRow } from "./todo-row";
 
 vi.mock("./status-badge", () => ({ StatusBadge: vi.fn(() => null) }));
+vi.mock("../../../users/user-avatar", () => ({ UserAvatar: vi.fn(() => null) }));
 
 const openTodo: TodoDto = {
   id: 1,
@@ -40,6 +42,14 @@ describe("TodoRow", () => {
     expect(screen.getByTestId("todo-row-title")).toHaveTextContent("Buy groceries");
     expect(screen.getByTestId("todo-row-owner")).toHaveTextContent("Ada");
     expect(screen.getByTestId("todo-row-deadline")).toHaveAttribute("datetime", "2026-12-01");
+  });
+
+  it("shows the owner's avatar", () => {
+    renderRow({
+      todo: { ...openTodo, owner: { id: "u1", name: "Ada", avatarUrl: "/avatars/a.webp" } },
+    });
+
+    expect(lastProps(UserAvatar)).toEqual({ userId: "u1", avatarUrl: "/avatars/a.webp" });
   });
 
   it("shows the start as a date", () => {

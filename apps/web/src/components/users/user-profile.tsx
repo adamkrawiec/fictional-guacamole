@@ -1,6 +1,7 @@
 import { useParams } from "react-router";
 import { EditUserLink } from "./edit-user-link";
 import { useUser } from "./use-user";
+import { UserAvatar } from "./user-avatar";
 import { UserLoadStatus } from "./user-load-status";
 
 // Shows the name and email of the user in the URL (/users/:id), and an edit link when the API
@@ -17,6 +18,7 @@ export function UserProfile() {
 
   return (
     <div className="space-y-4">
+      <UserAvatar userId={user.id} avatarUrl={user.avatarUrl} size={64} />
       <dl className="space-y-3">
         <div>
           <dt className="text-sm text-slate-500 dark:text-slate-400">Name</dt>
