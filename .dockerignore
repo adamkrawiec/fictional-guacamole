@@ -7,3 +7,5 @@ infra
 *.md
 **/node_modules
 **/dist
+**/.stryker-tmp
+apps/api/reports
