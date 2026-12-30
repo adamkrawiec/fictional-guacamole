@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  addTeamMember,
   createTeam,
   deleteTeam,
   getTeam,
@@ -103,5 +104,19 @@ describe("removeTeamMember", () => {
 
     await expect(removeTeamMember(7, "u/1")).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith("/api/teams/7/members/u%2F1", { method: "DELETE" });
+  });
+});
+
+describe("addTeamMember", () => {
+  it("posts the user id and returns the added member", async () => {
+    const member = { id: "u2", name: "Alan" };
+    const fetchMock = stubFetch(Response.json({ member }, { status: 201 }));
+
+    expect(await addTeamMember(7, "u2")).toEqual(member);
+    expect(fetchMock).toHaveBeenCalledWith("/api/teams/7/members", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: "u2" }),
+    });
   });
 });

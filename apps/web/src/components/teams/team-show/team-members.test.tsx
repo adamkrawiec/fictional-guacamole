@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../api/client";
 import type { TeamDto, TeamMemberDto } from "../../../api/team-dto";
 import { lastProps } from "../../../test/props";
+import { AddTeamMember } from "./add-team-member";
 import { TeamMembers } from "./team-members";
 import { TeamMembersTable } from "./team-members-table";
 import { useTeamMembers } from "./tools/use-team-members";
@@ -12,6 +13,7 @@ vi.mock("./tools/use-team-members", () => ({ useTeamMembers: vi.fn() }));
 vi.mock("./team-members-table", () => ({
   TeamMembersTable: vi.fn(() => <div data-testid="team-members-table" />),
 }));
+vi.mock("./add-team-member", () => ({ AddTeamMember: vi.fn(() => null) }));
 vi.mock("../../alert/error-alert", () => ({
   ErrorAlert: ({ children }: { children: ReactNode }) => (
     <div data-testid="error-alert">{children}</div>
@@ -129,5 +131,27 @@ describe("TeamMembers", () => {
       "Could not refresh members: Failed to fetch",
     );
     expect(screen.getByTestId("team-members-table")).toBeInTheDocument();
+  });
+
+  it("passes the team, the member ids and the reload to the add-member form", () => {
+    render(<TeamMembers team={platform} />);
+
+    expect(lastProps(AddTeamMember)).toEqual({ teamId: 7, memberIds: ["u1"], onAdded: reload });
+  });
+
+  it("offers adding a member when the team has none yet", () => {
+    hookReturns({ status: "success", members: [] });
+
+    render(<TeamMembers team={platform} />);
+
+    expect(lastProps(AddTeamMember).memberIds).toEqual([]);
+  });
+
+  it("doesn't offer adding a member while the members load", () => {
+    hookReturns({ status: "loading" });
+
+    render(<TeamMembers team={platform} />);
+
+    expect(AddTeamMember).not.toHaveBeenCalled();
   });
 });

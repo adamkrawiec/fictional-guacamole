@@ -3,6 +3,7 @@ import { ApiError } from "../../../api/client";
 import type { TeamDto, TeamMemberDto } from "../../../api/team-dto";
 import { ErrorAlert } from "../../alert/error-alert";
 import { displayName } from "../tools/display-name";
+import { AddTeamMember } from "./add-team-member";
 import { TeamMembersTable } from "./team-members-table";
 import { useTeamMembers } from "./tools/use-team-members";
 
@@ -12,7 +13,7 @@ const removeErrorMessage = (member: TeamMemberDto, err: unknown) =>
     : `Could not remove ${displayName(member)}: the server can't be reached.`;
 
 export function TeamMembers({ team }: { team: TeamDto }) {
-  const { state, remove } = useTeamMembers(team.id);
+  const { state, remove, reload } = useTeamMembers(team.id);
   const [removingIds, setRemovingIds] = useState<string[]>([]);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
@@ -63,6 +64,11 @@ export function TeamMembers({ team }: { team: TeamDto }) {
           onRemove={removeMember}
         />
       )}
+      <AddTeamMember
+        teamId={team.id}
+        memberIds={state.members.map(({ id }) => id)}
+        onAdded={reload}
+      />
     </>
   );
 }

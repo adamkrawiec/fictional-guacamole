@@ -8,6 +8,7 @@ import { UserSelect } from "./user-select";
 vi.mock("./user-picker", () => ({ UserPicker: vi.fn(() => null) }));
 vi.mock("./use-user-search", () => ({ useUserSearch: vi.fn() }));
 
+const ada = { id: "u1", name: "Ada Lovelace", email: "ada@example.com" };
 const alan = { id: "u2", name: "Alan Turing", email: "alan@example.com" };
 
 describe("UserSelect", () => {
@@ -97,5 +98,13 @@ describe("UserSelect", () => {
     rerender(<UserSelect label="Owner" value={null} />);
 
     expect(lastProps(UserPicker).selected).toBeNull();
+  });
+
+  it("leaves the excluded users out of the picker", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "success", users: [ada, alan] });
+
+    render(<UserSelect label="Owner" excludeIds={["u1"]} />);
+
+    expect(lastProps(UserPicker).users).toEqual([alan]);
   });
 });
