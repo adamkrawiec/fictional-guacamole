@@ -1,13 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { TeamDto } from "../../../api/team-dto";
+import { lastProps } from "../../../test/props";
+import { EditTeamLink } from "../edit-team-link";
 import { TeamDetails } from "./team-details";
+
+vi.mock("../edit-team-link", () => ({ EditTeamLink: vi.fn(() => null) }));
 
 const platform: TeamDto = {
   id: 7,
   name: "Platform",
-  manager: { id: "u1", name: "Ada" },
+  manager: { id: "u1", name: "Ada", showPath: "/users/u1" },
   url: "/teams/7",
 };
 
@@ -35,9 +39,22 @@ describe("TeamDetails", () => {
     expect(screen.getByTestId("team-details-manager")).toHaveTextContent(text);
   });
 
-  it("links to the team's edit page", () => {
+  it("links the manager to their profile", () => {
     renderDetails(platform);
 
-    expect(screen.getByTestId("team-details-edit-link")).toHaveAttribute("href", "/teams/7/edit");
+    expect(screen.getByTestId("team-details-manager-link")).toHaveAttribute("href", "/users/u1");
+  });
+
+  it("shows the manager as plain text without a profile path", () => {
+    renderDetails({ ...platform, manager: { id: "u1", name: "Ada" } });
+
+    expect(screen.getByTestId("team-details-manager")).toHaveTextContent("Ada");
+    expect(screen.queryByTestId("team-details-manager-link")).not.toBeInTheDocument();
+  });
+
+  it("passes the team to the edit link", () => {
+    renderDetails(platform);
+
+    expect(lastProps(EditTeamLink)).toEqual({ team: platform });
   });
 });

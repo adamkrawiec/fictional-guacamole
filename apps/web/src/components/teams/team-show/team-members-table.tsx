@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 import type { TeamMemberDto } from "../../../api/team-dto";
+import { Tooltip } from "../../tooltip/tooltip";
 import { displayName } from "../tools/display-name";
 
 type Props = {
@@ -53,17 +54,18 @@ function TeamMemberRow({ member, teamName, removing, onRemove }: RowProps) {
         {displayName(member)}
       </td>
       <td className="py-2 text-right whitespace-nowrap">
-        <button
-          type="button"
-          data-testid="team-members-table-remove"
-          onClick={() => onRemove(member)}
-          disabled={removing}
-          aria-label={removeLabel}
-          title={removeLabel}
-          className="inline-flex rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-300"
-        >
-          <LogOut className="size-4" aria-hidden="true" />
-        </button>
+        <Tooltip text="Unassign from team">
+          <button
+            type="button"
+            data-testid="team-members-table-remove"
+            onClick={() => onRemove(member)}
+            disabled={removing}
+            aria-label={removeLabel}
+            className="inline-flex rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-300"
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+          </button>
+        </Tooltip>
       </td>
     </tr>
   );
