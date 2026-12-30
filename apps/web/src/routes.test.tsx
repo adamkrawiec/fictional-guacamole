@@ -182,6 +182,24 @@ describe("routes", () => {
     expect(screen.queryByTestId("teams-list")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["/teams", "teams-list"],
+    ["/teams/new", "new-team"],
+    ["/teams/7", "team-show"],
+    ["/teams/7/edit", "edit-team"],
+    ["/users", "users-list"],
+    ["/users/u1", "user-profile"],
+    ["/users/u1/edit", "user-form"],
+  ])("sends signed-out visitors from %s to the login page", async (path, contentTestId) => {
+    withSession(null);
+
+    const router = renderAt(path);
+
+    expect(await screen.findByTestId("login-submit")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/login");
+    expect(screen.queryByTestId(contentTestId)).not.toBeInTheDocument();
+  });
+
   it("only asks the API for the session", async () => {
     const fetchMock = withSession(admin);
 
