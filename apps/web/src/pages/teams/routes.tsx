@@ -8,12 +8,10 @@ import { TeamsPage } from "./TeamsPage";
 export const teamRoutes: RouteObject[] = [
   {
     path: "teams",
+    element: <RequireSession />,
     children: [
       { index: true, element: <TeamsPage /> },
-      {
-        element: <RequireSession />,
-        children: [{ path: "new", element: <TeamNewPage /> }],
-      },
+      { path: "new", element: <TeamNewPage /> },
       { path: ":id", element: <TeamShowPage /> },
       { path: ":id/edit", element: <TeamEditPage /> },
     ],
