@@ -164,6 +164,16 @@ describe("routes", () => {
     expect(screen.queryByTestId("team-show")).not.toBeInTheDocument();
   });
 
+  it("sends signed-out visitors from /teams/new to the login page", async () => {
+    withSession(null);
+
+    const router = renderAt("/teams/new");
+
+    expect(await screen.findByTestId("login-submit")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/login");
+    expect(screen.queryByTestId("new-team")).not.toBeInTheDocument();
+  });
+
   it("renders the team page at /teams/:id", async () => {
     withSession(admin);
 

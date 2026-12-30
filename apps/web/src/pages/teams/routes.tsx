@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import { RequireSession } from "../../auth/require-session";
 import { TeamEditPage } from "./TeamEditPage";
 import { TeamNewPage } from "./TeamNewPage";
 import { TeamShowPage } from "./TeamShowPage";
@@ -9,7 +10,10 @@ export const teamRoutes: RouteObject[] = [
     path: "teams",
     children: [
       { index: true, element: <TeamsPage /> },
-      { path: "new", element: <TeamNewPage /> },
+      {
+        element: <RequireSession />,
+        children: [{ path: "new", element: <TeamNewPage /> }],
+      },
       { path: ":id", element: <TeamShowPage /> },
       { path: ":id/edit", element: <TeamEditPage /> },
     ],
