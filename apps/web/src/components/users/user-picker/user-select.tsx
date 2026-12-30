@@ -9,6 +9,7 @@ type Props = {
   value?: string | null;
   initialUser?: SelectedUser | null;
   onChange?: (userId: string | null) => void;
+  excludeIds?: string[];
   minQueryLength?: number;
   debounceMs?: number;
 };
@@ -20,6 +21,7 @@ export function UserSelect({
   value,
   initialUser = null,
   onChange,
+  excludeIds,
   minQueryLength,
   debounceMs,
 }: Props) {
@@ -41,7 +43,7 @@ export function UserSelect({
       label={label}
       name={name}
       selected={selected}
-      users={users}
+      users={excludeIds ? users.filter(({ id }) => !excludeIds.includes(id)) : users}
       status={status}
       onQueryChange={setQuery}
       onChange={select}

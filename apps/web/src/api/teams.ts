@@ -33,3 +33,11 @@ export const listTeamMembers = async (teamId: number, signal?: AbortSignal) =>
 export const removeTeamMember = async (teamId: number, userId: string) => {
   await request(`/api/teams/${teamId}/members/${encodeURIComponent(userId)}`, { method: "DELETE" });
 };
+
+export const addTeamMember = async (teamId: number, userId: string) =>
+  (
+    await request<{ member: TeamMemberDto }>(`/api/teams/${teamId}/members`, {
+      method: "POST",
+      body: { userId },
+    })
+  ).member;
