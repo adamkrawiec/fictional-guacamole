@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { EditTeamLink } from "./edit-team-link";
 
 describe("EditTeamLink", () => {
-  it("links to the team's edit page, labelled with the team's name", () => {
+  it("links to the given edit page, labelled with the team's name", () => {
     render(
       <MemoryRouter>
-        <EditTeamLink team={{ id: 7, name: "Platform", manager: null, url: "/teams/7" }} />
+        <EditTeamLink to="/teams/7/edit" teamName="Platform" />
       </MemoryRouter>,
     );
 

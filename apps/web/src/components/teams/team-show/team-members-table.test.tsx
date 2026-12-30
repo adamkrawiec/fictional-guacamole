@@ -60,6 +60,13 @@ describe("TeamMembersTable", () => {
     expect(onRemove).toHaveBeenCalledExactlyOnceWith(nameless);
   });
 
+  it("has no actions column without onRemove", () => {
+    render(<TeamMembersTable members={[ada]} teamName="Platform" removingIds={[]} />);
+
+    expect(screen.getAllByRole("columnheader")).toHaveLength(1);
+    expect(screen.queryByTestId("team-members-table-remove")).not.toBeInTheDocument();
+  });
+
   it("disables only the rows being removed", () => {
     setup(["u2"]);
 

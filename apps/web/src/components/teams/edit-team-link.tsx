@@ -1,13 +1,17 @@
 import { Pencil } from "lucide-react";
 import { Link } from "react-router";
-import type { TeamDto } from "../../api/team-dto";
 
-export function EditTeamLink({ team }: { team: TeamDto }) {
-  const label = `Edit ${team.name}`;
+type Props = {
+  to: string;
+  teamName: string;
+};
+
+export function EditTeamLink({ to, teamName }: Props) {
+  const label = `Edit ${teamName}`;
 
   return (
     <Link
-      to={`${team.url}/edit`}
+      to={to}
       data-testid="edit-team-link"
       aria-label={label}
       title={label}

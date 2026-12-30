@@ -164,9 +164,17 @@ describe("auth + user.router", () => {
 
     it.each([
       ["user", {}],
-      ["admin", { todosIndexPath: "/todos", usersIndexPath: "/users", teamsIndexPath: "/teams" }],
+      [
+        "admin",
+        {
+          todosIndexPath: "/todos",
+          usersIndexPath: "/users",
+          teamsIndexPath: "/teams",
+          teamsNewPath: "/teams/new",
+        },
+      ],
     ] as const)(
-      "offers a %s the todos, users and teams index links only if they may list them",
+      "offers a %s only the todos, users and teams links they may use",
       async (role, expected) => {
         const roleEmail = `me-${role}-${Date.now()}@example.com`;
         await auth.api.createUser({
@@ -184,5 +192,25 @@ describe("auth + user.router", () => {
         await prisma.user.deleteMany({ where: { email: roleEmail } });
       },
     );
+
+    it("offers a team's manager the teams index link, but not the new team one", async () => {
+      const name = `me-manager-${Date.now()}`;
+      const managerEmail = `${name}@example.com`;
+      const { user } = await auth.api.createUser({
+        body: { email: managerEmail, password, name, role: "user", data: { emailVerified: true } },
+      });
+      await prisma.team.create({ data: { name, managerId: user.id } });
+      const agent = request.agent(app);
+      await agent
+        .post("/api/auth/sign-in/email")
+        .send({ email: managerEmail, password })
+        .expect(200);
+
+      const res = await agent.get("/api/users/me");
+
+      expect(res.body.availableActions).toEqual({ teamsIndexPath: "/teams" });
+      await prisma.team.deleteMany({ where: { name } });
+      await prisma.user.deleteMany({ where: { email: managerEmail } });
+    });
   });
 });

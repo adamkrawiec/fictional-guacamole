@@ -1,4 +1,5 @@
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
@@ -13,6 +14,11 @@ import { useTeam } from "./tools/use-team";
 vi.mock("react-router", () => ({ useNavigate: vi.fn() }));
 vi.mock("../../api/teams", () => ({ updateTeam: vi.fn() }));
 vi.mock("./tools/use-team", () => ({ useTeam: vi.fn() }));
+vi.mock("../alert/error-alert", () => ({
+  ErrorAlert: ({ children }: { children: ReactNode }) => (
+    <div data-testid="error-alert">{children}</div>
+  ),
+}));
 vi.mock("./team-form", () => ({ TeamForm: vi.fn(() => null) }));
 vi.mock("./team-show/team-load-status", () => ({ TeamLoadStatus: vi.fn(() => null) }));
 
@@ -21,6 +27,7 @@ const platform: TeamDto = {
   name: "Platform",
   manager: { id: "u1", name: "Ada" },
   url: "/teams/7",
+  editPath: "/teams/7/edit",
 };
 const navigate = vi.fn();
 const values = { name: "Design", managerId: null };
@@ -57,6 +64,18 @@ describe("EditTeam", () => {
       saving: false,
       error: null,
     });
+  });
+
+  it("shows a message instead of the form for a team that can't be edited", () => {
+    vi.mocked(useTeam).mockReturnValue({
+      status: "success",
+      team: { ...platform, editPath: undefined },
+    });
+
+    render(<EditTeam id="7" />);
+
+    expect(screen.getByTestId("error-alert")).toHaveTextContent("You can't edit this team");
+    expect(TeamForm).not.toHaveBeenCalled();
   });
 
   it("updates the team and goes to the teams page", async () => {

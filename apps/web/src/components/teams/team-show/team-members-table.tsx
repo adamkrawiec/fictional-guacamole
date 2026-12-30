@@ -7,7 +7,7 @@ type Props = {
   members: TeamMemberDto[];
   teamName: string;
   removingIds: string[];
-  onRemove: (member: TeamMemberDto) => void;
+  onRemove?: (member: TeamMemberDto) => void;
 };
 
 export function TeamMembersTable({ members, teamName, removingIds, onRemove }: Props) {
@@ -18,9 +18,11 @@ export function TeamMembersTable({ members, teamName, removingIds, onRemove }: P
           <th scope="col" className="py-2 pr-4 font-medium">
             Name
           </th>
-          <th scope="col" className="py-2">
-            <span className="sr-only">Actions</span>
-          </th>
+          {onRemove && (
+            <th scope="col" className="py-2">
+              <span className="sr-only">Actions</span>
+            </th>
+          )}
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -42,7 +44,7 @@ type RowProps = {
   member: TeamMemberDto;
   teamName: string;
   removing: boolean;
-  onRemove: (member: TeamMemberDto) => void;
+  onRemove?: (member: TeamMemberDto) => void;
 };
 
 function TeamMemberRow({ member, teamName, removing, onRemove }: RowProps) {
@@ -53,20 +55,22 @@ function TeamMemberRow({ member, teamName, removing, onRemove }: RowProps) {
       <td className="py-2 pr-4 font-medium" data-testid="team-members-table-name">
         {displayName(member)}
       </td>
-      <td className="py-2 text-right whitespace-nowrap">
-        <Tooltip text="Unassign from team">
-          <button
-            type="button"
-            data-testid="team-members-table-remove"
-            onClick={() => onRemove(member)}
-            disabled={removing}
-            aria-label={removeLabel}
-            className="inline-flex rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-300"
-          >
-            <LogOut className="size-4" aria-hidden="true" />
-          </button>
-        </Tooltip>
-      </td>
+      {onRemove && (
+        <td className="py-2 text-right whitespace-nowrap">
+          <Tooltip text="Unassign from team">
+            <button
+              type="button"
+              data-testid="team-members-table-remove"
+              onClick={() => onRemove(member)}
+              disabled={removing}
+              aria-label={removeLabel}
+              className="inline-flex rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-300"
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
+        </td>
+      )}
     </tr>
   );
 }

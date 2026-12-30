@@ -43,6 +43,13 @@ describe("teamQuery", () => {
     expect(totalCount).toBeGreaterThanOrEqual(3);
   });
 
+  it("returns and counts only the given manager's teams", async () => {
+    const { teams, totalCount } = await teamQuery({ managerId }).page({ page: 1, pageSize: 10 });
+
+    expect(names(teams)).toEqual([`${prefix}-first`]);
+    expect(totalCount).toBe(1);
+  });
+
   it("includes only the manager's id and name, or null without a manager", async () => {
     const { teams } = await teamQuery().page({ page: 1, pageSize: 2 });
 

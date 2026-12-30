@@ -12,7 +12,7 @@ export function TeamDetails({ team }: { team: TeamDto }) {
           <span className="min-w-0 break-words" data-testid="team-details-name">
             {team.name}
           </span>
-          <EditTeamLink team={team} />
+          {team.editPath && <EditTeamLink to={team.editPath} teamName={team.name} />}
         </dd>
       </div>
       <div>

@@ -9,6 +9,7 @@ const run = Date.now();
 const prefix = `team-member-router-${run}`;
 const adminEmail = `${prefix}-admin@example.com`;
 const memberEmail = `${prefix}-member@example.com`;
+const managerEmail = `${prefix}-manager@example.com`;
 const password = "correct-horse-battery";
 const userIds = { zoe: `${prefix}-zoe`, ada: `${prefix}-ada`, bea: `${prefix}-bea` };
 
@@ -22,10 +23,11 @@ async function signedInAgent(email: string, role: "user" | "admin") {
 }
 
 let teamCount = 0;
-const createTeam = (memberIds: string[] = []) =>
+const createTeam = (memberIds: string[] = [], managerId: string | null = null) =>
   prisma.team.create({
     data: {
       name: `${prefix}-${++teamCount}`,
+      managerId,
       members: { create: memberIds.map((userId) => ({ userId })) },
     },
   });
@@ -37,10 +39,14 @@ const memberIdsOf = async (teamId: number) =>
 describe("team members router", () => {
   let admin: ReturnType<typeof request.agent>;
   let member: ReturnType<typeof request.agent>;
+  let manager: ReturnType<typeof request.agent>;
+  let managerId: string;
 
   beforeAll(async () => {
     admin = await signedInAgent(adminEmail, "admin");
     member = await signedInAgent(memberEmail, "user");
+    manager = await signedInAgent(managerEmail, "user");
+    managerId = (await prisma.user.findUniqueOrThrow({ where: { email: managerEmail } })).id;
     await prisma.user.createMany({
       data: [
         { id: userIds.zoe, name: "Zoe", email: `${userIds.zoe}@example.com` },
@@ -53,7 +59,12 @@ describe("team members router", () => {
   afterAll(async () => {
     await prisma.team.deleteMany({ where: { name: { startsWith: prefix } } });
     await prisma.user.deleteMany({
-      where: { OR: [{ email: { in: [adminEmail, memberEmail] } }, { id: { startsWith: prefix } }] },
+      where: {
+        OR: [
+          { email: { in: [adminEmail, memberEmail, managerEmail] } },
+          { id: { startsWith: prefix } },
+        ],
+      },
     });
   });
 
@@ -90,6 +101,21 @@ describe("team members router", () => {
       });
     });
 
+    it("returns the members of their own team to its manager", async () => {
+      const team = await createTeam([userIds.ada], managerId);
+
+      const res = await manager.get(`/api/teams/${team.id}/members`).expect(200);
+
+      expect(res.body).toEqual({ members: [{ id: userIds.ada, name: "Ada" }] });
+    });
+
+    it("answers 403 to a manager of another team", async () => {
+      await createTeam([], managerId);
+      const team = await createTeam([userIds.ada]);
+
+      await manager.get(`/api/teams/${team.id}/members`).expect(403);
+    });
+
     it("returns an empty list for a team without members", async () => {
       const team = await createTeam();
 
@@ -115,6 +141,14 @@ describe("team members router", () => {
       const team = await createTeam();
 
       await member.post(`/api/teams/${team.id}/members`).send({ userId: userIds.ada }).expect(403);
+
+      expect(await memberIdsOf(team.id)).toEqual([]);
+    });
+
+    it("answers 403 to the team's own manager and adds nothing", async () => {
+      const team = await createTeam([], managerId);
+
+      await manager.post(`/api/teams/${team.id}/members`).send({ userId: userIds.ada }).expect(403);
 
       expect(await memberIdsOf(team.id)).toEqual([]);
     });
@@ -205,6 +239,14 @@ describe("team members router", () => {
       const res = await admin.delete(`/api/teams/${id}/members/${userIds.ada}`).expect(404);
 
       expect(res.body).toEqual({ error: "Team not found" });
+    });
+
+    it("answers 403 to the team's own manager and keeps the member", async () => {
+      const team = await createTeam([userIds.ada], managerId);
+
+      await manager.delete(`/api/teams/${team.id}/members/${userIds.ada}`).expect(403);
+
+      expect(await memberIdsOf(team.id)).toEqual([userIds.ada]);
     });
 
     it("removes only that membership, and keeps the user", async () => {

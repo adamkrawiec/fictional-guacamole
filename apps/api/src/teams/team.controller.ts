@@ -6,6 +6,7 @@ import { TeamCreateService } from "./services/team-create.service";
 import { TeamUpdateService } from "./services/team-update.service";
 import type { TeamWriteFailure } from "./services/team-write-result";
 import { toTeamDto, toTeamDtos } from "./team.dto";
+import { teamScope } from "./team.policy";
 import { teamQuery } from "./team.query";
 import type { CreateTeamBody, UpdateTeamBody } from "./team.schemas";
 
@@ -18,13 +19,16 @@ export const index = async (req: Request, res: Response) => {
   const page = parsePageParams(req.query);
   if (!page.ok) return badRequest(res, page.error);
 
-  const { teams, totalCount } = await teamQuery().page(page.value);
+  const { teams, totalCount } = await teamQuery(await teamScope(res.locals.user)).page(page.value);
 
-  res.json({ teams: toTeamDtos(teams), pagination: paginationMeta(page.value, totalCount) });
+  res.json({
+    teams: await toTeamDtos(teams, res.locals.user),
+    pagination: paginationMeta(page.value, totalCount),
+  });
 };
 
 export const show = async (_req: Request, res: Response) => {
-  res.json({ team: toTeamDto(res.locals.team) });
+  res.json({ team: await toTeamDto(res.locals.team, res.locals.user) });
 };
 
 export const create = async (req: Request<unknown, unknown, CreateTeamBody>, res: Response) => {
@@ -32,7 +36,7 @@ export const create = async (req: Request<unknown, unknown, CreateTeamBody>, res
 
   if (!result.ok) return respondWithFailure(res, result);
 
-  res.status(201).json({ team: toTeamDto(result.team) });
+  res.status(201).json({ team: await toTeamDto(result.team, res.locals.user) });
 };
 
 export const update = async (
@@ -42,7 +46,7 @@ export const update = async (
   const result = await new TeamUpdateService(res.locals.team.id, req.body).call();
   if (!result.ok) return respondWithFailure(res, result);
 
-  res.json({ team: toTeamDto(result.team) });
+  res.json({ team: await toTeamDto(result.team, res.locals.user) });
 };
 
 export const destroy = async (_req: Request, res: Response) => {

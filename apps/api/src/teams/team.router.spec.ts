@@ -9,6 +9,7 @@ const run = Date.now();
 const prefix = `team-router-${run}`;
 const adminEmail = `${prefix}-admin@example.com`;
 const memberEmail = `${prefix}-member@example.com`;
+const managerEmail = `${prefix}-manager@example.com`;
 const password = "correct-horse-battery";
 
 async function signedInAgent(email: string, role: "user" | "admin") {
@@ -23,15 +24,21 @@ async function signedInAgent(email: string, role: "user" | "admin") {
 describe("teams router", () => {
   let admin: ReturnType<typeof request.agent>;
   let member: ReturnType<typeof request.agent>;
+  let manager: ReturnType<typeof request.agent>;
+  let managerId: string;
 
   beforeAll(async () => {
     admin = await signedInAgent(adminEmail, "admin");
     member = await signedInAgent(memberEmail, "user");
+    manager = await signedInAgent(managerEmail, "user");
+    managerId = (await prisma.user.findUniqueOrThrow({ where: { email: managerEmail } })).id;
   });
 
   afterAll(async () => {
     await prisma.team.deleteMany({ where: { name: { startsWith: prefix } } });
-    await prisma.user.deleteMany({ where: { email: { in: [adminEmail, memberEmail] } } });
+    await prisma.user.deleteMany({
+      where: { email: { in: [adminEmail, memberEmail, managerEmail] } },
+    });
   });
 
   describe("GET /api/teams", () => {
@@ -39,7 +46,7 @@ describe("teams router", () => {
       await request(app).get("/api/teams").expect(401);
     });
 
-    it("answers 403 to a non-admin", async () => {
+    it("answers 403 to a user who manages no team", async () => {
       await member.get("/api/teams").expect(403);
     });
 
@@ -64,8 +71,17 @@ describe("teams router", () => {
           name: managed.name,
           manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${managed.id}`,
+          editPath: `/teams/${managed.id}/edit`,
+          deletePath: `/api/teams/${managed.id}`,
         },
-        { id: unmanaged.id, name: unmanaged.name, manager: null, url: `/teams/${unmanaged.id}` },
+        {
+          id: unmanaged.id,
+          name: unmanaged.name,
+          manager: null,
+          url: `/teams/${unmanaged.id}`,
+          editPath: `/teams/${unmanaged.id}/edit`,
+          deletePath: `/api/teams/${unmanaged.id}`,
+        },
       ]);
       expect(res.body.pagination).toEqual({
         page: 1,
@@ -74,6 +90,16 @@ describe("teams router", () => {
         pageCount: Math.ceil(res.body.pagination.totalCount / 2),
       });
       expect(res.body.pagination.totalCount).toBeGreaterThanOrEqual(2);
+    });
+
+    it("returns and counts only their own teams for a manager", async () => {
+      const own = await prisma.team.create({ data: { name: `${prefix}-own`, managerId } });
+      await prisma.team.create({ data: { name: `${prefix}-not-own` } });
+
+      const res = await manager.get("/api/teams").expect(200);
+
+      expect(res.body.teams.map(({ id }: { id: number }) => id)).toEqual([own.id]);
+      expect(res.body.pagination.totalCount).toBe(1);
     });
 
     it("answers 400 for invalid page params", async () => {
@@ -111,8 +137,32 @@ describe("teams router", () => {
           name: team.name,
           manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${team.id}`,
+          editPath: `/teams/${team.id}/edit`,
+          deletePath: `/api/teams/${team.id}`,
         },
       });
+    });
+
+    it("returns their own team to its manager, without edit and delete paths", async () => {
+      const team = await createTeam("show-own", managerId);
+
+      const res = await manager.get(`/api/teams/${team.id}`).expect(200);
+
+      expect(res.body).toEqual({
+        team: {
+          id: team.id,
+          name: team.name,
+          manager: { id: managerId, name: "user", showPath: `/users/${managerId}` },
+          url: `/teams/${team.id}`,
+        },
+      });
+    });
+
+    it("answers 403 to a manager of another team", async () => {
+      await createTeam("show-managers-own", managerId);
+      const team = await createTeam("show-not-own");
+
+      await manager.get(`/api/teams/${team.id}`).expect(403);
     });
 
     it("returns a team without a manager", async () => {
@@ -121,7 +171,14 @@ describe("teams router", () => {
       const res = await admin.get(`/api/teams/${team.id}`).expect(200);
 
       expect(res.body).toEqual({
-        team: { id: team.id, name: team.name, manager: null, url: `/teams/${team.id}` },
+        team: {
+          id: team.id,
+          name: team.name,
+          manager: null,
+          url: `/teams/${team.id}`,
+          editPath: `/teams/${team.id}/edit`,
+          deletePath: `/api/teams/${team.id}`,
+        },
       });
     });
 
@@ -148,6 +205,15 @@ describe("teams router", () => {
       expect(await prisma.team.count({ where: { name } })).toBe(0);
     });
 
+    it("answers 403 to a manager and creates nothing", async () => {
+      const name = `${prefix}-forbidden-manager`;
+      await prisma.team.create({ data: { name: `${prefix}-create-own`, managerId } });
+
+      await manager.post("/api/teams").send({ name, managerId }).expect(403);
+
+      expect(await prisma.team.count({ where: { name } })).toBe(0);
+    });
+
     it("creates a team with a manager and returns it", async () => {
       const manager = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
       const name = `${prefix}-created`;
@@ -165,6 +231,8 @@ describe("teams router", () => {
           name,
           manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${team.id}`,
+          editPath: `/teams/${team.id}/edit`,
+          deletePath: `/api/teams/${team.id}`,
         },
       });
     });
@@ -225,6 +293,17 @@ describe("teams router", () => {
       expect(await findTeam(team.id)).toEqual(team);
     });
 
+    it("answers 403 to the team's own manager and changes nothing", async () => {
+      const team = await createTeam("update-own", managerId);
+
+      await manager
+        .patch(`/api/teams/${team.id}`)
+        .send({ name: `${prefix}-changed` })
+        .expect(403);
+
+      expect(await findTeam(team.id)).toEqual(team);
+    });
+
     it("answers 403 to a non-admin who sends an invalid body", async () => {
       const team = await createTeam("update-member-invalid");
 
@@ -248,6 +327,8 @@ describe("teams router", () => {
           name,
           manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${team.id}`,
+          editPath: `/teams/${team.id}/edit`,
+          deletePath: `/api/teams/${team.id}`,
         },
       });
       expect(await findTeam(team.id)).toMatchObject({ name, managerId: manager.id });
@@ -348,6 +429,16 @@ describe("teams router", () => {
       const team = await createTeam("destroy-member");
 
       await member.delete(`/api/teams/${team.id}`).expect(403);
+
+      expect(await findTeam(team.id)).not.toBeNull();
+    });
+
+    it("answers 403 to the team's own manager and keeps the team", async () => {
+      const team = await prisma.team.create({
+        data: { name: `${prefix}-destroy-own`, managerId },
+      });
+
+      await manager.delete(`/api/teams/${team.id}`).expect(403);
 
       expect(await findTeam(team.id)).not.toBeNull();
     });

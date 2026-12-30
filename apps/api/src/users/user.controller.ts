@@ -28,10 +28,11 @@ const sendVerificationEmail = (email: string) =>
 
 export const me = async (_req: Request, res: Response) => {
   const user: AuthSession["user"] = res.locals.user;
-  const [canListTodos, canListUsers, canListTeams] = await Promise.all([
+  const [canListTodos, canListUsers, canListTeams, canCreateTeams] = await Promise.all([
     todoPolicy.index(user),
     userPolicy.index(user),
     teamPolicy.index(user),
+    teamPolicy.create(user),
   ]);
   res.json({
     user: await toUserDto({ ...user, role: user.role }, user),
@@ -39,6 +40,7 @@ export const me = async (_req: Request, res: Response) => {
       ...(canListTodos && { todosIndexPath: "/todos" }),
       ...(canListUsers && { usersIndexPath: "/users" }),
       ...(canListTeams && { teamsIndexPath: "/teams" }),
+      ...(canCreateTeams && { teamsNewPath: "/teams/new" }),
     },
   });
 };

@@ -20,7 +20,13 @@ vi.mock("../../alert/error-alert", () => ({
   ),
 }));
 
-const platform: TeamDto = { id: 7, name: "Platform", manager: null, url: "/teams/7" };
+const platform: TeamDto = {
+  id: 7,
+  name: "Platform",
+  manager: null,
+  url: "/teams/7",
+  editPath: "/teams/7/edit",
+};
 const ada: TeamMemberDto = { id: "u1", name: "Ada" };
 const remove = vi.fn();
 const reload = vi.fn();
@@ -30,7 +36,7 @@ const hookReturns = (state: ReturnType<typeof useTeamMembers>["state"]) =>
 
 const clickRemove = () =>
   act(async () => {
-    lastProps(TeamMembersTable).onRemove(ada);
+    lastProps(TeamMembersTable).onRemove?.(ada);
   });
 
 beforeEach(() => {
@@ -145,6 +151,13 @@ describe("TeamMembers", () => {
     render(<TeamMembers team={platform} />);
 
     expect(lastProps(AddTeamMember).memberIds).toEqual([]);
+  });
+
+  it("only lists the members of a team that can't be edited", () => {
+    render(<TeamMembers team={{ ...platform, editPath: undefined }} />);
+
+    expect(lastProps(TeamMembersTable)).toMatchObject({ members: [ada], onRemove: undefined });
+    expect(AddTeamMember).not.toHaveBeenCalled();
   });
 
   it("doesn't offer adding a member while the members load", () => {

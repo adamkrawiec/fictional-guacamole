@@ -14,6 +14,7 @@ const removeErrorMessage = (member: TeamMemberDto, err: unknown) =>
 
 export function TeamMembers({ team }: { team: TeamDto }) {
   const { state, remove, reload } = useTeamMembers(team.id);
+  const canEdit = team.editPath !== undefined;
   const [removingIds, setRemovingIds] = useState<string[]>([]);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
@@ -61,14 +62,16 @@ export function TeamMembers({ team }: { team: TeamDto }) {
           members={state.members}
           teamName={team.name}
           removingIds={removingIds}
-          onRemove={removeMember}
+          onRemove={canEdit ? removeMember : undefined}
         />
       )}
-      <AddTeamMember
-        teamId={team.id}
-        memberIds={state.members.map(({ id }) => id)}
-        onAdded={reload}
-      />
+      {canEdit && (
+        <AddTeamMember
+          teamId={team.id}
+          memberIds={state.members.map(({ id }) => id)}
+          onAdded={reload}
+        />
+      )}
     </>
   );
 }

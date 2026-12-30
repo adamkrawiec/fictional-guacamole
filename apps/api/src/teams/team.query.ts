@@ -8,16 +8,23 @@ const oldestFirst = [
   { id: "asc" },
 ] satisfies Prisma.TeamOrderByWithRelationInput[];
 
-export const teamQuery = () => ({
-  page: async (params: PageParams) => {
-    const [teams, totalCount] = await prisma.$transaction([
-      prisma.team.findMany({
-        orderBy: oldestFirst,
-        include: teamDtoInclude,
-        ...pageArgs(params),
-      }),
-      prisma.team.count(),
-    ]);
-    return { teams, totalCount };
-  },
-});
+export type TeamFilters = { managerId?: string };
+
+export const teamQuery = ({ managerId }: TeamFilters = {}) => {
+  const where: Prisma.TeamWhereInput = managerId === undefined ? {} : { managerId };
+
+  return {
+    page: async (params: PageParams) => {
+      const [teams, totalCount] = await prisma.$transaction([
+        prisma.team.findMany({
+          where,
+          orderBy: oldestFirst,
+          include: teamDtoInclude,
+          ...pageArgs(params),
+        }),
+        prisma.team.count({ where }),
+      ]);
+      return { teams, totalCount };
+    },
+  };
+};

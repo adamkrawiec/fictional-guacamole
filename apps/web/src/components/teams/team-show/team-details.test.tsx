@@ -13,6 +13,7 @@ const platform: TeamDto = {
   name: "Platform",
   manager: { id: "u1", name: "Ada", showPath: "/users/u1" },
   url: "/teams/7",
+  editPath: "/teams/7/edit",
 };
 
 const renderDetails = (team: TeamDto) =>
@@ -52,9 +53,15 @@ describe("TeamDetails", () => {
     expect(screen.queryByTestId("team-details-manager-link")).not.toBeInTheDocument();
   });
 
-  it("passes the team to the edit link", () => {
+  it("passes the edit path and team name to the edit link", () => {
     renderDetails(platform);
 
-    expect(lastProps(EditTeamLink)).toEqual({ team: platform });
+    expect(lastProps(EditTeamLink)).toEqual({ to: "/teams/7/edit", teamName: "Platform" });
+  });
+
+  it("shows no edit link without an edit path", () => {
+    renderDetails({ ...platform, editPath: undefined });
+
+    expect(EditTeamLink).not.toHaveBeenCalled();
   });
 });
