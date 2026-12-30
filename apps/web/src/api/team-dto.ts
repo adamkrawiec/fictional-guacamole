@@ -1,6 +1,7 @@
 export type TeamManagerDto = {
   id: string;
   name: string;
+  showPath?: string;
 };
 
 export type TeamDto = {

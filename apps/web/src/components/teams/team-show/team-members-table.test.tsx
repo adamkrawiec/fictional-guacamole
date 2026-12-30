@@ -1,8 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { TeamMemberDto } from "../../../api/team-dto";
+import { lastProps } from "../../../test/props";
+import { Tooltip } from "../../tooltip/tooltip";
 import { TeamMembersTable } from "./team-members-table";
+
+vi.mock("../../tooltip/tooltip", () => ({
+  Tooltip: vi.fn(({ children }: { children: ReactNode }) => children),
+}));
 
 const ada: TeamMemberDto = { id: "u1", name: "Ada" };
 const nameless: TeamMemberDto = { id: "u2", name: "" };
@@ -37,6 +44,12 @@ describe("TeamMembersTable", () => {
 
     expect(removeButtons()[0]).toHaveAttribute("aria-label", "Remove Ada from Platform");
     expect(removeButtons()[1]).toHaveAttribute("aria-label", "Remove (no name) from Platform");
+  });
+
+  it("explains the remove button in a tooltip", () => {
+    setup();
+
+    expect(lastProps(Tooltip).text).toBe("Unassign from team");
   });
 
   it("emits the member whose remove button is clicked", async () => {

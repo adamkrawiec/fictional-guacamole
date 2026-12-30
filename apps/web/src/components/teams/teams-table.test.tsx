@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import type { TeamDto } from "../../api/team-dto";
+import { lastProps } from "../../test/props";
+import { EditTeamLink } from "./edit-team-link";
 import { TeamsTable } from "./teams-table";
+
+vi.mock("./edit-team-link", () => ({ EditTeamLink: vi.fn(() => null) }));
 
 const platform: TeamDto = {
   id: 1,
@@ -33,13 +37,9 @@ describe("TeamsTable", () => {
     expect(texts("teams-table-manager")).toEqual(["Ada", "—"]);
   });
 
-  it("labels the row actions with the team's name", () => {
+  it("labels the delete button with the team's name", () => {
     setup();
 
-    expect(screen.getAllByTestId("teams-table-edit")[0]).toHaveAttribute(
-      "aria-label",
-      "Edit Platform",
-    );
     expect(screen.getAllByTestId("teams-table-delete")[0]).toHaveAttribute(
       "aria-label",
       "Delete Platform",
@@ -52,10 +52,10 @@ describe("TeamsTable", () => {
     expect(screen.getAllByTestId("teams-table-show-link")[0]).toHaveAttribute("href", "/teams/1");
   });
 
-  it("links edit to the team's edit page", () => {
+  it("passes the row's team to the edit link", () => {
     setup();
 
-    expect(screen.getAllByTestId("teams-table-edit")[0]).toHaveAttribute("href", "/teams/1/edit");
+    expect(lastProps(EditTeamLink)).toEqual({ team: design });
   });
 
   it("emits the team whose delete button is clicked", async () => {

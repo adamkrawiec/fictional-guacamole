@@ -15,7 +15,7 @@ describe("toTeamDto", () => {
     expect(toTeamDto(team)).toEqual({
       id: 7,
       name: "Platform",
-      manager: { id: "u1", name: "Ada" },
+      manager: { id: "u1", name: "Ada", showPath: "/users/u1" },
       url: "/teams/7",
     });
   });

@@ -62,7 +62,7 @@ describe("teams router", () => {
         {
           id: managed.id,
           name: managed.name,
-          manager: { id: manager.id, name: manager.name },
+          manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${managed.id}`,
         },
         { id: unmanaged.id, name: unmanaged.name, manager: null, url: `/teams/${unmanaged.id}` },
@@ -109,7 +109,7 @@ describe("teams router", () => {
         team: {
           id: team.id,
           name: team.name,
-          manager: { id: manager.id, name: manager.name },
+          manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${team.id}`,
         },
       });
@@ -163,7 +163,7 @@ describe("teams router", () => {
         team: {
           id: team.id,
           name,
-          manager: { id: manager.id, name: manager.name },
+          manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${team.id}`,
         },
       });
@@ -246,7 +246,7 @@ describe("teams router", () => {
         team: {
           id: team.id,
           name,
-          manager: { id: manager.id, name: manager.name },
+          manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
           url: `/teams/${team.id}`,
         },
       });
