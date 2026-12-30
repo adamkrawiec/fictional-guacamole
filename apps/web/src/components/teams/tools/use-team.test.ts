@@ -7,7 +7,13 @@ import { useTeam } from "./use-team";
 
 vi.mock("../../../api/teams", () => ({ getTeam: vi.fn() }));
 
-const platform: TeamDto = { id: 1, name: "Platform", manager: null, url: "/teams/1" };
+const platform: TeamDto = {
+  id: 1,
+  name: "Platform",
+  manager: null,
+  url: "/teams/1",
+  availableActions: {},
+};
 
 describe("useTeam", () => {
   it("loads the team with the given id", async () => {
@@ -22,7 +28,7 @@ describe("useTeam", () => {
 
   it.each([
     [new ApiError(401), "Sign in to see this team"],
-    [new ApiError(403), "You don't have access to teams"],
+    [new ApiError(403), "You don't have access to this team"],
     [new ApiError(404), "Team not found"],
     [new ApiError(500), "API responded with 500"],
     [new TypeError("Failed to fetch"), "Failed to fetch"],

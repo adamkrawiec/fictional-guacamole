@@ -13,6 +13,7 @@ const platform: TeamDto = {
   name: "Platform",
   manager: { id: "u1", name: "Ada", showPath: "/users/u1" },
   url: "/teams/7",
+  availableActions: {},
 };
 
 const renderDetails = (team: TeamDto) =>

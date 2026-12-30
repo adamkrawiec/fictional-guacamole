@@ -14,14 +14,21 @@ const platform: TeamDto = {
   name: "Platform",
   manager: { id: "u1", name: "Ada" },
   url: "/teams/1",
+  availableActions: { destroyPath: "/api/teams/1" },
 };
-const design: TeamDto = { id: 2, name: "Design", manager: null, url: "/teams/2" };
+const design: TeamDto = {
+  id: 2,
+  name: "Design",
+  manager: null,
+  url: "/teams/2",
+  availableActions: { destroyPath: "/api/teams/2" },
+};
 
-function setup(deletingId: number | null = null) {
+function setup(deletingId: number | null = null, teams = [platform, design]) {
   const onDelete = vi.fn();
   render(
     <MemoryRouter>
-      <TeamsTable teams={[platform, design]} deletingId={deletingId} onDelete={onDelete} />
+      <TeamsTable teams={teams} deletingId={deletingId} onDelete={onDelete} />
     </MemoryRouter>,
   );
   return { onDelete };
@@ -44,6 +51,12 @@ describe("TeamsTable", () => {
       "aria-label",
       "Delete Platform",
     );
+  });
+
+  it("offers no delete button for a team that may not be deleted", () => {
+    setup(null, [{ ...platform, availableActions: {} }]);
+
+    expect(screen.queryByTestId("teams-table-delete")).not.toBeInTheDocument();
   });
 
   it("links each team's name to its page", () => {

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { type TeamFormValues, updateTeam } from "../../api/teams";
+import { ErrorAlert } from "../alert/error-alert";
 import { saveErrorMessage } from "./save-error-message";
 import { TeamForm } from "./team-form";
 import { TeamLoadStatus } from "./team-show/team-load-status";
@@ -29,6 +30,10 @@ export function EditTeam({ id }: { id: string }) {
   }
 
   const { team } = state;
+
+  if (!team.availableActions.editPath) {
+    return <ErrorAlert>You don't have access to edit this team</ErrorAlert>;
+  }
 
   return (
     <TeamForm

@@ -36,6 +36,7 @@ describe("NewTeam", () => {
       name: "Platform",
       manager: { id: "u1", name: "Ada" },
       url: "/teams/1",
+      availableActions: {},
     });
     render(<NewTeam />);
 

@@ -9,6 +9,7 @@ const run = Date.now();
 const prefix = `team-member-router-${run}`;
 const adminEmail = `${prefix}-admin@example.com`;
 const memberEmail = `${prefix}-member@example.com`;
+const managerEmail = `${prefix}-manager@example.com`;
 const password = "correct-horse-battery";
 const userIds = { zoe: `${prefix}-zoe`, ada: `${prefix}-ada`, bea: `${prefix}-bea` };
 
@@ -22,13 +23,18 @@ async function signedInAgent(email: string, role: "user" | "admin") {
 }
 
 let teamCount = 0;
-const createTeam = (memberIds: string[] = []) =>
+const createTeam = (memberIds: string[] = [], managerId: string | null = null) =>
   prisma.team.create({
     data: {
       name: `${prefix}-${++teamCount}`,
+      managerId,
       members: { create: memberIds.map((userId) => ({ userId })) },
     },
   });
+const createManagedTeam = async (memberIds: string[] = []) => {
+  const { id } = await prisma.user.findUniqueOrThrow({ where: { email: managerEmail } });
+  return createTeam(memberIds, id);
+};
 const memberIdsOf = async (teamId: number) =>
   (await prisma.teamMember.findMany({ where: { teamId }, orderBy: { userId: "asc" } })).map(
     ({ userId }) => userId,
@@ -38,9 +44,12 @@ describe("team members router", () => {
   let admin: ReturnType<typeof request.agent>;
   let member: ReturnType<typeof request.agent>;
 
+  let manager: ReturnType<typeof request.agent>;
+
   beforeAll(async () => {
     admin = await signedInAgent(adminEmail, "admin");
     member = await signedInAgent(memberEmail, "user");
+    manager = await signedInAgent(managerEmail, "user");
     await prisma.user.createMany({
       data: [
         { id: userIds.zoe, name: "Zoe", email: `${userIds.zoe}@example.com` },
@@ -53,7 +62,12 @@ describe("team members router", () => {
   afterAll(async () => {
     await prisma.team.deleteMany({ where: { name: { startsWith: prefix } } });
     await prisma.user.deleteMany({
-      where: { OR: [{ email: { in: [adminEmail, memberEmail] } }, { id: { startsWith: prefix } }] },
+      where: {
+        OR: [
+          { email: { in: [adminEmail, memberEmail, managerEmail] } },
+          { id: { startsWith: prefix } },
+        ],
+      },
     });
   });
 
@@ -64,8 +78,16 @@ describe("team members router", () => {
       await request(app).get(`/api/teams/${team.id}/members`).expect(401);
     });
 
-    it("answers 403 to a non-admin", async () => {
-      const team = await createTeam([userIds.ada]);
+    it("returns the members to the team's manager", async () => {
+      const team = await createManagedTeam([userIds.ada]);
+
+      const res = await manager.get(`/api/teams/${team.id}/members`).expect(200);
+
+      expect(res.body).toEqual({ members: [{ id: userIds.ada, name: "Ada" }] });
+    });
+
+    it("answers 403 to a user who doesn't manage the team", async () => {
+      const team = await createManagedTeam([userIds.ada]);
 
       await member.get(`/api/teams/${team.id}/members`).expect(403);
     });
@@ -107,6 +129,14 @@ describe("team members router", () => {
         .post(`/api/teams/${team.id}/members`)
         .send({ userId: userIds.ada })
         .expect(401);
+
+      expect(await memberIdsOf(team.id)).toEqual([]);
+    });
+
+    it("answers 403 to the team's manager and adds nothing", async () => {
+      const team = await createManagedTeam();
+
+      await manager.post(`/api/teams/${team.id}/members`).send({ userId: userIds.ada }).expect(403);
 
       expect(await memberIdsOf(team.id)).toEqual([]);
     });
@@ -189,6 +219,14 @@ describe("team members router", () => {
       const team = await createTeam([userIds.ada]);
 
       await request(app).delete(`/api/teams/${team.id}/members/${userIds.ada}`).expect(401);
+
+      expect(await memberIdsOf(team.id)).toEqual([userIds.ada]);
+    });
+
+    it("answers 403 to the team's manager and keeps the member", async () => {
+      const team = await createManagedTeam([userIds.ada]);
+
+      await manager.delete(`/api/teams/${team.id}/members/${userIds.ada}`).expect(403);
 
       expect(await memberIdsOf(team.id)).toEqual([userIds.ada]);
     });

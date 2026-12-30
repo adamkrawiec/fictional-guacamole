@@ -20,7 +20,14 @@ vi.mock("../../alert/error-alert", () => ({
   ),
 }));
 
-const platform: TeamDto = { id: 7, name: "Platform", manager: null, url: "/teams/7" };
+const platform: TeamDto = {
+  id: 7,
+  name: "Platform",
+  manager: null,
+  url: "/teams/7",
+  availableActions: { editPath: "/teams/7/edit" },
+};
+const readOnly: TeamDto = { ...platform, availableActions: {} };
 const ada: TeamMemberDto = { id: "u1", name: "Ada" };
 const remove = vi.fn();
 const reload = vi.fn();
@@ -30,7 +37,7 @@ const hookReturns = (state: ReturnType<typeof useTeamMembers>["state"]) =>
 
 const clickRemove = () =>
   act(async () => {
-    lastProps(TeamMembersTable).onRemove(ada);
+    lastProps(TeamMembersTable).onRemove?.(ada);
   });
 
 beforeEach(() => {
@@ -145,6 +152,13 @@ describe("TeamMembers", () => {
     render(<TeamMembers team={platform} />);
 
     expect(lastProps(AddTeamMember).memberIds).toEqual([]);
+  });
+
+  it("offers no member changes for a team the user may not edit", () => {
+    render(<TeamMembers team={readOnly} />);
+
+    expect(lastProps(TeamMembersTable).onRemove).toBeUndefined();
+    expect(AddTeamMember).not.toHaveBeenCalled();
   });
 
   it("doesn't offer adding a member while the members load", () => {

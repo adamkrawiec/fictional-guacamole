@@ -10,7 +10,7 @@ export type TeamState =
 
 const errorMessages: Record<number, string> = {
   401: "Sign in to see this team",
-  403: "You don't have access to teams",
+  403: "You don't have access to this team",
   404: "Team not found",
 };
 

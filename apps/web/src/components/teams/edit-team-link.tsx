@@ -3,11 +3,14 @@ import { Link } from "react-router";
 import type { TeamDto } from "../../api/team-dto";
 
 export function EditTeamLink({ team }: { team: TeamDto }) {
+  const { editPath } = team.availableActions;
+  if (!editPath) return null;
+
   const label = `Edit ${team.name}`;
 
   return (
     <Link
-      to={`${team.url}/edit`}
+      to={editPath}
       data-testid="edit-team-link"
       aria-label={label}
       title={label}

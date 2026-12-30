@@ -31,6 +31,8 @@ export function TeamMembers({ team }: { team: TeamDto }) {
     }
   }
 
+  const canEdit = team.availableActions.editPath !== undefined;
+
   if (state.status === "loading") {
     return (
       <p
@@ -61,14 +63,16 @@ export function TeamMembers({ team }: { team: TeamDto }) {
           members={state.members}
           teamName={team.name}
           removingIds={removingIds}
-          onRemove={removeMember}
+          onRemove={canEdit ? removeMember : undefined}
         />
       )}
-      <AddTeamMember
-        teamId={team.id}
-        memberIds={state.members.map(({ id }) => id)}
-        onAdded={reload}
-      />
+      {canEdit && (
+        <AddTeamMember
+          teamId={team.id}
+          memberIds={state.members.map(({ id }) => id)}
+          onAdded={reload}
+        />
+      )}
     </>
   );
 }

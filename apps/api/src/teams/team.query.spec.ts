@@ -1,7 +1,8 @@
 import "../env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { AuthSession } from "../auth/auth.middleware";
 import { prisma } from "../db/prisma";
-import { teamQuery } from "./team.query";
+import { teamQuery, visibleTeamFilters } from "./team.query";
 
 const run = Date.now();
 const prefix = `team-query-${run}`;
@@ -43,9 +44,33 @@ describe("teamQuery", () => {
     expect(totalCount).toBeGreaterThanOrEqual(3);
   });
 
+  it("returns and counts only the manager's teams", async () => {
+    const { teams, totalCount } = await teamQuery({ managerId }).page({ page: 1, pageSize: 10 });
+
+    expect(names(teams)).toEqual([`${prefix}-first`]);
+    expect(totalCount).toBe(1);
+  });
+
+  it("tells whether any team matches", async () => {
+    expect(await teamQuery({ managerId }).any()).toBe(true);
+    expect(await teamQuery({ managerId: `${prefix}-nobody` }).any()).toBe(false);
+  });
+
   it("includes only the manager's id and name, or null without a manager", async () => {
     const { teams } = await teamQuery().page({ page: 1, pageSize: 2 });
 
     expect(teams.map(({ manager }) => manager)).toEqual([{ id: managerId, name: "Manager" }, null]);
+  });
+});
+
+describe("visibleTeamFilters", () => {
+  const viewer = (role: "user" | "admin") => ({ id: "viewer-1", role }) as AuthSession["user"];
+
+  it("does not filter teams for an admin", async () => {
+    expect(await visibleTeamFilters(viewer("admin"))).toEqual({});
+  });
+
+  it("limits a user to the teams they manage", async () => {
+    expect(await visibleTeamFilters(viewer("user"))).toEqual({ managerId: "viewer-1" });
   });
 });

@@ -18,7 +18,13 @@ vi.mock("../alert/error-alert", () => ({
   ),
 }));
 
-const platform: TeamDto = { id: 1, name: "Platform", manager: null, url: "/teams/1" };
+const platform: TeamDto = {
+  id: 1,
+  name: "Platform",
+  manager: null,
+  url: "/teams/1",
+  availableActions: {},
+};
 
 const pageOf = (teams: TeamDto[], pageCount = 1) => ({
   teams,
