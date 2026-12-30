@@ -1,5 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { act, render } from "@testing-library/react";
 import { useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
@@ -8,17 +7,14 @@ import { updateTeam } from "../../api/teams";
 import { lastProps } from "../../test/props";
 import { EditTeam } from "./edit-team";
 import { TeamForm } from "./team-form";
-import { useTeam } from "./use-team";
+import { TeamLoadStatus } from "./team-show/team-load-status";
+import { useTeam } from "./tools/use-team";
 
 vi.mock("react-router", () => ({ useNavigate: vi.fn() }));
 vi.mock("../../api/teams", () => ({ updateTeam: vi.fn() }));
-vi.mock("./use-team", () => ({ useTeam: vi.fn() }));
+vi.mock("./tools/use-team", () => ({ useTeam: vi.fn() }));
 vi.mock("./team-form", () => ({ TeamForm: vi.fn(() => null) }));
-vi.mock("../alert/error-alert", () => ({
-  ErrorAlert: ({ children }: { children: ReactNode }) => (
-    <div data-testid="error-alert">{children}</div>
-  ),
-}));
+vi.mock("./team-show/team-load-status", () => ({ TeamLoadStatus: vi.fn(() => null) }));
 
 const platform: TeamDto = {
   id: 7,
@@ -40,22 +36,16 @@ beforeEach(() => {
 });
 
 describe("EditTeam", () => {
-  it("shows the loading state, with no form", () => {
-    vi.mocked(useTeam).mockReturnValue({ status: "loading" });
+  it.each([
+    [{ status: "loading" } as const],
+    [{ status: "error", error: "Team not found" } as const],
+  ])("leaves the %o state to TeamLoadStatus, with no form", (state) => {
+    vi.mocked(useTeam).mockReturnValue(state);
 
     render(<EditTeam id="7" />);
 
     expect(useTeam).toHaveBeenCalledWith("7");
-    expect(screen.getByTestId("edit-team-loading")).toBeInTheDocument();
-    expect(TeamForm).not.toHaveBeenCalled();
-  });
-
-  it("shows why loading failed, with no form", () => {
-    vi.mocked(useTeam).mockReturnValue({ status: "error", error: "Team not found" });
-
-    render(<EditTeam id="7" />);
-
-    expect(screen.getByTestId("error-alert")).toHaveTextContent("Team not found");
+    expect(lastProps(TeamLoadStatus)).toEqual({ state });
     expect(TeamForm).not.toHaveBeenCalled();
   });
 

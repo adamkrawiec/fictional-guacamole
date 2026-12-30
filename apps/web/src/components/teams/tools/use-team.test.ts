@@ -1,11 +1,11 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ApiError } from "../../api/client";
-import type { TeamDto } from "../../api/team-dto";
-import { getTeam } from "../../api/teams";
+import { ApiError } from "../../../api/client";
+import type { TeamDto } from "../../../api/team-dto";
+import { getTeam } from "../../../api/teams";
 import { useTeam } from "./use-team";
 
-vi.mock("../../api/teams", () => ({ getTeam: vi.fn() }));
+vi.mock("../../../api/teams", () => ({ getTeam: vi.fn() }));
 
 const platform: TeamDto = { id: 1, name: "Platform", manager: null, url: "/teams/1" };
 

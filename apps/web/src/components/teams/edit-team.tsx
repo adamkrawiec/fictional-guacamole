@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { type TeamFormValues, updateTeam } from "../../api/teams";
-import { ErrorAlert } from "../alert/error-alert";
 import { saveErrorMessage } from "./save-error-message";
 import { TeamForm } from "./team-form";
-import { useTeam } from "./use-team";
+import { TeamLoadStatus } from "./team-show/team-load-status";
+import { useTeam } from "./tools/use-team";
 
 type SaveState = { status: "idle" } | { status: "saving" } | { status: "error"; error: string };
 
@@ -24,19 +24,8 @@ export function EditTeam({ id }: { id: string }) {
     navigate("/teams");
   }
 
-  if (state.status === "loading") {
-    return (
-      <p
-        data-testid="edit-team-loading"
-        className="animate-pulse text-slate-500 dark:text-slate-400"
-      >
-        Loading team…
-      </p>
-    );
-  }
-
-  if (state.status === "error") {
-    return <ErrorAlert>{state.error}</ErrorAlert>;
+  if (state.status !== "success") {
+    return <TeamLoadStatus state={state} />;
   }
 
   const { team } = state;

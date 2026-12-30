@@ -46,6 +46,12 @@ describe("TeamsTable", () => {
     );
   });
 
+  it("links each team's name to its page", () => {
+    setup();
+
+    expect(screen.getAllByTestId("teams-table-show-link")[0]).toHaveAttribute("href", "/teams/1");
+  });
+
   it("links edit to the team's edit page", () => {
     setup();
 

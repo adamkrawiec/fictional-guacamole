@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ApiError } from "../../api/client";
-import type { TeamDto } from "../../api/team-dto";
-import { getTeam } from "../../api/teams";
+import { ApiError } from "../../../api/client";
+import type { TeamDto } from "../../../api/team-dto";
+import { getTeam } from "../../../api/teams";
 
 export type TeamState =
   | { status: "loading" }
@@ -14,7 +14,7 @@ const errorMessages: Record<number, string> = {
   404: "Team not found",
 };
 
-const loadErrorMessage = (err: unknown) => {
+export const loadErrorMessage = (err: unknown) => {
   if (err instanceof ApiError) return errorMessages[err.status] ?? err.message;
   return err instanceof Error ? err.message : "Unknown error";
 };

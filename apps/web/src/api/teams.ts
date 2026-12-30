@@ -1,5 +1,5 @@
 import { request } from "./client";
-import type { TeamDto } from "./team-dto";
+import type { TeamDto, TeamMemberDto } from "./team-dto";
 
 export type TeamsPage = {
   teams: TeamDto[];
@@ -25,4 +25,11 @@ export const updateTeam = async (id: number, values: TeamFormValues) =>
 
 export const deleteTeam = async (id: number) => {
   await request(`/api/teams/${id}`, { method: "DELETE" });
+};
+
+export const listTeamMembers = async (teamId: number, signal?: AbortSignal) =>
+  (await request<{ members: TeamMemberDto[] }>(`/api/teams/${teamId}/members`, { signal })).members;
+
+export const removeTeamMember = async (teamId: number, userId: string) => {
+  await request(`/api/teams/${teamId}/members/${encodeURIComponent(userId)}`, { method: "DELETE" });
 };
