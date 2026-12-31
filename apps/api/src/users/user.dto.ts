@@ -1,9 +1,10 @@
 import type { AuthSession } from "../auth/auth.middleware";
 import type { User } from "../generated/prisma/client";
+import { type DisplayRole, displayRole } from "./display-role";
 import { userPolicy } from "./user.policy";
 
-// What the users API returns for a user. Only these fields: role, ban details, verification
-// status and timestamps stay on the server.
+// What the users API returns for a user. Only these fields: the raw role, ban details,
+// verification status and timestamps stay on the server.
 export type UserDto = {
   id: string;
   name: string;
@@ -15,10 +16,14 @@ export type UserDto = {
   // The API endpoint to send DELETE to, present only if the viewer may delete this user
   // (user.policy.ts destroy, and never their own account: the API refuses that).
   deletePath?: string;
+  displayRole?: DisplayRole;
 };
 
 type Viewer = AuthSession["user"];
-type UserFields = Pick<User, "id" | "name" | "email"> & { role: string | null | undefined };
+type UserFields = Pick<User, "id" | "name" | "email"> & {
+  role: string | null | undefined;
+  manager?: boolean;
+};
 
 export const userShowPath = (id: string) => `/users/${encodeURIComponent(id)}`;
 export const userEditPath = (id: string) => `${userShowPath(id)}/edit`;
@@ -39,4 +44,9 @@ export async function toUserDto(user: UserFields, viewer: Viewer): Promise<UserD
 }
 
 export const toUserDtos = (users: UserFields[], viewer: Viewer) =>
-  Promise.all(users.map((user) => toUserDto(user, viewer)));
+  Promise.all(
+    users.map(async (user) => ({
+      ...(await toUserDto(user, viewer)),
+      displayRole: displayRole(user),
+    })),
+  );

@@ -45,8 +45,8 @@ describe("teamMemberQuery", () => {
     const members = await teamMemberQuery(teamId).all();
 
     expect(members.map(({ user }) => user)).toEqual([
-      { id: userIds.ada, name: "Ada" },
-      { id: userIds.zoe, name: "Zoe" },
+      { id: userIds.ada, name: "Ada", role: "user", manager: false },
+      { id: userIds.zoe, name: "Zoe", role: "user", manager: false },
     ]);
   });
 

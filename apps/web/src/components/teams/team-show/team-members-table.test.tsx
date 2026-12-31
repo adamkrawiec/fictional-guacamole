@@ -5,8 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { TeamMemberDto } from "../../../api/team-dto";
 import { lastProps } from "../../../test/props";
 import { Tooltip } from "../../tooltip/tooltip";
+import { UserCell } from "../../users/user-cell";
 import { TeamMembersTable } from "./team-members-table";
 
+vi.mock("../../users/user-cell", () => ({ UserCell: vi.fn(() => null) }));
 vi.mock("../../tooltip/tooltip", () => ({
   Tooltip: vi.fn(({ children }: { children: ReactNode }) => children),
 }));
@@ -30,13 +32,10 @@ function setup(removingIds: string[] = []) {
 const removeButtons = () => screen.getAllByTestId("team-members-table-remove");
 
 describe("TeamMembersTable", () => {
-  it("shows each member's name in order, with (no name) for an empty name", () => {
+  it("passes each member in order to the user cell", () => {
     setup();
 
-    expect(screen.getAllByTestId("team-members-table-name").map((el) => el.textContent)).toEqual([
-      "Ada",
-      "(no name)",
-    ]);
+    expect(vi.mocked(UserCell).mock.calls.map(([props]) => props.user)).toEqual([ada, nameless]);
   });
 
   it("labels the remove buttons with the member and the team", () => {

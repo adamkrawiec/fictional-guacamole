@@ -1,7 +1,8 @@
 import { LogOut } from "lucide-react";
 import type { TeamMemberDto } from "../../../api/team-dto";
 import { Tooltip } from "../../tooltip/tooltip";
-import { displayName } from "../tools/display-name";
+import { displayName } from "../../users/display-name";
+import { UserCell } from "../../users/user-cell";
 
 type Props = {
   members: TeamMemberDto[];
@@ -52,8 +53,8 @@ function TeamMemberRow({ member, teamName, removing, onRemove }: RowProps) {
 
   return (
     <tr data-testid="team-members-table-row">
-      <td className="py-2 pr-4 font-medium" data-testid="team-members-table-name">
-        {displayName(member)}
+      <td className="py-2 pr-4" data-testid="team-members-table-name">
+        <UserCell user={member} />
       </td>
       {onRemove && (
         <td className="py-2 text-right whitespace-nowrap">

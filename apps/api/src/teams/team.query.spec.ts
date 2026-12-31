@@ -59,7 +59,10 @@ describe("teamQuery", () => {
   it("includes only the manager's id and name, or null without a manager", async () => {
     const { teams } = await teamQuery().page({ page: 1, pageSize: 2 });
 
-    expect(teams.map(({ manager }) => manager)).toEqual([{ id: managerId, name: "Manager" }, null]);
+    expect(teams.map(({ manager }) => manager)).toEqual([
+      { id: managerId, name: "Manager", role: "user" },
+      null,
+    ]);
   });
 });
 

@@ -1,7 +1,11 @@
+import type { DisplayRole } from "./user-dto";
+
 export type TeamManagerDto = {
   id: string;
   name: string;
+  avatarUrl?: string | null;
   showPath?: string;
+  displayRole?: DisplayRole;
 };
 
 export type TeamAvailableActions = {
@@ -20,4 +24,7 @@ export type TeamDto = {
 export type TeamMemberDto = {
   id: string;
   name: string;
+  avatarUrl?: string | null;
+  showPath?: string;
+  displayRole?: DisplayRole;
 };

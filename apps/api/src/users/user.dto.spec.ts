@@ -76,3 +76,14 @@ describe("userShowPath / userEditPath / userDeletePath", () => {
     expect(userDeletePath("a/b c")).toBe("/api/users/a%2Fb%20c");
   });
 });
+
+describe("toUserDtos role labels", () => {
+  it("labels admins and managers, and leaves regular users without one", async () => {
+    const dtos = await toUserDtos(
+      [user("u1", "Ada", "admin"), { ...user("u2"), manager: true }, user("u3")],
+      admin,
+    );
+
+    expect(dtos.map(({ displayRole }) => displayRole)).toEqual(["admin", "manager", undefined]);
+  });
+});

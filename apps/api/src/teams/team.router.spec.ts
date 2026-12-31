@@ -78,7 +78,12 @@ describe("teams router", () => {
         {
           id: managed.id,
           name: managed.name,
-          manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
+          manager: {
+            id: manager.id,
+            name: manager.name,
+            showPath: `/users/${manager.id}`,
+            displayRole: "manager",
+          },
           url: `/teams/${managed.id}`,
           availableActions: adminActions(managed.id),
         },
@@ -179,7 +184,12 @@ describe("teams router", () => {
         team: {
           id: team.id,
           name: team.name,
-          manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
+          manager: {
+            id: manager.id,
+            name: manager.name,
+            showPath: `/users/${manager.id}`,
+            displayRole: "manager",
+          },
           url: `/teams/${team.id}`,
           availableActions: adminActions(team.id),
         },
@@ -240,7 +250,12 @@ describe("teams router", () => {
         team: {
           id: team.id,
           name,
-          manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
+          manager: {
+            id: manager.id,
+            name: manager.name,
+            showPath: `/users/${manager.id}`,
+            displayRole: "manager",
+          },
           url: `/teams/${team.id}`,
           availableActions: adminActions(team.id),
         },
@@ -324,7 +339,12 @@ describe("teams router", () => {
         team: {
           id: team.id,
           name,
-          manager: { id: manager.id, name: manager.name, showPath: `/users/${manager.id}` },
+          manager: {
+            id: manager.id,
+            name: manager.name,
+            showPath: `/users/${manager.id}`,
+            displayRole: "manager",
+          },
           url: `/teams/${team.id}`,
           availableActions: adminActions(team.id),
         },

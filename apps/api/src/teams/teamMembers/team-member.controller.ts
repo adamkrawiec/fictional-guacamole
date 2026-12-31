@@ -9,7 +9,7 @@ import type { AddTeamMemberBody } from "./team-member.schemas";
 export const index = async (_req: Request, res: Response) => {
   const members = await teamMemberQuery(res.locals.team.id).all();
 
-  res.json({ members: toTeamMemberDtos(members) });
+  res.json({ members: await toTeamMemberDtos(members, res.locals.user) });
 };
 
 export const create = async (
@@ -24,7 +24,7 @@ export const create = async (
       : badRequest(res, "User not found");
   }
 
-  res.status(201).json({ member: toTeamMemberDto(result.member) });
+  res.status(201).json({ member: await toTeamMemberDto(result.member, res.locals.user) });
 };
 
 export const destroy = async (req: Request<{ id: string; userId: string }>, res: Response) => {

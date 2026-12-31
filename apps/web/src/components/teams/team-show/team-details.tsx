@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { TeamDto, TeamManagerDto } from "../../../api/team-dto";
+import { displayName } from "../../users/display-name";
 import { EditTeamLink } from "../edit-team-link";
-import { displayName } from "../tools/display-name";
 
 export function TeamDetails({ team }: { team: TeamDto }) {
   return (

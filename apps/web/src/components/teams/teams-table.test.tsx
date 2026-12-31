@@ -2,11 +2,15 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import type { TeamDto } from "../../api/team-dto";
+import type { TeamDto, TeamManagerDto } from "../../api/team-dto";
 import { lastProps } from "../../test/props";
+import { UserCell } from "../users/user-cell";
 import { EditTeamLink } from "./edit-team-link";
 import { TeamsTable } from "./teams-table";
 
+vi.mock("../users/user-cell", () => ({
+  UserCell: vi.fn(({ user }: { user: TeamManagerDto }) => user.name),
+}));
 vi.mock("./edit-team-link", () => ({ EditTeamLink: vi.fn(() => null) }));
 
 const platform: TeamDto = {
@@ -42,6 +46,12 @@ describe("TeamsTable", () => {
 
     expect(texts("teams-table-title")).toEqual(["Platform", "Design"]);
     expect(texts("teams-table-manager")).toEqual(["Ada", "—"]);
+  });
+
+  it("passes the manager to the user cell", () => {
+    setup();
+
+    expect(lastProps(UserCell)).toEqual({ user: platform.manager });
   });
 
   it("labels the delete button with the team's name", () => {
