@@ -54,6 +54,9 @@ jobs:
         with:
           path: apps/api/reports/stryker-incremental.json
           key: ${{ env.BASELINE_KEY }}
+      - name: Write the job summary
+        if: ${{ !cancelled() && steps.stryker.outcome != 'skipped' }}
+        run: node apps/api/scripts/mutation-summary.mjs apps/api/reports/mutation/mutation.json >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
         if: ${{ !cancelled() && steps.stryker.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4
