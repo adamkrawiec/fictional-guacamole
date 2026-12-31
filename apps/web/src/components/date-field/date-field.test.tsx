@@ -35,6 +35,15 @@ describe("DateField", () => {
     expect(showPicker).toHaveBeenCalledOnce();
   });
 
+  it("opens the calendar when the label is clicked", async () => {
+    const input = renderField();
+
+    await userEvent.click(screen.getByTestId("date-field-label"));
+
+    expect(showPicker).toHaveBeenCalledOnce();
+    expect(input).toHaveFocus();
+  });
+
   it("leaves the calendar closed when the field is reached with the keyboard", async () => {
     const input = renderField();
 
