@@ -18,6 +18,7 @@ Run the checks from `.github/workflows/test.yml`, only for the apps you touched:
 - `apps/web`:
   - `pnpm --filter @guacamole/web test`
   - `pnpm --filter @guacamole/web build` (runs the typecheck first)
+- `apps/web` with a new page or user-facing feature: check a Playwright scenario for it was added (see `frontend-work`), then run the e2e suite as `apps/e2e/README.md` describes (`pnpm --filter @guacamole/e2e e2e`). A missing scenario is a failure, not a skip.
 
 ## 2. Failures
 
