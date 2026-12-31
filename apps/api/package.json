@@ -15,6 +15,8 @@
     "set-role": "node dist/scripts/set-role.js",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:mutation": "stryker run",
+    "test:mutation:full": "stryker run --force",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
@@ -43,6 +45,8 @@
     "prisma": "7.10.1"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.3.0",
+    "@stryker-mutator/vitest-runner": "10.3.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",

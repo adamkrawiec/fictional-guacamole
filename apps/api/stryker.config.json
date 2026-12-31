@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.mutation.config.ts"
+  },
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": [
+    "src/**/*.dto.ts",
+    "src/**/*.policy.ts",
+    "src/**/*.schemas.ts",
+    "src/**/*.schedule.ts",
+    "src/emails/templates/{todos,users}/*-email.ts",
+    "src/emails/templates/{index,load-email-template}.ts",
+    "src/emails/{email-job,handle-email-job}.ts",
+    "src/emails/todos/{todo-due-tomorrow,todo-starts}.mailer.ts",
+    "src/app.ts",
+    "src/auth/auth.middleware.ts",
+    "src/db/like-pattern.ts",
+    "src/helpers/time/start-of-day.ts",
+    "src/http/{pagination,request-logger,responses}.ts",
+    "src/mailer/mailer.ts",
+    "src/scheduler/{cron-schedule,run-scheduler,schedules}.ts",
+    "src/scripts/seed-perf-guard.ts",
+    "src/test/test-database.ts",
+    "src/validation/validate-body.ts",
+    "src/worker/sqs-worker.ts"
+  ],
+  "ignorePatterns": ["/.agents", "/.claude", "/.windsurf", "/dist", "/.env"],
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "incremental": true,
+  "thresholds": {
+    "break": null
+  }
+}
