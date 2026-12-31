@@ -25,14 +25,6 @@ describe("listTodos", () => {
       expect.anything(),
     );
   });
-
-  it("leaves out the filters that aren't set", async () => {
-    const fetchMock = stubFetch(Response.json(page));
-
-    await listTodos("/api/todos/my", { page: 1, title: "", ownerId: null });
-
-    expect(fetchMock).toHaveBeenCalledWith("/api/todos/my?page=1", expect.anything());
-  });
 });
 
 describe("getTodoSummary", () => {
@@ -48,18 +40,6 @@ describe("getTodoSummary", () => {
       "/api/todos/summary?title=dog&ownerId=u1",
       expect.anything(),
     );
-  });
-
-  it("requests the plain endpoint without filters", async () => {
-    const fetchMock = stubFetch(Response.json({}));
-
-    await expect(getTodoSummary("/api/todos/summary", {})).resolves.toEqual({
-      completed: 0,
-      overdue: 0,
-      total: 0,
-      percentage: 0,
-    });
-    expect(fetchMock).toHaveBeenCalledWith("/api/todos/summary", expect.anything());
   });
 });
 

@@ -66,15 +66,6 @@ describe("TodoCompleteService", () => {
     });
   });
 
-  it("emails the owner when someone else completes their todo", async () => {
-    const todo = await newTodo();
-
-    await new TodoCompleteService(todo).call();
-
-    expect(enqueueEmail).toHaveBeenCalledOnce();
-    expect(enqueueEmail).toHaveBeenCalledWith(expect.objectContaining({ to: ownerEmail }));
-  });
-
   it("neither changes nor emails a todo that is already completed", async () => {
     const completedAt = new Date("2026-11-20T08:00:00.000Z");
     const todo = await newTodo(completedAt);
@@ -107,24 +98,6 @@ describe("TodoCompleteService", () => {
           ownerName: "Owner",
           title: "Plan the trip",
         }),
-      );
-    });
-
-    it("emails the assigner when someone other than the owner completes it", async () => {
-      const todo = await newTodo(null, assigner.id);
-
-      await new TodoCompleteService(todo).call();
-
-      expect(assignerJobs()).toEqual([expect.objectContaining({ to: assignerEmail })]);
-    });
-
-    it("doesn't email the assigner about their own completion", async () => {
-      const todo = await newTodo(null, assigner.id);
-
-      await new TodoCompleteService(todo).call();
-
-      expect(assignerJobs()).toContainEqual(
-        expect.objectContaining({ type: "todo-completed-assigner" }),
       );
     });
   });

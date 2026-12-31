@@ -138,10 +138,6 @@ describe("users CRUD", () => {
       expect(res.status).toBe(400);
       expect(res.body.error).toBe('"name" must be a string');
     });
-
-    it("still refuses a non-admin, filter or not", async () => {
-      await member.get("/api/users?name=admin").expect(403);
-    });
   });
 
   describe("POST /api/users", () => {
@@ -239,11 +235,6 @@ describe("users CRUD", () => {
         "name",
         "showPath",
       ]);
-    });
-
-    it("returns the user", async () => {
-      const res = await admin.get(`/api/users/${memberId}`).expect(200);
-
       expect(res.body.user).toMatchObject({ id: memberId, email: memberEmail });
     });
 

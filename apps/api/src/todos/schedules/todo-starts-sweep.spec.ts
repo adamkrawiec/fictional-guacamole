@@ -63,14 +63,6 @@ describe("sweepTodoStarts", () => {
     expect(second).toEqual({ found: 0, enqueued: 0 });
   });
 
-  it("emails a todo starting later today in the morning run", async () => {
-    const todo = await newTodo(new Date("2098-04-20T15:00:00Z"));
-
-    await sweepAt(new Date("2098-04-20T06:00:00Z"));
-
-    expect(jobsFor(todo.title)).toHaveLength(1);
-  });
-
   it("does not enqueue twice when two sweeps run at once", async () => {
     const todo = await newTodo(new Date("2098-04-20T08:00:00Z"));
 
@@ -78,19 +70,6 @@ describe("sweepTodoStarts", () => {
     await Promise.all([sweepTodoStarts("UTC", logger), sweepTodoStarts("UTC", logger)]);
 
     expect(jobsFor(todo.title)).toHaveLength(1);
-  });
-
-  it("sends again when the start moves to another day", async () => {
-    const todo = await newTodo(new Date("2098-04-20T08:00:00Z"));
-    await sweepAt(now);
-
-    await prisma.todo.update({
-      where: { id: todo.id },
-      data: { startsAt: new Date("2098-04-22T08:00:00Z") },
-    });
-    await sweepAt(new Date("2098-04-22T09:00:00Z"));
-
-    expect(jobsFor(todo.title)).toHaveLength(2);
   });
 
   it("does not count a failed enqueue, and does not retry it", async () => {

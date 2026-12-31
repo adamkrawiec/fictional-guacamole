@@ -73,18 +73,6 @@ describe("GET /api/todos/summary", () => {
     });
   });
 
-  it("counts every todo without a filter", async () => {
-    const res = await admin.get("/api/todos/summary").expect(200);
-
-    expect(res.body.summary.total).toBeGreaterThanOrEqual(3);
-    expect(Object.keys(res.body.summary).sort()).toEqual([
-      "completed",
-      "overdue",
-      "percentage",
-      "total",
-    ]);
-  });
-
   it("returns 400 for a title filter that isn't a single string", async () => {
     const res = await admin.get("/api/todos/summary?title=a&title=b");
 

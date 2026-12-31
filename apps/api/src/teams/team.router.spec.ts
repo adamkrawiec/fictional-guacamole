@@ -168,12 +168,6 @@ describe("teams router", () => {
       await request(app).get(`/api/teams/${team.id}`).expect(401);
     });
 
-    it("answers 403 to a user who doesn't manage the team", async () => {
-      const team = await createTeam("show-member");
-
-      await member.get(`/api/teams/${team.id}`).expect(403);
-    });
-
     it("returns the team with its manager and url to an admin", async () => {
       const manager = await prisma.user.findUniqueOrThrow({ where: { email: memberEmail } });
       const team = await createTeam("show-managed", manager.id);

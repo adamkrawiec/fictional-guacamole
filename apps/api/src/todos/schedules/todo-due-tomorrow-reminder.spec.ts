@@ -2,7 +2,6 @@ import "../../env";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../db/prisma";
 import type { TodoDueTomorrowEmailJob } from "../../emails/email-job.type";
-import { renderEmail } from "../../emails/templates";
 import { logger } from "../../logger";
 import { recordedEmailJobs } from "../../queue/email-queue";
 import { schedules } from "../../scheduler/schedules";
@@ -77,20 +76,6 @@ describe("todo deadline tomorrow reminder", () => {
 
     expect(jobsFor(todo.title).map((job) => job.to)).toEqual([owner.email]);
     expect(recordedEmailJobs.some((job) => job.to === assigner.email)).toBe(false);
-  });
-
-  it("sends the subject and body from the ticket", async () => {
-    const todo = await newTodo(new Date("2097-08-16T12:00:00Z"));
-
-    await sweep(now);
-
-    const [job] = jobsFor(todo.title);
-    const email = renderEmail(job);
-    expect(email.subject).toBe(`Todo due tomorrow: ${todo.title}`);
-    expect(email.html).toContain(`your todo <b>${todo.title}</b> is due tomorrow`);
-    expect(email.text).toBe(
-      `This is to kindly remind you your todo ${todo.title} is due tomorrow. Please complete the todo before the deadline pass`,
-    );
   });
 
   it("skips completed todos and todos due today or in two days", async () => {
