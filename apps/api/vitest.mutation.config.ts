@@ -6,7 +6,6 @@ export default defineConfig({
     exclude: [
       ...configDefaults.exclude,
       "scripts/**",
-      "**/*.{router,query,model,service}.spec.ts",
       "**/*-{sweep,reminder}.spec.ts",
       "**/{claim-reminders,team.middleware,user.controller,set-role,admin-endpoints}.spec.ts",
     ],
