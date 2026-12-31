@@ -115,6 +115,7 @@ describe("users CRUD", () => {
         name: "Other admin",
         email: otherAdminEmail,
         showPath: `/users/${otherAdminId}`,
+        displayRole: "admin",
       });
       expect(byId(memberId)).toMatchObject({
         editPath: `/users/${memberId}/edit`,

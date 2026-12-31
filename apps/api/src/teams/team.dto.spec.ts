@@ -12,17 +12,23 @@ describe("toTeamDto", () => {
     managerId: "u1",
     createdAt: new Date(),
     updatedAt: new Date(),
-    manager: { id: "u1", name: "Ada", email: "ada@example.com" },
+    manager: { id: "u1", name: "Ada", email: "ada@example.com", role: "user" as const },
   };
 
   it("returns only the id, name, manager, url and available actions", async () => {
     expect(await toTeamDto(team, admin)).toEqual({
       id: 7,
       name: "Platform",
-      manager: { id: "u1", name: "Ada", showPath: "/users/u1" },
+      manager: { id: "u1", name: "Ada", showPath: "/users/u1", displayRole: "manager" },
       url: "/teams/7",
       availableActions: { editPath: "/teams/7/edit", destroyPath: "/api/teams/7" },
     });
+  });
+
+  it("labels a manager who is an admin as admin", async () => {
+    const manager = { ...team.manager, role: "admin" as const };
+
+    expect((await toTeamDto({ ...team, manager }, admin)).manager?.displayRole).toBe("admin");
   });
 
   it("offers the team's manager no actions", async () => {

@@ -1,3 +1,5 @@
+export type DisplayRole = "admin" | "manager";
+
 // A user as the API returns it (apps/api/src/users/user.dto.ts)
 export type UserDto = {
   id: string;
@@ -11,4 +13,5 @@ export type UserDto = {
   editPath?: string;
   // The API endpoint to send DELETE to, only when the signed-in user may delete this user
   deletePath?: string;
+  displayRole?: DisplayRole;
 };

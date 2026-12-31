@@ -106,8 +106,8 @@ describe("team members router", () => {
 
       expect(res.body).toEqual({
         members: [
-          { id: userIds.ada, name: "Ada" },
-          { id: userIds.zoe, name: "Zoe" },
+          { id: userIds.ada, name: "Ada", showPath: `/users/${userIds.ada}` },
+          { id: userIds.zoe, name: "Zoe", showPath: `/users/${userIds.zoe}` },
         ],
       });
     });
@@ -172,7 +172,9 @@ describe("team members router", () => {
         .send({ userId: userIds.ada })
         .expect(201);
 
-      expect(res.body).toEqual({ member: { id: userIds.ada, name: "Ada" } });
+      expect(res.body).toEqual({
+        member: { id: userIds.ada, name: "Ada", showPath: `/users/${userIds.ada}` },
+      });
       expect(await memberIdsOf(team.id)).toEqual([userIds.ada]);
     });
 

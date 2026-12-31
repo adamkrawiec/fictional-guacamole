@@ -1,6 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { Link } from "react-router";
 import type { TeamDto } from "../../api/team-dto";
+import { UserCell } from "../users/user-cell";
 import { EditTeamLink } from "./edit-team-link";
 
 type Props = {
@@ -56,7 +57,7 @@ function TeamRow({ team, deleting, onDelete }: TeamRowProps) {
         </Link>
       </td>
       <td className="py-2 pr-4" data-testid="teams-table-manager">
-        {team.manager?.name ?? "—"}
+        {team.manager ? <UserCell user={team.manager} /> : "—"}
       </td>
       <td className="py-2 text-right whitespace-nowrap">
         <EditTeamLink team={team} />
