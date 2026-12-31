@@ -6,6 +6,7 @@ import { StatusBadge } from "./status-badge";
 describe("StatusBadge", () => {
   it.each([
     ["todo", "To do"],
+    ["scheduled", "Scheduled"],
     ["overdue", "Overdue"],
     ["completed", "Completed"],
   ] as const)("shows %s as %s", (status, label) => {
@@ -14,11 +15,14 @@ describe("StatusBadge", () => {
     expect(screen.getByText(label)).toBeInTheDocument();
   });
 
-  it.each(["todo", "overdue", "completed"] as const)("has the same fixed width as %s", (status) => {
-    render(<StatusBadge status={status} />);
+  it.each(["todo", "scheduled", "overdue", "completed"] as const)(
+    "has the same fixed width as %s",
+    (status) => {
+      render(<StatusBadge status={status} />);
 
-    expect(screen.getByText(/To do|Overdue|Completed/)).toHaveClass("w-24");
-  });
+      expect(screen.getByText(/To do|Scheduled|Overdue|Completed/)).toHaveClass("w-24");
+    },
+  );
 
   it("is plain text without onClick", () => {
     render(<StatusBadge status="todo" />);
@@ -66,7 +70,7 @@ describe("StatusBadge", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it.each(["todo", "overdue", "completed"] as const)(
+  it.each(["todo", "scheduled", "overdue", "completed"] as const)(
     "exposes the %s status as data-status, as plain text and as a button",
     (status) => {
       const { rerender } = render(<StatusBadge status={status} />);

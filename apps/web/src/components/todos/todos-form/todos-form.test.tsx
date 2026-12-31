@@ -19,6 +19,7 @@ vi.mock("../../alert/error-alert", () => ({
 const created: CreatedTodo = {
   id: 1,
   title: "Plan the trip",
+  startsAt: null,
   deadline: "2026-12-24T00:00:00.000Z",
   completedAt: null,
   createdAt: "2026-11-30T20:00:00.000Z",
@@ -49,22 +50,27 @@ describe("TodosForm", () => {
     expect(lastProps(UserSelect)).toMatchObject({ label: "Owner", name: "owner", value: null });
   });
 
-  it("creates the todo with the title, the deadline and the picked owner, then empties the form", async () => {
+  it("creates the todo with the title, the dates and the picked owner, then empties the form", async () => {
     vi.mocked(createTodo).mockResolvedValue(created);
     const onSaved = vi.fn();
     render(<TodosForm onSaved={onSaved} />);
     act(() => lastProps(UserSelect).onChange?.("u2"));
+    fireEvent.change(screen.getByTestId("form-starts-at-input"), {
+      target: { value: "2026-12-20" },
+    });
 
     await submitFilledIn();
 
     expect(await screen.findByTestId("todos-form-saved")).toBeInTheDocument();
     expect(createTodo).toHaveBeenCalledWith("/api/todos", {
       title: "Plan the trip",
+      startsAt: "2026-12-20",
       deadline: "2026-12-24",
       ownerId: "u2",
     });
     expect(onSaved).toHaveBeenCalledWith(created);
     expect(screen.getByTestId("form-title-input")).toHaveValue("");
+    expect(screen.getByTestId("form-starts-at-input")).toHaveValue("");
     expect(screen.getByTestId("form-deadline-input")).toHaveValue("");
     expect(lastProps(UserSelect).value).toBeNull();
   });
@@ -77,9 +83,27 @@ describe("TodosForm", () => {
 
     expect(createTodo).toHaveBeenCalledWith("/api/teams/1/todos", {
       title: "Plan the trip",
+      startsAt: "",
       deadline: "2026-12-24",
       ownerId: null,
     });
+  });
+
+  it("hides the owner picker and sends no owner when owner isn't a visible field", async () => {
+    vi.mocked(createTodo).mockResolvedValue(created);
+    render(<TodosForm visibleFields={["title", "startsAt", "deadline"]} />);
+
+    await submitFilledIn();
+
+    expect(UserSelect).not.toHaveBeenCalled();
+    expect(vi.mocked(createTodo).mock.lastCall?.[1]).toMatchObject({ ownerId: null });
+  });
+
+  it("shows only the visible fields", () => {
+    render(<TodosForm visibleFields={["title", "deadline"]} />);
+
+    expect(screen.queryByTestId("form-starts-at-input")).not.toBeInTheDocument();
+    expect(screen.getByTestId("form-deadline-input")).toBeInTheDocument();
   });
 
   it("doesn't send anything without a deadline", async () => {

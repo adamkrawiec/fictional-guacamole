@@ -16,9 +16,6 @@ export function Navbar() {
         <Link to="/" className="text-base font-bold tracking-tight">
           Fictional Guacamole
         </Link>
-        <NavLink to="/" end className={navLinkClass} data-testid="nav-home">
-          Home
-        </NavLink>
         {session?.availableActions.todosIndexPath && (
           <NavLink
             to={session.availableActions.todosIndexPath}
@@ -33,9 +30,22 @@ export function Navbar() {
             My todos
           </NavLink>
         )}
-        {session && (
-          <NavLink to="/users" className={navLinkClass} data-testid="nav-users">
+        {session?.availableActions.usersIndexPath && (
+          <NavLink
+            to={session.availableActions.usersIndexPath}
+            className={navLinkClass}
+            data-testid="nav-users"
+          >
             Users
+          </NavLink>
+        )}
+        {session?.availableActions.teamsIndexPath && (
+          <NavLink
+            to={session.availableActions.teamsIndexPath}
+            className={navLinkClass}
+            data-testid="nav-teams"
+          >
+            Teams
           </NavLink>
         )}
         <SessionButton session={session} />

@@ -1,0 +1,151 @@
+import "../../env";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { prisma } from "../../db/prisma";
+import type { TodoStartsEmailJob } from "../../emails/email-job.type";
+import { logger } from "../../logger";
+import { recordedEmailJobs } from "../../queue/email-queue";
+import { schedules } from "../../scheduler/schedules";
+import { sweepTodoStarts } from "./todo-starts-sweep";
+
+const run = Date.now();
+const owner = {
+  id: `starts-e2e-owner-${run}`,
+  name: "Owner",
+  email: `starts-e2e-owner-${run}@example.com`,
+};
+const assigner = {
+  id: `starts-e2e-assigner-${run}`,
+  name: "Ada",
+  email: `starts-e2e-assigner-${run}@example.com`,
+};
+const deadline = new Date("2097-07-31T12:00:00Z");
+const now = new Date("2097-07-15T12:00:00Z");
+let counter = 0;
+
+const newTodo = async (
+  startsAt: Date,
+  {
+    completedAt = null,
+    assignerId = null,
+  }: { completedAt?: Date | null; assignerId?: string | null } = {},
+) =>
+  prisma.todo.create({
+    data: {
+      title: `starts-e2e-${run}-${++counter}`,
+      startsAt,
+      completedAt,
+      deadline,
+      userId: owner.id,
+      assignerId,
+    },
+  });
+
+const jobsFor = (title: string) =>
+  recordedEmailJobs.filter(
+    (job): job is TodoStartsEmailJob => job.type === "todo-starts" && job.title === title,
+  );
+
+const sweep = (at: Date, timezone = "UTC") => {
+  vi.setSystemTime(at);
+  return sweepTodoStarts(timezone, logger);
+};
+
+beforeAll(async () => {
+  await prisma.user.createMany({ data: [owner, assigner] });
+});
+
+afterAll(async () => {
+  await prisma.user.deleteMany({ where: { id: { in: [owner.id, assigner.id] } } });
+});
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  await prisma.todo.deleteMany({ where: { userId: owner.id } });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("todo starts today reminder", () => {
+  it("emails the owner once, never the assigner", async () => {
+    const todo = await newTodo(new Date("2097-07-15T08:00:00Z"), { assignerId: assigner.id });
+
+    await sweep(now);
+    await sweep(now);
+
+    expect(jobsFor(todo.title).map((job) => job.to)).toEqual([owner.email]);
+    expect(recordedEmailJobs.some((job) => job.to === assigner.email)).toBe(false);
+  });
+
+  it("emails a todo starting later today in the 06:00 run", async () => {
+    const todo = await newTodo(new Date("2097-07-15T16:00:00Z"));
+
+    await sweep(new Date("2097-07-15T06:00:00Z"));
+
+    expect(jobsFor(todo.title)).toHaveLength(1);
+  });
+
+  it("skips completed todos and todos starting tomorrow or yesterday", async () => {
+    const completed = await newTodo(new Date("2097-07-15T08:00:00Z"), {
+      completedAt: new Date("2097-07-15T09:00:00Z"),
+    });
+    const tomorrow = await newTodo(new Date("2097-07-16T08:00:00Z"));
+    const yesterday = await newTodo(new Date("2097-07-14T08:00:00Z"));
+
+    await sweep(now);
+
+    for (const todo of [completed, tomorrow, yesterday]) {
+      expect(jobsFor(todo.title)).toHaveLength(0);
+    }
+  });
+
+  it("emails again when the start moves to another day", async () => {
+    const todo = await newTodo(new Date("2097-07-15T08:00:00Z"));
+    await sweep(now);
+
+    await prisma.todo.update({
+      where: { id: todo.id },
+      data: { startsAt: new Date("2097-07-18T08:00:00Z") },
+    });
+    await sweep(new Date("2097-07-18T09:00:00Z"));
+    await sweep(new Date("2097-07-18T10:00:00Z"));
+
+    expect(jobsFor(todo.title)).toHaveLength(2);
+  });
+
+  describe("day boundary in the scheduler time zone", () => {
+    const warsawMorningRun = (day: string) => new Date(`${day}T04:00:00Z`);
+
+    it("emails a todo at 00:30 Warsaw time on its Warsaw day, not its UTC day", async () => {
+      const todo = await newTodo(new Date("2097-07-14T22:30:00Z"));
+
+      await sweep(warsawMorningRun("2097-07-14"), "Europe/Warsaw");
+      expect(jobsFor(todo.title)).toHaveLength(0);
+
+      await sweep(warsawMorningRun("2097-07-15"), "Europe/Warsaw");
+      expect(jobsFor(todo.title)).toHaveLength(1);
+    });
+
+    it("does not email a todo at 23:30 Warsaw time on the next Warsaw day", async () => {
+      const todo = await newTodo(new Date("2097-07-15T21:30:00Z"));
+
+      await sweep(warsawMorningRun("2097-07-16"), "Europe/Warsaw");
+
+      expect(jobsFor(todo.title)).toHaveLength(0);
+    });
+  });
+
+  describe("through the scheduler", () => {
+    it("sweeps when the scheduler starts", async () => {
+      const todo = await newTodo(new Date("2097-07-15T08:00:00Z"));
+      vi.setSystemTime(now);
+      const [schedule] = schedules(logger);
+
+      schedule.start();
+      await schedule.stop();
+
+      expect(jobsFor(todo.title)).toHaveLength(1);
+    });
+  });
+});

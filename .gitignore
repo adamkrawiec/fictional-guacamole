@@ -30,3 +30,6 @@ _claude-files
 playwright-report/
 test-results/
 blob-report/
+# Stryker mutation testing (apps/api)
+.stryker-tmp/
+apps/api/reports/

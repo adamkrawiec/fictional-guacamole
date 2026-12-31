@@ -1,5 +1,5 @@
 import type { Mailer } from "../mailer/mailer";
-import type { EmailJob } from "./email-job";
+import type { EmailJob } from "./email-job.type";
 import { renderEmail } from "./templates";
 
 // What the worker does with one queued email: render it and send it

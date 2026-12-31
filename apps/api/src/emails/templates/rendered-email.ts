@@ -13,3 +13,11 @@ export const escapeHtml = (value: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+
+const emailDateFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
+export const formatEmailDate = (iso: string) => `${emailDateFormat.format(new Date(iso))} UTC`;

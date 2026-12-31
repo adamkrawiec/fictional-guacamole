@@ -13,12 +13,14 @@ export type PickerUser = {
   email: string;
 };
 
+export type SelectedUser = Pick<PickerUser, "id" | "name">;
+
 export type UserSearchStatus = "idle" | "loading" | "success" | "error";
 
 type Props = {
   label: string;
   name?: string;
-  selected: PickerUser | null;
+  selected: SelectedUser | null;
   users: PickerUser[];
   status: UserSearchStatus;
   onQueryChange: (query: string) => void;
@@ -51,7 +53,10 @@ export function UserPicker({
           placeholder="Search users by name"
           className="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 ring-1 ring-slate-300 focus:ring-2 focus:ring-slate-900 dark:bg-slate-950 dark:ring-slate-700 dark:focus:ring-slate-100"
         />
-        <ComboboxOptions className="absolute z-10 mt-1 max-h-64 w-full overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-slate-200 empty:invisible dark:bg-slate-900 dark:ring-slate-700">
+        <ComboboxOptions
+          modal={false}
+          className="absolute z-10 mt-1 max-h-64 w-full overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-slate-200 empty:invisible dark:bg-slate-900 dark:ring-slate-700"
+        >
           {status === "loading" && <p className={messageClass}>Searching…</p>}
           {status === "error" && (
             <p role="alert" className="px-3 py-2 text-sm text-red-700 dark:text-red-300">

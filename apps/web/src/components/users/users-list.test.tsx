@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import type { UserDto } from "../../api/user-dto";
 import { listUsers } from "../../api/users";
-import avatarPlaceholder from "../../assets/avatar-placeholder.jpg";
 import { lastProps } from "../../test/props";
 import { DeleteUserButton } from "./delete-user-button";
 import { EditUserLink } from "./edit-user-link";
+import { UserCell } from "./user-cell";
 import { UsersFilter } from "./users-filter";
 import { UsersList } from "./users-list";
 
@@ -16,6 +16,9 @@ vi.mock("../../api/users", () => ({ listUsers: vi.fn() }));
 vi.mock("./users-filter", () => ({ UsersFilter: vi.fn(() => null) }));
 vi.mock("./delete-user-button", () => ({ DeleteUserButton: vi.fn(() => null) }));
 vi.mock("./edit-user-link", () => ({ EditUserLink: vi.fn(() => null) }));
+vi.mock("./user-cell", () => ({
+  UserCell: vi.fn(({ user }: { user: UserDto }) => user.name),
+}));
 vi.mock("../alert/error-alert", () => ({
   ErrorAlert: vi.fn(({ children }: { children: ReactNode }) => (
     <div data-testid="error-alert">{children}</div>
@@ -71,17 +74,12 @@ describe("UsersList", () => {
       expect(listUsers).toHaveBeenCalledWith({ name: "" }, expect.any(AbortSignal));
     });
 
-    it("shows the avatar placeholder, without alt text, in every row", async () => {
+    it("passes each user to the user cell", async () => {
       vi.mocked(listUsers).mockResolvedValue([ada, alan]);
 
       await renderList();
 
-      const avatars = screen.getAllByTestId("users-list-avatar");
-      expect(avatars).toHaveLength(2);
-      for (const avatar of avatars) {
-        expect(avatar).toHaveAttribute("src", avatarPlaceholder);
-        expect(avatar).toHaveAttribute("alt", "");
-      }
+      expect(vi.mocked(UserCell).mock.calls.map(([props]) => props.user)).toEqual([ada, alan]);
     });
 
     it.each([
@@ -102,28 +100,6 @@ describe("UsersList", () => {
       await renderList();
 
       expect(screen.getByTestId("users-list-empty")).toHaveTextContent("No users yet.");
-    });
-  });
-
-  describe("names", () => {
-    it("links a name to the showPath the API sends", async () => {
-      vi.mocked(listUsers).mockResolvedValue([alan]);
-
-      await renderList();
-
-      expect(within(rowOf("Alan")).getByTestId("users-list-name-link")).toHaveAttribute(
-        "href",
-        "/users/u2",
-      );
-    });
-
-    it("shows the name as plain text without showPath, and (no name) for an empty name", async () => {
-      vi.mocked(listUsers).mockResolvedValue([ada, { ...ada, id: "u3", name: "" }]);
-
-      await renderList();
-
-      expect(within(rowOf("Ada")).queryByTestId("users-list-name-link")).not.toBeInTheDocument();
-      expect(rowOf("(no name)")).toBeInTheDocument();
     });
   });
 

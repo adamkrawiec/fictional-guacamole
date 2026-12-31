@@ -66,6 +66,27 @@ describe("UserPicker", () => {
     expect(onChange).toHaveBeenCalledWith(alan);
   });
 
+  it("leaves the rest of the page usable while the list is open", async () => {
+    render(
+      <>
+        <UserPicker
+          label="Owner"
+          selected={null}
+          users={[ada, alan]}
+          status="success"
+          onQueryChange={() => {}}
+          onChange={() => {}}
+        />
+        <button type="button" data-testid="outside" />
+      </>,
+    );
+
+    await userEvent.type(screen.getByLabelText("Owner"), "a");
+    await screen.findByRole("option", { name: /Ada Lovelace/ });
+
+    expect(screen.getByTestId("outside")).not.toHaveAttribute("aria-hidden");
+  });
+
   it("shows the selected user's name and puts their ID in the hidden form field", () => {
     const { container } = renderPicker({ selected: ada, users: [], name: "ownerId" });
 

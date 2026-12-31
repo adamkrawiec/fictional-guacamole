@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import type { UserDto } from "../../api/user-dto";
 import { listUsers } from "../../api/users";
-import avatarPlaceholder from "../../assets/avatar-placeholder.jpg";
 import { ErrorAlert } from "../alert/error-alert";
 import { DeleteUserButton } from "./delete-user-button";
 import { EditUserLink } from "./edit-user-link";
+import { UserCell } from "./user-cell";
 import { UsersFilter } from "./users-filter";
 
 type State =
@@ -113,9 +112,6 @@ function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: Us
       <table className="w-full text-left text-sm">
         <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <tr>
-            <th scope="col" className="w-12 py-2 pr-3">
-              <span className="sr-only">Avatar</span>
-            </th>
             <th scope="col" className="py-2 pr-4 font-medium">
               Name
             </th>
@@ -130,32 +126,8 @@ function UsersResults({ state, name, actionError, onDeleted, onDeleteError }: Us
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
           {state.users.map((user) => (
             <tr key={user.id} data-testid="users-list-row">
-              <td className="py-2 pr-3">
-                {/* Everyone gets the placeholder for now. alt="" because the name is right next to
-                  it: screen readers would only repeat it. */}
-                <img
-                  data-testid="users-list-avatar"
-                  src={avatarPlaceholder}
-                  alt=""
-                  width={32}
-                  height={32}
-                  loading="lazy"
-                  className="size-8 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
-                />
-              </td>
               <td className="py-2 pr-4" data-testid="users-list-name">
-                {/* A link only when the API says the profile may be opened (showPath) */}
-                {user.showPath ? (
-                  <Link
-                    to={user.showPath}
-                    data-testid="users-list-name-link"
-                    className="font-medium underline-offset-2 hover:underline"
-                  >
-                    {user.name || "(no name)"}
-                  </Link>
-                ) : (
-                  user.name || "(no name)"
-                )}
+                <UserCell user={user} />
               </td>
               <td className="py-2 pr-4" data-testid="users-list-email">
                 {user.email}

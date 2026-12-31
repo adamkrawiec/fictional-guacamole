@@ -9,6 +9,11 @@ const statusBadges: Record<TodoStatus, { label: string; className: string }> = {
     className:
       "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
   },
+  scheduled: {
+    label: "Scheduled",
+    className:
+      "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:ring-sky-900",
+  },
   overdue: {
     label: "Overdue",
     className:

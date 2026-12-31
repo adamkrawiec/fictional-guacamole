@@ -5,11 +5,15 @@ export type SessionUser = {
   id: string;
   name: string;
   email: string;
+  avatarUrl?: string | null;
 };
 
 // App-wide actions the API allows the signed-in user, each present only if allowed
 export type SessionActions = {
   todosIndexPath?: string;
+  usersIndexPath?: string;
+  teamsIndexPath?: string;
+  teamsNewPath?: string;
 };
 
 export type SessionData = { user: SessionUser; availableActions: SessionActions } | null;

@@ -5,6 +5,7 @@ import app from "../app";
 import { auth } from "../auth/auth";
 import { prisma } from "../db/prisma";
 import type { Todo, User } from "../generated/prisma/client";
+import { recordedEmailJobs } from "../queue/email-queue";
 
 const password = "correct-horse-battery";
 const adminEmail = `todo-admin-${Date.now()}@example.com`;
@@ -124,6 +125,7 @@ describe("todo.router", () => {
           id: firstTodo.id,
           title: "Buy groceries",
           status: "todo",
+          startsAt: null,
           deadline: "2099-12-01T12:00:00.000Z",
           completedAt: null,
           createdAt: firstTodo.createdAt.toISOString(),
@@ -223,6 +225,7 @@ describe("todo.router", () => {
         id: todos[0].id,
         title: "Buy groceries",
         status: "todo",
+        startsAt: null,
         deadline: "2099-12-01T12:00:00.000Z",
         completedAt: null,
         createdAt: todos[0].createdAt.toISOString(),
@@ -262,6 +265,7 @@ describe("todo.router", () => {
     it("creates a todo for themselves, with every action available", async () => {
       const res = await agent.post("/api/todos").send({
         title: "  Plan the trip  ",
+        startsAt: "2099-12-20",
         deadline: "2099-12-24T18:00:00.000Z",
         ownerId: creatorId,
       });
@@ -271,7 +275,8 @@ describe("todo.router", () => {
       expect(res.body.todo).toEqual({
         id: expect.any(Number),
         title: "Plan the trip",
-        status: "todo",
+        status: "scheduled",
+        startsAt: "2099-12-20T00:00:00.000Z",
         deadline: "2099-12-24T18:00:00.000Z",
         completedAt: null,
         createdAt: expect.any(String),
@@ -307,6 +312,7 @@ describe("todo.router", () => {
 
       expect(res.status).toBe(201);
       expect(res.body.todo).toMatchObject({
+        startsAt: null,
         deadline: "2099-12-24T00:00:00.000Z",
         owner: { id: creatorId, name: "Creator" },
         assigner: { id: creatorId, name: "Creator" },
@@ -521,6 +527,9 @@ describe("todo.router", () => {
         },
       });
       expect(res.body.todo.availableActions).not.toHaveProperty("completePath");
+      expect(recordedEmailJobs).toContainEqual(
+        expect.objectContaining({ type: "todo-completed", to: email, title: "Mine" }),
+      );
     });
 
     it("returns 403 and keeps the completion date when the todo is already completed", async () => {

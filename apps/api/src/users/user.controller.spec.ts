@@ -115,6 +115,7 @@ describe("users CRUD", () => {
         name: "Other admin",
         email: otherAdminEmail,
         showPath: `/users/${otherAdminId}`,
+        displayRole: "admin",
       });
       expect(byId(memberId)).toMatchObject({
         editPath: `/users/${memberId}/edit`,
@@ -234,6 +235,7 @@ describe("users CRUD", () => {
         "name",
         "showPath",
       ]);
+      expect(res.body.user).toMatchObject({ id: memberId, email: memberEmail });
     });
 
     it("shows another admin, without edit or delete paths", async () => {

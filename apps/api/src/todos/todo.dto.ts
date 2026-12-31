@@ -7,7 +7,7 @@ export type TodoPersonDto = {
   name: string;
 };
 
-export type TodoStatus = "todo" | "overdue" | "completed";
+export type TodoStatus = "todo" | "scheduled" | "overdue" | "completed";
 
 export type TodoAvailableActions = {
   editPath?: string;
@@ -19,6 +19,7 @@ export type TodoDto = {
   id: number;
   title: string;
   status: TodoStatus;
+  startsAt: string | null;
   deadline: string;
   completedAt: string | null;
   createdAt: string;
@@ -33,7 +34,7 @@ type Viewer = AuthSession["user"] | undefined;
 
 type TodoWithPeople = Pick<
   Todo,
-  "id" | "title" | "deadline" | "completedAt" | "createdAt" | "userId"
+  "id" | "title" | "startsAt" | "deadline" | "completedAt" | "createdAt" | "userId"
 > & {
   user: Person;
   assigner: Person | null;
@@ -49,11 +50,12 @@ export const todoDtoInclude = {
 const toPersonDto = (person: Person): TodoPersonDto => ({ id: person.id, name: person.name });
 
 export const todoStatus = (
-  todo: Pick<Todo, "deadline" | "completedAt">,
+  todo: Pick<Todo, "startsAt" | "deadline" | "completedAt">,
   now = new Date(),
 ): TodoStatus => {
   if (todo.completedAt) return "completed";
   if (todo.deadline < now) return "overdue";
+  if (todo.startsAt && todo.startsAt > now) return "scheduled";
   return "todo";
 };
 
@@ -86,6 +88,7 @@ export const toTodoDto = async (
   id: todo.id,
   title: todo.title,
   status: todoStatus(todo, now),
+  startsAt: todo.startsAt?.toISOString() ?? null,
   deadline: todo.deadline.toISOString(),
   completedAt: todo.completedAt?.toISOString() ?? null,
   owner: toPersonDto(todo.user),

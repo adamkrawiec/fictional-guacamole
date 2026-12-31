@@ -1,0 +1,1 @@
+Please be informed your todo {{title}}{{#assignerName}} assigned by {{assignerName}}{{/assignerName}} starts today. Complete the todo by {{deadline}}

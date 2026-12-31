@@ -41,3 +41,11 @@ Run `verify-changes` first if it hasn't run on the current changes.
 - Hand the PR to the `pr-reviewer` subagent with the PR number and the ticket identifier. Do not review it yourself.
 - It posts its findings as a review on the PR and returns the verdict.
 - Do not fix its findings automatically. List the must-fix ones in your report; the user decides.
+
+## 6. Session metrics
+
+After the review, so the reviewer's tokens count too:
+
+- `python3 .claude/scripts/session-metrics.py --pr <number> > <scratchpad>/metrics.md`, from any checkout. It reads this session's transcript (`CLAUDE_CODE_SESSION_ID`), its subagents' transcripts, and the PR's diff size.
+- `gh pr comment <number> --body-file <scratchpad>/metrics.md`.
+- If the script fails, say so in your report and skip the comment. Never write the numbers by hand.

@@ -19,3 +19,6 @@ minimumReleaseAgeExclude:
 overrides:
   cross-spawn: ^7.1.1
   effect: ^3.22.1
+  mysql2: ^3.25.0
+  "@stryker-mutator/core>minimatch": ^11.0.8
+  "typed-rest-client>qs": ^6.17.1

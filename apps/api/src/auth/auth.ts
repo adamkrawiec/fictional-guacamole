@@ -3,8 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { toNodeHandler } from "better-auth/node";
 import { admin } from "better-auth/plugins";
 import { prisma } from "../db/prisma";
-import { logger } from "../logger";
-import { enqueueEmail } from "../queue/email-queue";
+import AuthVerifyMailer from "../emails/auth/verify.mailer";
 import { ac, roles } from "./permissions";
 
 // Better Auth reads BETTER_AUTH_SECRET (signs session cookies) and BETTER_AUTH_URL (the public base
@@ -28,10 +27,8 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,
     sendVerificationEmail: async ({ user, url }) => {
-      const job = { type: "verify-email", to: user.email, name: user.name, url } as const;
-      void enqueueEmail(job).catch((err) =>
-        logger.error({ err, module: "auth" }, "could not enqueue the verification email"),
-      );
+      const authVerifyMailer = new AuthVerifyMailer(user, url);
+      authVerifyMailer.enqueue();
     },
   },
   plugins: [adminPlugin],

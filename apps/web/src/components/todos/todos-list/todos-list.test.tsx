@@ -7,13 +7,16 @@ import { completeTodo, listTodos, type TodosPage } from "../../../api/todos";
 import { lastProps } from "../../../test/props";
 import { Pagination } from "../../pagination/pagination";
 import { TodoSearchForm } from "../todos-filter/todo-search-form";
-import { TodosForm } from "../todos-form/todos-form";
+import { allTodoFormFields, TodosForm } from "../todos-form/todos-form";
 import { TodoRow } from "./components/todo-row";
 import { TodosList } from "./todos-list";
 
 vi.mock("../../../api/todos", () => ({ listTodos: vi.fn(), completeTodo: vi.fn() }));
 vi.mock("../todos-filter/todo-search-form", () => ({ TodoSearchForm: vi.fn(() => null) }));
-vi.mock("../todos-form/todos-form", () => ({ TodosForm: vi.fn(() => null) }));
+vi.mock("../todos-form/todos-form", () => ({
+  TodosForm: vi.fn(() => null),
+  allTodoFormFields: ["title", "owner", "startsAt", "deadline"],
+}));
 vi.mock("../../pagination/pagination", () => ({ Pagination: vi.fn(() => null) }));
 vi.mock("./components/todo-row", () => ({
   TodoRow: vi.fn(({ todo }: { todo: TodoDto }) => (
@@ -33,6 +36,7 @@ const groceries: TodoDto = {
   title: "Buy groceries",
   status: "todo",
   availableActions: { completePath: "/api/todos/1/complete" },
+  startsAt: null,
   deadline: "2099-12-01T00:00:00.000Z",
   completedAt: null,
   createdAt: "2026-11-01T10:00:00.000Z",
@@ -144,7 +148,15 @@ describe("TodosList", () => {
       await renderLoaded();
 
       expect(screen.getByTestId("todos-list-add")).toBeInTheDocument();
-      expect(TodosForm).toHaveBeenCalled();
+      expect(lastProps(TodosForm)).toMatchObject({ visibleFields: allTodoFormFields });
+    });
+
+    it("passes the form fields on to the add form", async () => {
+      vi.mocked(listTodos).mockResolvedValue(page([groceries]));
+
+      await renderLoaded({ formFields: ["title", "deadline"] });
+
+      expect(lastProps(TodosForm)).toMatchObject({ visibleFields: ["title", "deadline"] });
     });
 
     it("is hidden when canAdd is false", async () => {

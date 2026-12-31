@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import app from "../app";
 import { auth } from "../auth/auth";
 import { prisma } from "../db/prisma";
+import type { VerifyEmailJob } from "../emails/email-job.type";
 import { recordedEmailJobs } from "../queue/email-queue";
 
 // A unique address per run, so reruns against the same database don't collide
@@ -39,7 +40,9 @@ describe("auth + user.router", () => {
 
     it("queues a verification email with the link", async () => {
       const job = await vi.waitFor(() => {
-        const found = recordedEmailJobs.find((j) => j.to === email);
+        const found = recordedEmailJobs.find(
+          (j): j is VerifyEmailJob => j.type === "verify-email" && j.to === email,
+        );
         if (!found) throw new Error("no email job yet");
         return found;
       });
@@ -65,7 +68,9 @@ describe("auth + user.router", () => {
     });
 
     it("verifies the email through the link and signs the user in", async () => {
-      const job = recordedEmailJobs.find((j) => j.to === email);
+      const job = recordedEmailJobs.find(
+        (j): j is VerifyEmailJob => j.type === "verify-email" && j.to === email,
+      );
       if (!job) throw new Error("expected a verification email job");
       // The link's host is BETTER_AUTH_URL; call the app directly with its path and query
       const { pathname, search } = new URL(job.url);
@@ -149,9 +154,17 @@ describe("auth + user.router", () => {
 
     it.each([
       ["user", {}],
-      ["admin", { todosIndexPath: "/todos" }],
+      [
+        "admin",
+        {
+          todosIndexPath: "/todos",
+          usersIndexPath: "/users",
+          teamsIndexPath: "/teams",
+          teamsNewPath: "/teams/new",
+        },
+      ],
     ] as const)(
-      "offers a %s the todos index link only if they may list all todos",
+      "offers a %s the todos, users and teams index links only if they may list them",
       async (role, expected) => {
         const roleEmail = `me-${role}-${Date.now()}@example.com`;
         await auth.api.createUser({
@@ -169,5 +182,32 @@ describe("auth + user.router", () => {
         await prisma.user.deleteMany({ where: { email: roleEmail } });
       },
     );
+
+    it("offers a user who manages a team only the teams index link", async () => {
+      const managerEmail = `me-manager-${Date.now()}@example.com`;
+      const { user } = await auth.api.createUser({
+        body: {
+          email: managerEmail,
+          password,
+          name: "Manager",
+          role: "user",
+          data: { emailVerified: true },
+        },
+      });
+      const team = await prisma.team.create({
+        data: { name: managerEmail, managerId: user.id },
+      });
+      const agent = request.agent(app);
+      await agent
+        .post("/api/auth/sign-in/email")
+        .send({ email: managerEmail, password })
+        .expect(200);
+
+      const res = await agent.get("/api/users/me");
+
+      expect(res.body.availableActions).toEqual({ teamsIndexPath: "/teams" });
+      await prisma.team.delete({ where: { id: team.id } });
+      await prisma.user.delete({ where: { id: user.id } });
+    });
   });
 });

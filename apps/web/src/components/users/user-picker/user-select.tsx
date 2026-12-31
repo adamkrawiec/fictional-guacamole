@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { useUserSearch } from "./use-user-search";
-import { type PickerUser, UserPicker } from "./user-picker";
+import { type PickerUser, type SelectedUser, UserPicker } from "./user-picker";
 
 type Props = {
   label: string;
   name?: string;
   endpoint?: string;
   value?: string | null;
+  initialUser?: SelectedUser | null;
   onChange?: (userId: string | null) => void;
+  excludeIds?: string[];
   minQueryLength?: number;
   debounceMs?: number;
 };
@@ -17,12 +19,14 @@ export function UserSelect({
   name,
   endpoint = "/api/users",
   value,
+  initialUser = null,
   onChange,
+  excludeIds,
   minQueryLength,
   debounceMs,
 }: Props) {
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<PickerUser | null>(null);
+  const [selected, setSelected] = useState<SelectedUser | null>(initialUser);
   const { status, users } = useUserSearch(endpoint, query, { minQueryLength, debounceMs });
 
   useEffect(() => {
@@ -39,7 +43,7 @@ export function UserSelect({
       label={label}
       name={name}
       selected={selected}
-      users={users}
+      users={excludeIds ? users.filter(({ id }) => !excludeIds.includes(id)) : users}
       status={status}
       onQueryChange={setQuery}
       onChange={select}

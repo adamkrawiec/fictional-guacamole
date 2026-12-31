@@ -11,6 +11,18 @@ vi.mock("./components/todos/todos-overview/todos-overview", () => ({
 vi.mock("./components/todos/my-todos/my-todos", () => ({
   MyTodos: () => <div data-testid="my-todos" />,
 }));
+vi.mock("./components/teams/teams-list", () => ({
+  TeamsList: () => <div data-testid="teams-list" />,
+}));
+vi.mock("./components/teams/new-team", () => ({
+  NewTeam: () => <div data-testid="new-team" />,
+}));
+vi.mock("./components/teams/edit-team", () => ({
+  EditTeam: () => <div data-testid="edit-team" />,
+}));
+vi.mock("./components/teams/team-show/team-show", () => ({
+  TeamShow: () => <div data-testid="team-show" />,
+}));
 vi.mock("./components/users/users-list", () => ({
   UsersList: () => <div data-testid="users-list" />,
 }));
@@ -25,7 +37,7 @@ const ada = { id: "1", name: "Ada Lovelace", email: "ada@example.com" };
 const signedIn = { user: ada, availableActions: {} } as unknown as SessionData;
 const admin = {
   user: ada,
-  availableActions: { todosIndexPath: "/todos" },
+  availableActions: { todosIndexPath: "/todos", usersIndexPath: "/users" },
 } as unknown as SessionData;
 
 function withSession(session: SessionData) {
@@ -39,6 +51,7 @@ function withSession(session: SessionData) {
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<RouterProvider router={router} />);
+  return router;
 }
 
 afterEach(() => {
@@ -46,22 +59,44 @@ afterEach(() => {
 });
 
 describe("routes", () => {
-  it("renders the home page at /, with Home as the current nav link", async () => {
+  it("renders the home page at / for signed-out visitors, without a Home nav link", async () => {
     withSession(null);
 
     renderAt("/");
 
     expect(await screen.findByTestId("hello")).toBeInTheDocument();
-    expect(screen.getByTestId("nav-home")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByTestId("nav-home")).not.toBeInTheDocument();
   });
 
-  it("renders the users page at /users", async () => {
-    withSession(signedIn);
+  it.each([
+    ["a regular user", signedIn],
+    ["an admin", admin],
+  ])("sends %s from / to their todos", async (_who, session) => {
+    withSession(session);
+
+    const router = renderAt("/");
+
+    expect(await screen.findByTestId("my-todos")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/my-todos");
+    expect(screen.queryByTestId("nav-home")).not.toBeInTheDocument();
+  });
+
+  it("renders the users page at /users for an admin, linked from the nav", async () => {
+    withSession(admin);
 
     renderAt("/users");
 
     expect(await screen.findByTestId("users-list")).toBeInTheDocument();
     expect(screen.getByTestId("nav-users")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("hides the Users nav link from someone who may not list users", async () => {
+    withSession(signedIn);
+
+    renderAt("/");
+
+    expect(await screen.findByTestId("nav-my-todos")).toBeInTheDocument();
+    expect(screen.queryByTestId("nav-users")).not.toBeInTheDocument();
   });
 
   it("renders the todos overview at /todos for an admin, linked from the nav", async () => {
@@ -109,6 +144,60 @@ describe("routes", () => {
     renderAt("/users/u1");
 
     expect(await screen.findByTestId("user-profile")).toBeInTheDocument();
+  });
+
+  it("renders the teams page at /teams", async () => {
+    withSession(admin);
+
+    renderAt("/teams");
+
+    expect(await screen.findByTestId("teams-list")).toBeInTheDocument();
+  });
+
+  it("renders the new team page at /teams/new", async () => {
+    withSession(admin);
+
+    renderAt("/teams/new");
+
+    expect(await screen.findByTestId("new-team")).toBeInTheDocument();
+    expect(screen.queryByTestId("teams-list")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("team-show")).not.toBeInTheDocument();
+  });
+
+  it("renders the team page at /teams/:id", async () => {
+    withSession(admin);
+
+    renderAt("/teams/7");
+
+    expect(await screen.findByTestId("team-show")).toBeInTheDocument();
+    expect(screen.queryByTestId("teams-list")).not.toBeInTheDocument();
+  });
+
+  it("renders the edit team page at /teams/:id/edit", async () => {
+    withSession(admin);
+
+    renderAt("/teams/7/edit");
+
+    expect(await screen.findByTestId("edit-team")).toBeInTheDocument();
+    expect(screen.queryByTestId("teams-list")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["/teams", "teams-list"],
+    ["/teams/new", "new-team"],
+    ["/teams/7", "team-show"],
+    ["/teams/7/edit", "edit-team"],
+    ["/users", "users-list"],
+    ["/users/u1", "user-profile"],
+    ["/users/u1/edit", "user-form"],
+  ])("sends signed-out visitors from %s to the login page", async (path, contentTestId) => {
+    withSession(null);
+
+    const router = renderAt(path);
+
+    expect(await screen.findByTestId("login-submit")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/login");
+    expect(screen.queryByTestId(contentTestId)).not.toBeInTheDocument();
   });
 
   it("only asks the API for the session", async () => {

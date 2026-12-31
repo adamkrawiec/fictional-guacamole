@@ -8,6 +8,7 @@ import { UserSelect } from "./user-select";
 vi.mock("./user-picker", () => ({ UserPicker: vi.fn(() => null) }));
 vi.mock("./use-user-search", () => ({ useUserSearch: vi.fn() }));
 
+const ada = { id: "u1", name: "Ada Lovelace", email: "ada@example.com" };
 const alan = { id: "u2", name: "Alan Turing", email: "alan@example.com" };
 
 describe("UserSelect", () => {
@@ -59,6 +60,26 @@ describe("UserSelect", () => {
     expect(lastProps(UserPicker).selected).toEqual(alan);
   });
 
+  it("starts with the initial user, and emits null when they are cleared", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "idle", users: [] });
+    const initialUser = { id: "u1", name: "Ada Lovelace" };
+    const onChange = vi.fn();
+    render(
+      <UserSelect
+        label="Owner"
+        value={initialUser.id}
+        initialUser={initialUser}
+        onChange={onChange}
+      />,
+    );
+    expect(lastProps(UserPicker).selected).toEqual(initialUser);
+
+    act(() => lastProps(UserPicker).onChange(null));
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+    expect(lastProps(UserPicker).selected).toBeNull();
+  });
+
   it("emits null when the selection is cleared", () => {
     vi.mocked(useUserSearch).mockReturnValue({ status: "success", users: [alan] });
     const onChange = vi.fn();
@@ -77,5 +98,13 @@ describe("UserSelect", () => {
     rerender(<UserSelect label="Owner" value={null} />);
 
     expect(lastProps(UserPicker).selected).toBeNull();
+  });
+
+  it("leaves the excluded users out of the picker", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "success", users: [ada, alan] });
+
+    render(<UserSelect label="Owner" excludeIds={["u1"]} />);
+
+    expect(lastProps(UserPicker).users).toEqual([alan]);
   });
 });
