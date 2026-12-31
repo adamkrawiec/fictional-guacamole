@@ -1,15 +1,26 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../api/client";
 import { type CreatedTodo, createTodo } from "../../../api/todos";
 import { lastProps } from "../../../test/props";
+import type { DateField } from "../../date-field/date-field";
 import { UserSelect } from "../../users/user-picker/user-select";
 import { TodosForm } from "./todos-form";
 
 vi.mock("../../../api/todos", () => ({ createTodo: vi.fn() }));
 vi.mock("../../users/user-picker/user-select", () => ({ UserSelect: vi.fn(() => null) }));
+vi.mock("../../date-field/date-field", () => ({
+  DateField: vi.fn(({ label, onChange, ...props }: ComponentProps<typeof DateField>) => (
+    <input
+      {...props}
+      aria-label={label}
+      type="date"
+      onChange={(event) => onChange(event.target.value)}
+    />
+  )),
+}));
 vi.mock("../../alert/error-alert", () => ({
   ErrorAlert: vi.fn(({ children }: { children: ReactNode }) => (
     <div data-testid="error-alert">{children}</div>
@@ -48,6 +59,16 @@ describe("TodosForm", () => {
     expect(screen.getByTestId("form-title-input")).toHaveValue("");
     expect(screen.getByTestId("form-deadline-input")).toHaveValue("");
     expect(lastProps(UserSelect)).toMatchObject({ label: "Owner", name: "owner", value: null });
+  });
+
+  it("doesn't let the start date pass the deadline", () => {
+    render(<TodosForm />);
+
+    fireEvent.change(screen.getByTestId("form-deadline-input"), {
+      target: { value: "2026-12-24" },
+    });
+
+    expect(screen.getByTestId("form-starts-at-input")).toHaveAttribute("max", "2026-12-24");
   });
 
   it("creates the todo with the title, the dates and the picked owner, then empties the form", async () => {

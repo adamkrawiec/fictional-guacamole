@@ -3,6 +3,7 @@ import { type ChangeEvent, type FormEvent, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { type CreatedTodo, createTodo, type TodoFormValues } from "../../../api/todos";
 import { ErrorAlert } from "../../alert/error-alert";
+import { DateField } from "../../date-field/date-field";
 import { UserSelect } from "../../users/user-picker/user-select";
 
 export type TodoFormField = "title" | "owner" | "startsAt" | "deadline";
@@ -36,6 +37,8 @@ export function TodosForm({
 
   const setField = (field: keyof TodoFormValues) => (event: ChangeEvent<HTMLInputElement>) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
+  const setDateField = (field: "startsAt" | "deadline") => (value: string) =>
+    setValues((current) => ({ ...current, [field]: value }));
   const setOwnerField = (ownerId: string | null) => {
     setValues((current) => ({ ...current, ownerId }));
   };
@@ -87,33 +90,25 @@ export function TodosForm({
       )}
 
       {visibleFields.includes("startsAt") && (
-        <Field className="block">
-          <Label className="text-sm font-medium">Starts at</Label>
-          <Input
-            name="startsAt"
-            type="date"
-            data-testid="form-starts-at-input"
-            max={values.deadline || undefined}
-            value={values.startsAt}
-            onChange={setField("startsAt")}
-            className={inputClass}
-          />
-        </Field>
+        <DateField
+          name="startsAt"
+          label="Starts at"
+          data-testid="form-starts-at-input"
+          max={values.deadline || undefined}
+          value={values.startsAt}
+          onChange={setDateField("startsAt")}
+        />
       )}
 
       {visibleFields.includes("deadline") && (
-        <Field className="block">
-          <Label className="text-sm font-medium">Deadline</Label>
-          <Input
-            name="deadline"
-            type="date"
-            data-testid="form-deadline-input"
-            required
-            value={values.deadline}
-            onChange={setField("deadline")}
-            className={inputClass}
-          />
-        </Field>
+        <DateField
+          name="deadline"
+          label="Deadline"
+          data-testid="form-deadline-input"
+          required
+          value={values.deadline}
+          onChange={setDateField("deadline")}
+        />
       )}
 
       {state.status === "error" && <ErrorAlert>{state.error}</ErrorAlert>}
