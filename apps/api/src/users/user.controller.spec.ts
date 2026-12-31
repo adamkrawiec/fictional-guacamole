@@ -132,6 +132,16 @@ describe("users CRUD", () => {
       for (const user of res.body.users) expect(user.name).toMatch(/other admin/i);
     });
 
+    it("returns no more users than the limit", async () => {
+      const res = await admin.get("/api/users?limit=1").expect(200);
+
+      expect(res.body.users).toHaveLength(1);
+    });
+
+    it("returns 400 for a limit out of range", async () => {
+      await admin.get("/api/users?limit=101").expect(400);
+    });
+
     it("returns 400 for a name filter that isn't a single string", async () => {
       const res = await admin.get("/api/users?name=a&name=b");
 

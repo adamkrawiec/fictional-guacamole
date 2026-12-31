@@ -20,6 +20,8 @@ describe("UserSelect", () => {
     expect(useUserSearch).toHaveBeenLastCalledWith("/api/users", "", {
       minQueryLength: undefined,
       debounceMs: undefined,
+      enabled: false,
+      limit: 10,
     });
   });
 
@@ -32,7 +34,30 @@ describe("UserSelect", () => {
     expect(useUserSearch).toHaveBeenLastCalledWith("/api/people", "ala", {
       minQueryLength: 3,
       debounceMs: 0,
+      enabled: false,
+      limit: 10,
     });
+  });
+
+  it("enables the search only while the picker has focus", () => {
+    vi.mocked(useUserSearch).mockReturnValue({ status: "idle", users: [] });
+    render(<UserSelect label="Owner" />);
+
+    act(() => lastProps(UserPicker).onFocus?.());
+    expect(vi.mocked(useUserSearch).mock.lastCall?.[2]).toMatchObject({ enabled: true });
+
+    act(() => lastProps(UserPicker).onBlur?.());
+    expect(vi.mocked(useUserSearch).mock.lastCall?.[2]).toMatchObject({ enabled: false });
+  });
+
+  it("asks for extra users to make up for the excluded ones, and shows ten", () => {
+    const users = Array.from({ length: 12 }, (_, i) => ({ ...ada, id: `u${i}` }));
+    vi.mocked(useUserSearch).mockReturnValue({ status: "success", users });
+
+    render(<UserSelect label="Owner" excludeIds={["u0"]} />);
+
+    expect(vi.mocked(useUserSearch).mock.lastCall?.[2]).toMatchObject({ limit: 11 });
+    expect(lastProps(UserPicker).users).toEqual(users.slice(1, 11));
   });
 
   it("passes the search results, label and name to the picker", () => {
