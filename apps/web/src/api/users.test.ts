@@ -48,6 +48,16 @@ describe("searchUsers", () => {
   });
 });
 
+describe("searchUsers with a limit", () => {
+  it("asks for that many users, without a name", async () => {
+    const fetchMock = stubFetch(Response.json({ users: [] }));
+
+    await searchUsers("/api/users", "", undefined, 10);
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/users?limit=10", expect.anything());
+  });
+});
+
 describe("saveUser", () => {
   it("sends the values with the method and returns the saved user", async () => {
     const fetchMock = stubFetch(Response.json({ user: ada }));

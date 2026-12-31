@@ -49,8 +49,36 @@ describe("useUserSearch", () => {
       "/api/people?role=user",
       "ad",
       expect.any(AbortSignal),
+      undefined,
     );
     expect(result.current).toEqual({ status: "success", users: [ada] });
+  });
+
+  it("loads users up to the limit at once when enabled with an empty query", async () => {
+    vi.mocked(searchUsers).mockResolvedValue([ada]);
+    const { result } = renderHook(() =>
+      useUserSearch("/api/users", "", { enabled: true, limit: 10 }),
+    );
+
+    await wait(0);
+    await settle();
+
+    expect(searchUsers).toHaveBeenCalledWith("/api/users", "", expect.any(AbortSignal), 10);
+    expect(result.current).toEqual({ status: "success", users: [ada] });
+  });
+
+  it("cancels that load and goes idle when disabled", async () => {
+    vi.mocked(searchUsers).mockImplementation(() => new Promise<UserDto[]>(() => {}));
+    const { result, rerender } = renderHook(
+      (enabled) => useUserSearch("/api/users", "", { enabled }),
+      { initialProps: true },
+    );
+    await wait(0);
+
+    rerender(false);
+
+    expect(vi.mocked(searchUsers).mock.calls[0][2]?.aborted).toBe(true);
+    expect(result.current).toEqual({ status: "idle", users: [] });
   });
 
   it("turns quick typing into one request", async () => {

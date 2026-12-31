@@ -14,8 +14,12 @@ export const listUsers = async ({ name }: { name?: string }, signal?: AbortSigna
 export const getUser = async (id: string, signal?: AbortSignal) =>
   (await request<{ user: UserDto }>(`/api/users/${encodeURIComponent(id)}`, { signal })).user;
 
-export const searchUsers = async (endpoint: string, name: string, signal?: AbortSignal) =>
-  (await request<{ users: UserDto[] }>(endpoint, { params: { name }, signal })).users;
+export const searchUsers = async (
+  endpoint: string,
+  name: string,
+  signal?: AbortSignal,
+  limit?: number,
+) => (await request<{ users: UserDto[] }>(endpoint, { params: { name, limit }, signal })).users;
 
 export const saveUser = async (
   endpoint: string,
