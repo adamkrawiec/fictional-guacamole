@@ -27,6 +27,14 @@ describe("parseUserFilters", () => {
     });
   });
 
+  it("parses the limit", () => {
+    expect(parseUserFilters({ limit: "10" })).toEqual({ ok: true, value: { limit: 10 } });
+  });
+
+  it.each(["0", "101", "abc"])("rejects a limit of %s", (limit) => {
+    expect(parseUserFilters({ limit })).toMatchObject({ ok: false });
+  });
+
   it("ignores other query params", () => {
     expect(parseUserFilters({ page: "2", name: "a" })).toEqual({ ok: true, value: { name: "a" } });
   });
@@ -54,6 +62,13 @@ describe("userQuery", () => {
       `${marker.toUpperCase()} at the start`,
       `In the ${marker} middle`,
       `At the end ${marker}`,
+    ]);
+  });
+
+  it("returns only the oldest users up to the limit", async () => {
+    expect(namesOf(await userQuery({ name: marker, limit: 2 }).all())).toEqual([
+      `${marker.toUpperCase()} at the start`,
+      `In the ${marker} middle`,
     ]);
   });
 

@@ -6,7 +6,7 @@ import { logger } from "../logger";
 
 type SerializedRequest = { url: string; query?: Record<string, unknown> };
 
-const LOGGED_QUERY_PARAMS = ["title", "page", "pageSize"];
+const LOGGED_QUERY_PARAMS = ["title", "page", "pageSize", "limit"];
 const MAX_LOGGED_VALUE_LENGTH = 200;
 
 const safeQuery = (query: Record<string, unknown> = {}) => {
