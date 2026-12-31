@@ -25,6 +25,12 @@ describe("toTeamDto", () => {
     });
   });
 
+  it("labels a manager who is an admin as admin", async () => {
+    const manager = { ...team.manager, role: "admin" as const };
+
+    expect((await toTeamDto({ ...team, manager }, admin)).manager?.displayRole).toBe("admin");
+  });
+
   it("offers the team's manager no actions", async () => {
     expect((await toTeamDto(team, viewer("u1", "user"))).availableActions).toEqual({});
   });
