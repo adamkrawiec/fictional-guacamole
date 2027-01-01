@@ -31,17 +31,19 @@ resource "aws_ssm_document" "deploy" {
       inputs = {
         timeoutSeconds = "600"
         runCommand = split("\n", templatefile("${path.module}/deploy.sh.tftpl", {
-          region                 = var.region
-          registry               = split("/", aws_ecr_repository.app.repository_url)[0]
-          repository_url         = aws_ecr_repository.app.repository_url
-          log_group              = aws_cloudwatch_log_group.app.name
-          container_port         = var.container_port
-          env_dir                = "/etc/${var.project}"
-          database_url_parameter = local.db_enabled ? aws_ssm_parameter.database_url[0].name : ""
-          auth_secret_parameter  = aws_ssm_parameter.better_auth_secret.name
-          better_auth_url        = local.better_auth_url
-          email_queue_url        = local.email_enabled ? aws_sqs_queue.emails[0].url : ""
-          email_from             = local.email_enabled ? var.email_from : ""
+          region                  = var.region
+          registry                = split("/", aws_ecr_repository.app.repository_url)[0]
+          repository_url          = aws_ecr_repository.app.repository_url
+          log_group               = aws_cloudwatch_log_group.app.name
+          container_port          = var.container_port
+          env_dir                 = "/etc/${var.project}"
+          database_url_parameter  = local.db_enabled ? aws_ssm_parameter.database_url[0].name : ""
+          auth_secret_parameter   = aws_ssm_parameter.better_auth_secret.name
+          better_auth_url         = local.better_auth_url
+          origin_secret_parameter = local.frontend_enabled ? aws_ssm_parameter.origin_secret[0].name : ""
+          proxy_hops              = local.lb_enabled ? 1 : 0
+          email_queue_url         = local.email_enabled ? aws_sqs_queue.emails[0].url : ""
+          email_from              = local.email_enabled ? var.email_from : ""
         }))
       }
     }]

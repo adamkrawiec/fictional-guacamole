@@ -130,6 +130,11 @@ resource "aws_cloudfront_distribution" "web" {
     origin_id   = "api"
     domain_name = local.api_origin_domain
 
+    custom_header {
+      name  = "X-Origin-Secret"
+      value = random_password.origin_secret[0].result
+    }
+
     custom_origin_config {
       http_port              = 80
       https_port             = 443

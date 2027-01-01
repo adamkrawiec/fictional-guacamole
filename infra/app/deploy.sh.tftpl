@@ -25,6 +25,13 @@ BETTER_AUTH_SECRET=$(aws ssm get-parameter --region ${region} --name "${auth_sec
   --with-decryption --query Parameter.Value --output text)
 printf 'BETTER_AUTH_SECRET=%s\n' "$BETTER_AUTH_SECRET" >> "$ENV_FILE"
 printf 'BETTER_AUTH_URL=%s\n' "${better_auth_url}" >> "$ENV_FILE"
+# Client addresses for rate limiting (origin.tf)
+printf 'PROXY_HOPS=%s\n' "${proxy_hops}" >> "$ENV_FILE"
+if [ -n "${origin_secret_parameter}" ]; then
+  ORIGIN_SECRET=$(aws ssm get-parameter --region ${region} --name "${origin_secret_parameter}" \
+    --with-decryption --query Parameter.Value --output text)
+  printf 'ORIGIN_SECRET=%s\n' "$ORIGIN_SECRET" >> "$ENV_FILE"
+fi
 # App emails (email.tf): the queue, the sender, and the region the AWS SDK should use
 if [ -n "${email_queue_url}" ]; then
   printf 'EMAIL_QUEUE_URL=%s\n' "${email_queue_url}" >> "$ENV_FILE"
