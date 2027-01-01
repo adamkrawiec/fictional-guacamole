@@ -248,6 +248,8 @@ export function renderSummary({ report, selection, commit, runUrl, reportUrl }) 
     "",
     ...renderScore(report, commit),
     ...renderMutants(selection),
+    "---",
+    "",
     ...renderNotes(selection),
     ...renderLinks({ runUrl, reportUrl }),
     "",

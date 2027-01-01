@@ -86,6 +86,12 @@ describe("renderSummary", () => {
     expect(summary).not.toContain("Hint:");
   });
 
+  it("separates the notes from the last file's list", () => {
+    const summary = render(reportOf({ "src/a.ts": [mutant("NoCoverage")] }));
+
+    expect(summary).toMatch(/reaches .*\n\n---\n\n- These are suggestions/);
+  });
+
   it("names the test that killed the mutant on main", () => {
     const summary = render(reportOf({ "src/a.ts": [mutant("Survived")] }), {
       changedLines: new Map(),
