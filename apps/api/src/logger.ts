@@ -5,6 +5,7 @@ const env = process.env.NODE_ENV;
 export const redactPaths = [
   "req.headers.cookie",
   "req.headers.authorization",
+  'req.headers["x-origin-secret"]',
   'res.headers["set-cookie"]',
 ];
 

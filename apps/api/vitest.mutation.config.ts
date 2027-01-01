@@ -8,7 +8,7 @@ export default defineConfig({
       "scripts/**",
       "**/*.{router,query,model,service}.spec.ts",
       "**/*-{sweep,reminder}.spec.ts",
-      "**/{claim-reminders,team.middleware,user.controller,set-role,admin-endpoints}.spec.ts",
+      "**/{claim-reminders,team.middleware,user.controller,set-role,admin-endpoints,rate-limit}.spec.ts",
     ],
   },
 });
