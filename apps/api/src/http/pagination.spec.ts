@@ -38,7 +38,7 @@ describe("paginationMeta", () => {
       page: 2,
       pageSize: 20,
       totalCount: 41,
-      pageCount: expect.any(Number),
+      pageCount: 3,
     });
   });
 
