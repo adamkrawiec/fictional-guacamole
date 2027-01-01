@@ -18,7 +18,7 @@
     "src/auth/auth.middleware.ts",
     "src/db/like-pattern.ts",
     "src/helpers/time/start-of-day.ts",
-    "src/http/{pagination,request-logger,responses}.ts",
+    "src/http/{client-ip,pagination,request-logger,responses}.ts",
     "src/mailer/mailer.ts",
     "src/scheduler/{cron-schedule,run-scheduler,schedules}.ts",
     "src/scripts/seed-perf-guard.ts",

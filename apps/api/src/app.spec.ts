@@ -33,6 +33,21 @@ describe("app", () => {
     });
   });
 
+  describe("security headers", () => {
+    it.each([
+      ["an API response", "/api", 200],
+      ["an unknown route", "/api/nope", 404],
+      ["an auth response", "/api/auth/ok", 200],
+    ])("are set on %s", async (_case, path, status) => {
+      const res = await request(app).get(path);
+
+      expect(res.status).toBe(status);
+      expect(res.headers["x-content-type-options"]).toBe("nosniff");
+      expect(res.headers["strict-transport-security"]).toMatch(/max-age=\d+/);
+      expect(res.headers["x-powered-by"]).toBeUndefined();
+    });
+  });
+
   describe("errors", () => {
     it("answers a malformed JSON body with a JSON 400, not a 500", async () => {
       const res = await request(app)
