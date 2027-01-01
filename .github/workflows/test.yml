@@ -17,8 +17,10 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
       - run: pnpm exec biome ci .
 
   # Decides which test jobs below need to run
@@ -29,8 +31,10 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       e2e: ${{ steps.filter.outputs.e2e }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: filter
         with:
           # YAML anchor: files both apps depend on, so a change there tests both
@@ -78,8 +82,10 @@ jobs:
       # Throwaway CI-only credentials for the service above; not a secret
       DATABASE_URL: postgresql://guac:guac@localhost:5432/guacamole_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
       - name: Generate Prisma client (git-ignored, needed by typecheck)
         run: pnpm --filter @guacamole/api db:generate
       - run: pnpm --filter @guacamole/api typecheck
@@ -92,8 +98,10 @@ jobs:
     if: inputs.run-all || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
       - run: pnpm --filter @guacamole/web test
       - run: pnpm --filter @guacamole/web build # type-checks src (tests included), then bundles
 
@@ -121,14 +129,16 @@ jobs:
       # Throwaway CI-only credentials for the service above; not a secret
       DATABASE_URL: postgresql://guac:guac@localhost:5432/guacamole_e2e
     steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
       - name: Build the API (Prisma client and dist/)
         run: pnpm --filter @guacamole/api build
       - name: Playwright version, for the browser cache key
         id: playwright
         run: echo "version=$(pnpm --filter @guacamole/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: browsers
         with:
           path: ~/.cache/ms-playwright
@@ -140,7 +150,7 @@ jobs:
         if: steps.browsers.outputs.cache-hit == 'true'
         run: pnpm --filter @guacamole/e2e exec playwright install-deps chromium
       - run: pnpm --filter @guacamole/e2e e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: playwright-report

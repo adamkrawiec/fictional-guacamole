@@ -34,13 +34,15 @@ jobs:
       FULL_RUN: ${{ github.event_name == 'schedule' || inputs.full == true }}
       BASELINE_KEY: stryker-api-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
       - name: Generate Prisma client
         run: pnpm --filter @guacamole/api db:generate
       - name: Restore the baseline from main
         if: env.FULL_RUN != 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: apps/api/reports/stryker-incremental.json
           key: ${{ env.BASELINE_KEY }}
@@ -50,7 +52,7 @@ jobs:
         run: pnpm --filter @guacamole/api ${{ env.FULL_RUN == 'true' && 'test:mutation:full' || 'test:mutation' }}
       - name: Save the baseline
         if: github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: apps/api/reports/stryker-incremental.json
           key: ${{ env.BASELINE_KEY }}
@@ -59,7 +61,7 @@ jobs:
         run: node apps/api/scripts/mutation-summary.mjs apps/api/reports/mutation/mutation.json >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
         if: ${{ !cancelled() && steps.stryker.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mutation-report-api
           path: apps/api/reports/mutation
